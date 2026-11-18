@@ -18,7 +18,7 @@ const { t, getTorrentStateString } = useI18nUtils()
 const { mobile } = useDisplay()
 const dialogStore = useDialogStore()
 const filterPresetStore = useFilterPresetStore()
-const { filterPresets, hasAnyFilter, activeFilterPresetId } = storeToRefs(filterPresetStore)
+const { filterPresets, activeFilterPresetId } = storeToRefs(filterPresetStore)
 
 type SummaryValue = { text: string; icon?: string }
 type SummaryItem = { key: string; label: string; color: string; values: SummaryValue[] }
@@ -182,7 +182,6 @@ function close() {
                       :density="mobile ? 'compact' : 'default'"
                       icon="mdi-content-save-edit-outline"
                       variant="text"
-                      :disabled="!hasAnyFilter"
                       :aria-label="$t('navbar.top.quick_filters.update')"
                       @click="updatePreset(preset)" />
                   </template>
@@ -205,7 +204,7 @@ function close() {
         </draggable>
       </v-card-text>
       <v-card-actions>
-        <v-btn color="accent" prepend-icon="mdi-content-save-outline" :disabled="!hasAnyFilter || activeFilterPresetId !== null" @click="createPreset">
+        <v-btn color="accent" prepend-icon="mdi-content-save-outline" :disabled="activeFilterPresetId !== null" @click="createPreset">
           {{ $t('dialogs.saveFilterPreset.title') }}
         </v-btn>
         <v-spacer />

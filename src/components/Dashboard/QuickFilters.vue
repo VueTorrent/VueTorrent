@@ -9,7 +9,7 @@ import { FilterPreset } from '@/types/vuetorrent'
 const { t } = useI18nUtils()
 const dialogStore = useDialogStore()
 const filterPresetStore = useFilterPresetStore()
-const { filterPresets, activeFilterPresetId } = storeToRefs(filterPresetStore)
+const { filterPresets, activeFilterPresetId, hasAnyFilter } = storeToRefs(filterPresetStore)
 
 const hoveredPresetId = ref<string | null>(null)
 const focusedPresetId = ref<string | null>(null)
@@ -107,13 +107,17 @@ function onFocusout(preset: FilterPreset, e: FocusEvent) {
   })
 }
 
+function isClearable(preset: FilterPreset) {
+  return preset.id === activeFilterPresetId.value && hasAnyFilter.value
+}
+
 function getTooltipText(preset: FilterPreset) {
   if (isDeleteTargeted.value) return t('navbar.top.quick_filters.delete')
-  return preset.id === activeFilterPresetId.value ? t('navbar.top.quick_filters.clear') : t('navbar.top.quick_filters.apply')
+  return isClearable(preset) ? t('navbar.top.quick_filters.clear') : t('navbar.top.quick_filters.apply')
 }
 
 function togglePreset(preset: FilterPreset) {
-  if (activeFilterPresetId.value === preset.id) {
+  if (isClearable(preset)) {
     filterPresetStore.clearFilters()
   } else {
     filterPresetStore.applyFilterPreset(preset.id)
@@ -157,7 +161,7 @@ function deletePreset(preset: FilterPreset) {
             size="large"
             :color="preset.id === activeFilterPresetId ? 'accent' : undefined"
             :variant="preset.id === activeFilterPresetId ? 'elevated' : 'tonal'"
-            :aria-label="`${preset.name} - ${preset.id === activeFilterPresetId ? t('navbar.top.quick_filters.clear') : t('navbar.top.quick_filters.apply')}`"
+            :aria-label="`${preset.name} - ${isClearable(preset) ? t('navbar.top.quick_filters.clear') : t('navbar.top.quick_filters.apply')}`"
             @click="togglePreset(preset)"
             @mouseenter="onMouseenter(preset)"
             @mouseleave="hoveredPresetId = null"
