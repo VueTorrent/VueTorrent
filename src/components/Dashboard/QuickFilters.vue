@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18nUtils } from '@/composables'
 import { useDialogStore, useFilterPresetStore } from '@/stores'
 import { FilterPreset } from '@/types/vuetorrent'
@@ -75,10 +75,6 @@ function onClickCapture(e: MouseEvent) {
 onBeforeUnmount(onDragEnd)
 useResizeObserver(scrollContainer, updateScrollHints)
 watch(filterPresets, () => nextTick(updateScrollHints), { deep: true })
-
-function openManageDialog() {
-  dialogStore.createDialog(defineAsyncComponent(() => import('@/components/Dialogs/FilterPresetsDialog.vue')))
-}
 
 function onMouseenter(preset: FilterPreset) {
   hoveredPresetId.value = preset.id
@@ -192,18 +188,6 @@ function deletePreset(preset: FilterPreset) {
         {{ getTooltipText(preset) }}
       </v-tooltip>
     </div>
-    <v-tooltip :text="t('navbar.top.quick_filters.manage')" location="bottom">
-      <template #activator="{ props }">
-        <v-btn
-          v-bind="props"
-          class="ml-3 flex-shrink-0"
-          icon="mdi-filter-cog"
-          size="small"
-          variant="text"
-          :aria-label="t('navbar.top.quick_filters.manage')"
-          @click="openManageDialog" />
-      </template>
-    </v-tooltip>
   </div>
 </template>
 
