@@ -1587,6 +1587,7 @@
       "super_seeding": "Mode Super Seed",
       "tags": "Étiquettes",
       "time_active": "Temps d'activité",
+      "time_inactive": "Temps d'inactivité",
       "total_size": "Taille totale",
       "total_wasted": "Données gaspillées",
       "tracker": "Tracker",

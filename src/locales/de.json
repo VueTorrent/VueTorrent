@@ -1651,6 +1651,7 @@
       "super_seeding": "Super-Seeding-Modus",
       "tags": "Tags",
       "time_active": "Zeit aktiv",
+      "time_inactive": "Zeit inaktiv",
       "total_size": "Gesamtgröße",
       "total_wasted": "Verschwendete Daten",
       "tracker": "Tracker",
