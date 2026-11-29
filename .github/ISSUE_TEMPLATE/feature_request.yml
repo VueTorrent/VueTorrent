@@ -29,3 +29,10 @@ body:
       options:
         - label: Is this feature already implemented in the default WebUI?
           required: false
+        - label: "Did you look through qBittorrent's WebAPI to know feasability of this request?"
+          required: false
+  - type: textarea
+    id: webapi-details
+    attributes:
+      label: "Provide WebAPI details"
+      description: "Detail anything that could help the decision about implementation (version, endpoint, another project that already implement this, ...)"
