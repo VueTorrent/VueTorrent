@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDebounceFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Ref } from 'vue'
@@ -56,7 +57,7 @@ const { displayed: displayedSizeBounds, sync: syncSizeBounds } = useDisplayedBou
 )
 
 /** Keeps a range glued to new search-result bounds until the user explicitly sets it (marking it `modified`). */
-function trackBounds(bounds: () => [number, number], minKey: 'seedsMin' | 'sizeMin', maxKey: 'seedsMax' | 'sizeMax', modifiedKey: 'seedsModified' | 'sizeModified') {
+function trackBounds(bounds: () => [number, number], minKey: 'seedsMin' | 'sizeMin', maxKey: 'seedsMax' | 'sizeMax', modifiedKey: 'isSeedsModified' | 'isSizeModified') {
   watch(bounds, ([newMin, newMax]) => {
     if (filters.value[modifiedKey]) return
     filters.value[minKey] = newMin
@@ -64,10 +65,10 @@ function trackBounds(bounds: () => [number, number], minKey: 'seedsMin' | 'sizeM
   })
 }
 
-trackBounds(() => seedsBounds.value, 'seedsMin', 'seedsMax', 'seedsModified')
-trackBounds(() => sizeBounds.value, 'sizeMin', 'sizeMax', 'sizeModified')
+trackBounds(() => seedsBounds.value, 'seedsMin', 'seedsMax', 'isSeedsModified')
+trackBounds(() => sizeBounds.value, 'sizeMin', 'sizeMax', 'isSizeModified')
 
-function resetToAutomatic(minKey: 'seedsMin' | 'sizeMin', maxKey: 'seedsMax' | 'sizeMax', modifiedKey: 'seedsModified' | 'sizeModified', bounds: [number, number]) {
+function resetToAutomatic(minKey: 'seedsMin' | 'sizeMin', maxKey: 'seedsMax' | 'sizeMax', modifiedKey: 'isSeedsModified' | 'isSizeModified', bounds: [number, number]) {
   filters.value[modifiedKey] = false
   filters.value[minKey] = bounds[0]
   filters.value[maxKey] = bounds[1]
@@ -79,25 +80,34 @@ function unclampedSliderValue(modelValue: number, bounds: [number, number], real
   return modelValue
 }
 
-const seedsSlider = computed<[number, number]>({
-  get: (): [number, number] => [filters.value.seedsMin, filters.value.seedsMax],
-  set: ([newMin, newMax]: [number, number]) => {
-    filters.value.seedsModified = true
-    filters.value.seedsMin = newMin
-    filters.value.seedsMax = newMax
-  },
-})
+/** The slider works on a local range to stay smooth; the filters (and thus the filtered results) only follow once the user pauses. */
+function useRangeSlider(minKey: 'seedsMin' | 'sizeMin', maxKey: 'seedsMax' | 'sizeMax', modifiedKey: 'isSeedsModified' | 'isSizeModified') {
+  const range = ref<[number, number]>([filters.value[minKey], filters.value[maxKey]])
 
-const sizeSlider = computed<[number, number]>({
-  get: (): [number, number] => [filters.value.sizeMin, filters.value.sizeMax],
-  set: ([newMin, newMax]: [number, number]) => {
-    filters.value.sizeModified = true
-    filters.value.sizeMin = newMin
-    filters.value.sizeMax = newMax
-  },
-})
+  const commit = useDebounceFn(() => {
+    filters.value[minKey] = range.value[0]
+    filters.value[maxKey] = range.value[1]
+  }, 350)
 
-function rangeSideField(key: 'seedsMin' | 'seedsMax' | 'sizeMin' | 'sizeMax', modifiedKey: 'seedsModified' | 'sizeModified') {
+  // Follow filters changed elsewhere (new results, reset, preset, precision dialog).
+  watch([() => filters.value[minKey], () => filters.value[maxKey]], ([min, max]) => {
+    range.value = [min, max]
+  })
+
+  return computed<[number, number]>({
+    get: () => range.value,
+    set: value => {
+      filters.value[modifiedKey] = true
+      range.value = value
+      void commit()
+    },
+  })
+}
+
+const seedsSlider = useRangeSlider('seedsMin', 'seedsMax', 'isSeedsModified')
+const sizeSlider = useRangeSlider('sizeMin', 'sizeMax', 'isSizeModified')
+
+function rangeSideField(key: 'seedsMin' | 'seedsMax' | 'sizeMin' | 'sizeMax', modifiedKey: 'isSeedsModified' | 'isSizeModified') {
   return computed<number, string>({
     get: () => filters.value[key],
     set: raw => {
@@ -108,10 +118,10 @@ function rangeSideField(key: 'seedsMin' | 'seedsMax' | 'sizeMin' | 'sizeMax', mo
   })
 }
 
-const seedsMinModel = rangeSideField('seedsMin', 'seedsModified')
-const seedsMaxModel = rangeSideField('seedsMax', 'seedsModified')
-const sizeMinModel = rangeSideField('sizeMin', 'sizeModified')
-const sizeMaxModel = rangeSideField('sizeMax', 'sizeModified')
+const seedsMinModel = rangeSideField('seedsMin', 'isSeedsModified')
+const seedsMaxModel = rangeSideField('seedsMax', 'isSeedsModified')
+const sizeMinModel = rangeSideField('sizeMin', 'isSizeModified')
+const sizeMaxModel = rangeSideField('sizeMax', 'isSizeModified')
 </script>
 
 <template>
@@ -121,12 +131,12 @@ const sizeMaxModel = rangeSideField('sizeMax', 'sizeModified')
     <div class="search-filter-group d-flex flex-wrap align-center ga-2 flex-grow-1">
       <span class="text-body-2 flex-shrink-0">{{ t('searchEngine.filters.seeds.label') }}</span>
       <v-btn
-        v-if="filters.seedsModified"
+        v-if="filters.isSeedsModified"
         density="compact"
         icon="mdi-refresh"
         :title="t('searchEngine.filters.rangeFilters.resetToAutomatic')"
         variant="text"
-        @click="resetToAutomatic('seedsMin', 'seedsMax', 'seedsModified', seedsBounds)" />
+        @click="resetToAutomatic('seedsMin', 'seedsMax', 'isSeedsModified', seedsBounds)" />
       <v-btn density="compact" icon :title="t('searchEngine.filters.rangeFilters.precision')" variant="text">
         <v-icon icon="mdi-dots-vertical" />
         <SearchRangeFilterDialog v-model:max="seedsMaxModel" v-model:min="seedsMinModel" activator="parent" :title="t('searchEngine.filters.seeds.label')" />
@@ -146,7 +156,7 @@ const sizeMaxModel = rangeSideField('sizeMax', 'sizeModified')
         thumb-label="always"
         @end="syncSeedsBounds">
         <template #thumb-label="{ modelValue }">
-          <div style="white-space: nowrap">{{ unclampedSliderValue(modelValue, displayedSeedsBounds, filters.seedsMin, filters.seedsMax) }}</div>
+          <div style="white-space: nowrap">{{ unclampedSliderValue(modelValue, displayedSeedsBounds, seedsSlider[0], seedsSlider[1]) }}</div>
         </template>
       </v-range-slider>
     </div>
@@ -154,12 +164,12 @@ const sizeMaxModel = rangeSideField('sizeMax', 'sizeModified')
     <div class="search-filter-group d-flex flex-wrap align-center ga-2 flex-grow-1">
       <span class="text-body-2 flex-shrink-0">{{ t('searchEngine.filters.size.label') }}</span>
       <v-btn
-        v-if="filters.sizeModified"
+        v-if="filters.isSizeModified"
         density="compact"
         icon="mdi-refresh"
         :title="t('searchEngine.filters.rangeFilters.resetToAutomatic')"
         variant="text"
-        @click="resetToAutomatic('sizeMin', 'sizeMax', 'sizeModified', sizeBounds)" />
+        @click="resetToAutomatic('sizeMin', 'sizeMax', 'isSizeModified', sizeBounds)" />
       <v-btn density="compact" icon :title="t('searchEngine.filters.rangeFilters.precision')" variant="text">
         <v-icon icon="mdi-dots-vertical" />
         <SearchRangeFilterDialog
@@ -184,7 +194,7 @@ const sizeMaxModel = rangeSideField('sizeMax', 'sizeModified')
         thumb-label="always"
         @end="syncSizeBounds">
         <template #thumb-label="{ modelValue }">
-          <div style="white-space: nowrap">{{ formatData({ data: unclampedSliderValue(modelValue, displayedSizeBounds, filters.sizeMin, filters.sizeMax) }) }}</div>
+          <div style="white-space: nowrap">{{ formatData({ data: unclampedSliderValue(modelValue, displayedSizeBounds, sizeSlider[0], sizeSlider[1]) }) }}</div>
         </template>
       </v-range-slider>
     </div>

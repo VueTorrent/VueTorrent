@@ -179,10 +179,10 @@ onBeforeMount(async () => {
     searchData.value.forEach((tab: SearchData) => {
       tab.filters.seedsMin ??= DEFAULT_SEEDS_MIN
       tab.filters.seedsMax ??= DEFAULT_SEEDS_MAX
-      tab.filters.seedsModified ??= false
+      tab.filters.isSeedsModified ??= false
       tab.filters.sizeMin ??= 0
       tab.filters.sizeMax ??= defaultSizeMax(vueTorrentStore.useBinarySize)
-      tab.filters.sizeModified ??= false
+      tab.filters.isSizeModified ??= false
 
       if (tab.id && tab.id !== 0) {
         tab.timer = setInterval(() => void searchEngineStore.refreshResults(tab), 1000)

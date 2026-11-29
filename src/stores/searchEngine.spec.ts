@@ -177,12 +177,12 @@ describe('stores/searchEngine - presets', () => {
       sizeFilter: false,
     })!
 
-    tab.filters.seedsModified = false
-    tab.filters.sizeModified = false
+    tab.filters.isSeedsModified = false
+    tab.filters.isSizeModified = false
     store.loadSearchPreset(tab, seedsOnly)
-    expect(tab.filters.seedsModified).toBe(true)
+    expect(tab.filters.isSeedsModified).toBe(true)
     // Size was not captured by this preset, so applying it must not touch size's tracking state.
-    expect(tab.filters.sizeModified).toBe(false)
+    expect(tab.filters.isSizeModified).toBe(false)
   })
 
   test('a saved preset is not aliased by the tab that saved it', () => {

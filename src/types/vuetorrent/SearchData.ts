@@ -18,7 +18,7 @@ export interface SearchFilters {
    * Disabled automatic updates (with new search results). True once the user
    * modifies one of the sides or loads a preset.
    * */
-  seedsModified: boolean
+  isSeedsModified: boolean
   /** In bytes. */
   sizeMin: number
   /** In bytes. */
@@ -27,7 +27,7 @@ export interface SearchFilters {
    * Disabled automatic updates (with new search results). True once the user
    * modifies one of the sides or loads a preset.
    * */
-  sizeModified: boolean
+  isSizeModified: boolean
 }
 
 export type SearchSortBy = { key: string; order: 'asc' | 'desc' }
