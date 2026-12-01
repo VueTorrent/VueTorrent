@@ -20,6 +20,7 @@ const props = withDefaults(
 
 const modelValue = defineModel<string | undefined>({ required: true })
 const serverItems = ref<string[]>([])
+const isFetchingServerItems = ref(false)
 
 const appStore = useAppStore()
 const historyStore = useHistoryStore()
@@ -44,9 +45,11 @@ const allItems = computed(() => {
 const updateDirContent = useDebounceFn(async query => {
   if (!query || !appStore.usesQbit5) {
     serverItems.value = []
+    isFetchingServerItems.value = false
     return
   }
 
+  isFetchingServerItems.value = true
   try {
     const directoryContent = await qbit.getDirectoryContent(query, props.mode)
     if (directoryContent) {
@@ -55,6 +58,8 @@ const updateDirContent = useDebounceFn(async query => {
   } catch (error) {
     console.warn('Failed to fetch directory content:', error)
     serverItems.value = []
+  } finally {
+    isFetchingServerItems.value = false
   }
 }, 500)
 
@@ -81,6 +86,13 @@ defineExpose({
     </template>
     <template #prepend-inner="slotProps">
       <slot name="prepend-inner" v-bind="slotProps" />
+    </template>
+    <template #append-item>
+      <v-list-item v-if="isFetchingServerItems" disabled>
+        <template #prepend>
+          <v-progress-circular size="24" width="3" indeterminate />
+        </template>
+      </v-list-item>
     </template>
   </v-combobox>
 </template>
