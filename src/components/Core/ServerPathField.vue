@@ -74,7 +74,7 @@ defineExpose({
 </script>
 
 <template>
-  <v-combobox ref="comboboxRef" v-model="modelValue" :items="allItems" :label="title" @update:search="updateDirContent">
+  <v-combobox ref="comboboxRef" v-model="modelValue" :items="allItems" :label="title" :hide-no-data="false" @update:search="updateDirContent">
     <template #prepend="slotProps">
       <slot name="prepend" v-bind="slotProps" />
     </template>
@@ -87,6 +87,7 @@ defineExpose({
     <template #prepend-inner="slotProps">
       <slot name="prepend-inner" v-bind="slotProps" />
     </template>
+    <template #no-data />
     <template #append-item>
       <v-list-item v-if="isFetchingServerItems" disabled>
         <template #prepend>
