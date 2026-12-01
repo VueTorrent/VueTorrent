@@ -2,14 +2,21 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { DirectoryContentMode } from '@/constants/qbit'
+import type { BrowsableDirectoryContentMode } from '@/constants/vuetorrent'
 import { HistoryKey } from '@/constants/vuetorrent'
 import qbit from '@/services/qbit'
 import { useAppStore, useHistoryStore } from '@/stores'
 
-const props = defineProps<{
-  title: string
-  historyKey: HistoryKey
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    historyKey: HistoryKey
+    mode?: BrowsableDirectoryContentMode
+  }>(),
+  {
+    mode: DirectoryContentMode.ALL,
+  }
+)
 
 const modelValue = defineModel<string | undefined>({ required: true })
 const serverItems = ref<string[]>([])
@@ -41,7 +48,7 @@ const updateDirContent = useDebounceFn(async query => {
   }
 
   try {
-    const directoryContent = await qbit.getDirectoryContent(query, DirectoryContentMode.ALL)
+    const directoryContent = await qbit.getDirectoryContent(query, props.mode)
     if (directoryContent) {
       serverItems.value = directoryContent
     }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeMount, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
-import { AppPreferences } from '@/constants/qbit'
+import { AppPreferences, DirectoryContentMode } from '@/constants/qbit'
 import { ScanDirs, ScanDirsEnum } from '@/constants/qbit/AppPreferences'
+import { HistoryKey } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 type MonitoredFolder = { monitoredFolderPath: string; saveType: ScanDirs | -1; otherPath: string }
@@ -68,6 +70,13 @@ const monitoredFoldersMonitorTypeOptions = ref([
   { title: t('constants.monitoredFolderSaveLocation.defaultSavePath'), value: ScanDirsEnum.DEFAULT_SAVE_PATH },
   { title: t('constants.monitoredFolderSaveLocation.other'), value: -1 },
 ])
+
+const savePathField = ref<InstanceType<typeof ServerPathField>>()
+const tempPathField = ref<InstanceType<typeof ServerPathField>>()
+const exportDirField = ref<InstanceType<typeof ServerPathField>>()
+const exportDirFinField = ref<InstanceType<typeof ServerPathField>>()
+const monitoredFolderPathField = ref<InstanceType<typeof ServerPathField>>()
+const monitoredFolderOtherPathField = ref<InstanceType<typeof ServerPathField>>()
 
 const addStoppedEnabled = computed({
   get: () => preferenceStore.preferences!.add_stopped_enabled ?? preferenceStore.preferences!.start_paused_enabled,
@@ -138,6 +147,10 @@ function save() {
   } else {
     monitoredFoldersData.value.push(monitoredFoldersEditedItem.value)
   }
+  monitoredFolderPathField.value?.saveValueToHistory()
+  if (monitoredFoldersEditedItem.value.saveType === -1) {
+    monitoredFolderOtherPathField.value?.saveValueToHistory()
+  }
   convertSettings()
   closeDialog()
 }
@@ -172,6 +185,15 @@ async function sendTestEmail() {
     .then(() => toast.success(t('settings.downloads.mailNotification.test.success')))
     .catch(err => toast.error(t('settings.downloads.mailNotification.test.error', { message: err.message })))
 }
+
+defineExpose({
+  saveHistory: () => {
+    savePathField.value?.saveValueToHistory()
+    tempPathField.value?.saveValueToHistory()
+    exportDirField.value?.saveValueToHistory()
+    exportDirFinField.value?.saveValueToHistory()
+  },
+})
 </script>
 
 <template>
@@ -249,39 +271,54 @@ async function sendTestEmail() {
         </v-col>
 
         <v-col cols="12">
-          <v-text-field v-model="preferenceStore.preferences!.save_path" hide-details :label="t('settings.downloads.saveManagement.defaultSavePath')" />
+          <ServerPathField
+            ref="savePathField"
+            v-model="preferenceStore.preferences!.save_path"
+            :history-key="HistoryKey.DEFAULT_SAVE_PATH"
+            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+            hide-details
+            :title="t('settings.downloads.saveManagement.defaultSavePath')" />
         </v-col>
 
         <v-col cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="preferenceStore.preferences!.temp_path_enabled" /></span>
-            <v-text-field
+            <ServerPathField
+              ref="tempPathField"
               v-model="preferenceStore.preferences!.temp_path"
+              :history-key="HistoryKey.TEMP_PATH"
+              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
               :disabled="!preferenceStore.preferences!.temp_path_enabled"
               hide-details
-              :label="t('settings.downloads.saveManagement.keepIncomplete')" />
+              :title="t('settings.downloads.saveManagement.keepIncomplete')" />
           </div>
         </v-col>
 
         <v-col cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="isExportDirEnabled" /></span>
-            <v-text-field
+            <ServerPathField
+              ref="exportDirField"
               v-model="preferenceStore.preferences!.export_dir"
+              :history-key="HistoryKey.EXPORT_DIR"
+              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
               :disabled="!isExportDirEnabled"
               hide-details
-              :label="t('settings.downloads.saveManagement.exportDir')" />
+              :title="t('settings.downloads.saveManagement.exportDir')" />
           </div>
         </v-col>
 
         <v-col cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="isExportDirFinEnabled" /></span>
-            <v-text-field
+            <ServerPathField
+              ref="exportDirFinField"
               v-model="preferenceStore.preferences!.export_dir_fin"
+              :history-key="HistoryKey.EXPORT_DIR_FIN"
+              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
               :disabled="!isExportDirFinEnabled"
               hide-details
-              :label="t('settings.downloads.saveManagement.exportDirFinished')" />
+              :title="t('settings.downloads.saveManagement.exportDirFinished')" />
           </div>
         </v-col>
       </v-row>
@@ -310,7 +347,12 @@ async function sendTestEmail() {
                 <v-container>
                   <v-row>
                     <v-col cols="12">
-                      <v-text-field v-model="monitoredFoldersEditedItem.monitoredFolderPath" :label="t('settings.downloads.monitoredFolders.monitoredFolderPath')" />
+                      <ServerPathField
+                        ref="monitoredFolderPathField"
+                        v-model="monitoredFoldersEditedItem.monitoredFolderPath"
+                        :history-key="HistoryKey.MONITORED_FOLDER_PATH"
+                        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+                        :title="t('settings.downloads.monitoredFolders.monitoredFolderPath')" />
                     </v-col>
                     <v-col cols="12">
                       <v-select
@@ -320,10 +362,13 @@ async function sendTestEmail() {
                         :label="t('settings.downloads.monitoredFolders.saveType')" />
                     </v-col>
                     <v-col cols="12">
-                      <v-text-field
+                      <ServerPathField
+                        ref="monitoredFolderOtherPathField"
                         v-model="monitoredFoldersEditedItem.otherPath"
+                        :history-key="HistoryKey.MONITORED_FOLDER_OTHER_PATH"
+                        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
                         :disabled="monitoredFoldersEditedItem.saveType !== -1"
-                        :label="t('settings.downloads.monitoredFolders.otherPath')" />
+                        :title="t('settings.downloads.monitoredFolders.otherPath')" />
                     </v-col>
                   </v-row>
                 </v-container>

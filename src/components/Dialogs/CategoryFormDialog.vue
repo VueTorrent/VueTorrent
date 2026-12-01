@@ -3,6 +3,7 @@ import { onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
+import { DirectoryContentMode } from '@/constants/qbit'
 import { HistoryKey } from '@/constants/vuetorrent'
 import { useCategoryStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
@@ -69,7 +70,13 @@ onBeforeMount(() => {
         <v-form ref="form" v-model="isFormValid" @submit.prevent @keydown.enter.prevent="submit">
           <v-text-field v-if="!!initialCategory" :model-value="initialCategory.name" disabled :label="$t('dialogs.category.oldName')" />
           <v-text-field v-model="formData.name" :rules="nameRules" :autofocus="!initialCategory" :label="$t('dialogs.category.name')" />
-          <server-path-field ref="savePathField" v-model="formData.savePath" :history-key="HistoryKey.TORRENT_PATH" :title="t('dialogs.category.savePath')" hide-details>
+          <server-path-field
+            ref="savePathField"
+            v-model="formData.savePath"
+            :history-key="HistoryKey.TORRENT_PATH"
+            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+            :title="t('dialogs.category.savePath')"
+            hide-details>
             <template #prepend>
               <v-icon color="accent">mdi-content-save</v-icon>
             </template>
@@ -79,6 +86,7 @@ onBeforeMount(() => {
             ref="downloadPathField"
             v-model="formData.downloadPath"
             :history-key="HistoryKey.TORRENT_PATH"
+            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
             :title="t('dialogs.category.downloadPath')"
             :disabled="!formData.downloadPathEnabled"
             hide-details>

@@ -27,6 +27,11 @@ const dialogStore = useDialogStore()
 const preferenceStore = usePreferenceStore()
 const { keepDefaultTransitions } = storeToRefs(useVueTorrentStore())
 
+const behaviorRef = ref<InstanceType<typeof Behavior>>()
+const downloadsRef = ref<InstanceType<typeof Downloads>>()
+const connectionRef = ref<InstanceType<typeof Connection>>()
+const webUIRef = ref<InstanceType<typeof WebUI>>()
+
 const tabs = [
   { text: t('settings.tabs.vuetorrent.title'), value: 'vuetorrent' },
   { text: t('settings.tabs.behavior'), value: 'behavior' },
@@ -57,6 +62,11 @@ async function saveSettings() {
   await preferenceStore.setPreferences()
   toast.success(t('settings.saveSuccess'))
   await preferenceStore.fetchPreferences()
+
+  behaviorRef.value?.saveHistory()
+  downloadsRef.value?.saveHistory()
+  connectionRef.value?.saveHistory()
+  webUIRef.value?.saveHistory()
 
   if (!preferenceStore.preferences!.alternative_webui_enabled) {
     if ('serviceWorker' in navigator) {
@@ -164,15 +174,15 @@ onBeforeUnmount(() => {
       </v-window-item>
 
       <v-window-item value="behavior" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
-        <Behavior />
+        <Behavior ref="behaviorRef" />
       </v-window-item>
 
       <v-window-item value="downloads" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
-        <Downloads />
+        <Downloads ref="downloadsRef" />
       </v-window-item>
 
       <v-window-item value="connection" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
-        <Connection />
+        <Connection ref="connectionRef" />
       </v-window-item>
 
       <v-window-item value="speed" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
@@ -188,7 +198,7 @@ onBeforeUnmount(() => {
       </v-window-item>
 
       <v-window-item value="webui" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
-        <WebUI />
+        <WebUI ref="webUIRef" />
       </v-window-item>
 
       <v-window-item value="tagsAndCategories" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">

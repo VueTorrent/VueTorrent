@@ -4,7 +4,10 @@ import ApiKeyGenerator from './ApiKeyGenerator.vue'
 import AutofillableField from '@/components/Core/AutofillableField.vue'
 import ButtonLink from '@/components/Core/ButtonLink.vue'
 import PasswordField from '@/components/Core/PasswordField.vue'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
+import { DirectoryContentMode } from '@/constants/qbit'
+import { HistoryKey } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -27,6 +30,18 @@ const webUiPassword = computed({
   get: () => preferenceStore.preferences!.web_ui_password || '',
   set: val => {
     preferenceStore.preferences!.web_ui_password = val === '' ? undefined : val
+  },
+})
+
+const alternativeWebuiPathField = ref<InstanceType<typeof ServerPathField>>()
+const webUiHttpsCertPathField = ref<InstanceType<typeof ServerPathField>>()
+const webUiHttpsKeyPathField = ref<InstanceType<typeof ServerPathField>>()
+
+defineExpose({
+  saveHistory: () => {
+    alternativeWebuiPathField.value?.saveValueToHistory()
+    webUiHttpsCertPathField.value?.saveValueToHistory()
+    webUiHttpsKeyPathField.value?.saveValueToHistory()
   },
 })
 </script>
@@ -55,11 +70,14 @@ const webUiPassword = computed({
         <v-col cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="preferenceStore.preferences!.alternative_webui_enabled" /></span>
-            <v-text-field
+            <ServerPathField
+              ref="alternativeWebuiPathField"
               v-model="preferenceStore.preferences!.alternative_webui_path"
+              :history-key="HistoryKey.ALTERNATIVE_WEBUI_PATH"
+              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
               :disabled="!preferenceStore.preferences!.alternative_webui_enabled"
               hide-details
-              :label="t('settings.webUI.interface.useAlternativeWebUI')" />
+              :title="t('settings.webUI.interface.useAlternativeWebUI')" />
           </div>
         </v-col>
       </v-row>
@@ -146,18 +164,22 @@ const webUiPassword = computed({
           <v-checkbox v-model="preferenceStore.preferences!.use_https" hide-details :label="t('settings.webUI.https.subheader')" />
         </v-col>
         <v-col cols="12" class="pt-0">
-          <v-text-field
+          <ServerPathField
+            ref="webUiHttpsCertPathField"
             v-model="preferenceStore.preferences!.web_ui_https_cert_path"
+            :history-key="HistoryKey.WEBUI_HTTPS_CERT_PATH"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
-            :label="t('settings.webUI.https.certificate')" />
+            :title="t('settings.webUI.https.certificate')" />
         </v-col>
         <v-col cols="12">
-          <v-text-field
+          <ServerPathField
+            ref="webUiHttpsKeyPathField"
             v-model="preferenceStore.preferences!.web_ui_https_key_path"
+            :history-key="HistoryKey.WEBUI_HTTPS_KEY_PATH"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
-            :label="t('settings.webUI.https.key')" />
+            :title="t('settings.webUI.https.key')" />
         </v-col>
       </v-row>
     </v-list-item>

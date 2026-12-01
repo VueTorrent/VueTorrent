@@ -1,3 +1,4 @@
+import type { BrowsableDirectoryContentMode } from './BrowsableDirectoryContentMode'
 import comparatorMap from './Comparators'
 import type { PropertyData, PropertyMetadata, TorrentProperty } from './DashboardDefaults'
 import { propsData, propsMetadata } from './DashboardDefaults'
@@ -45,5 +46,6 @@ export {
   defaultDurationFormat,
   QBIT_MAX_ETA,
   INFINITY_SYMBOL,
-  MAX_TORRENT_FILE_SIZE
+  MAX_TORRENT_FILE_SIZE,
+  BrowsableDirectoryContentMode
 }
