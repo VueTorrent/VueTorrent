@@ -119,7 +119,7 @@ function getTooltipText(preset: FilterPreset) {
 function togglePreset(preset: FilterPreset) {
   if (isClearable(preset)) {
     filterPresetStore.clearFilters()
-  } else {
+  } else if (preset.id !== activeFilterPresetId.value) {
     filterPresetStore.applyFilterPreset(preset.id)
   }
 }
