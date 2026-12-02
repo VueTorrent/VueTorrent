@@ -100,7 +100,7 @@ defineExpose({
     v-model:menu="menuOpen"
     :items="filteredSortedItems"
     :label="title"
-    :hide-no-data="false"
+    :hide-no-data="!isFetchingServerItems"
     no-filter
     :menu-props="{ closeOnContentClick: false }"
     @update:search="updateDirContent"
