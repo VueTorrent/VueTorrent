@@ -67,8 +67,7 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
           if (!isCurrent()) return
 
           if (result === null) {
-            serverItems.value = []
-            directories.value = new Set()
+            resetState()
           } else {
             directories.value = new Set(result.directories)
             serverItems.value = [...result.directories, ...result.files]
@@ -81,8 +80,12 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
           const directoryContent = await qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_DIRECTORIES)
           if (!isCurrent()) return
 
-          serverItems.value = directoryContent ?? []
-          directories.value = new Set(serverItems.value)
+          if (directoryContent === null) {
+            resetState()
+          } else {
+            serverItems.value = directoryContent ?? []
+            directories.value = new Set(serverItems.value)
+          }
           break
         }
       }
