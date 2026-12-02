@@ -5,7 +5,7 @@ import HistoryField from '@/components/Core/HistoryField.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils, useNumberFormatter } from '@/composables'
 import { TorrentFormat } from '@/constants/qbit'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, useTorrentCreatorStore } from '@/stores'
 import { TorrentCreatorParams } from '@/types/qbit/models'
 
@@ -102,6 +102,7 @@ function close() {
                 v-model="formData.sourcePath"
                 :title="t('dialogs.torrentCreator.sourcePath')"
                 :history-key="HistoryKey.TORRENT_PATH"
+                :mode="PathSelectionMode.ANY"
                 :rules="[(v: string) => !!v || t('dialogs.torrentCreator.rules.sourcePathRequired')]" />
             </v-col>
             <v-col cols="12">
@@ -110,6 +111,7 @@ function close() {
                 v-model="formData.torrentFilePath"
                 :title="t('dialogs.torrentCreator.torrentFilePath')"
                 :history-key="HistoryKey.TORRENT_PATH"
+                :mode="PathSelectionMode.FILE"
                 :rules="[(v: string) => !v || v.endsWith('.torrent') || t('dialogs.torrentCreator.rules.outputFileExtension')]" />
             </v-col>
 

@@ -9,6 +9,19 @@ export function basename(path: string | null | undefined) {
   return uniPath.split('/').reverse()[0]
 }
 
+export function nearestDirectory(path: string | null | undefined): string {
+  if (!path) return ''
+
+  const lastSeparator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  if (lastSeparator === -1) return ''
+
+  return path.slice(0, lastSeparator + 1)
+}
+
+export function stripTrailingSeparator(path: string): string {
+  return path.endsWith('/') || path.endsWith('\\') ? path.slice(0, -1) : path
+}
+
 export function splitExt(path: string | null | undefined): [string, string] {
   if (!path) return ['', '']
 

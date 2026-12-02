@@ -3,8 +3,7 @@ import { computed, onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
-import { DirectoryContentMode } from '@/constants/qbit'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useTorrentStore } from '@/stores'
 
 const props = defineProps<{
@@ -69,7 +68,7 @@ onBeforeMount(() => {
             ref="field"
             v-model="formData.newPath"
             :history-key="HistoryKey.TORRENT_PATH"
-            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+            :mode="PathSelectionMode.DIRECTORY"
             :rules="rules"
             autofocus
             :title="$t('dialogs.moveTorrent.newPath')"

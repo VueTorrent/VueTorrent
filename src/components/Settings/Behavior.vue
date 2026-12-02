@@ -2,9 +2,8 @@
 import { computed, ref } from 'vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
-import { DirectoryContentMode } from '@/constants/qbit'
 import { FileLogAgeType } from '@/constants/qbit/AppPreferences'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -39,7 +38,7 @@ defineExpose({
             ref="fileLogPathField"
             v-model="preferenceStore.preferences!.file_log_path"
             :history-key="HistoryKey.FILE_LOG_PATH"
-            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+            :mode="PathSelectionMode.DIRECTORY"
             :disabled="!preferenceStore.preferences!.file_log_enabled"
             hide-details
             :title="$t('settings.behavior.logs.file_log_path')" />

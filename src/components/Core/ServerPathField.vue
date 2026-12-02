@@ -1,70 +1,79 @@
 <script setup lang="ts">
-import { useDebounceFn } from '@vueuse/core'
-import { computed, ref } from 'vue'
-import { DirectoryContentMode } from '@/constants/qbit'
-import type { BrowsableDirectoryContentMode } from '@/constants/vuetorrent'
-import { HistoryKey } from '@/constants/vuetorrent'
-import qbit from '@/services/qbit'
-import { useAppStore, useHistoryStore } from '@/stores'
+import { computed, ref, watch } from 'vue'
+import { useTextPathBrowser } from '@/composables'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { stripTrailingSeparator } from '@/helpers'
+import { useHistoryStore } from '@/stores'
 
-const props = withDefaults(
-  defineProps<{
-    title: string
-    historyKey: HistoryKey
-    mode?: BrowsableDirectoryContentMode
-  }>(),
-  {
-    mode: DirectoryContentMode.ALL,
-  }
-)
+const props = defineProps<{
+  title: string
+  historyKey: HistoryKey
+  mode: PathSelectionMode
+}>()
 
 const modelValue = defineModel<string | undefined>({ required: true })
-const serverItems = ref<string[]>([])
-const isFetchingServerItems = ref(false)
 
-const appStore = useAppStore()
 const historyStore = useHistoryStore()
-const comboboxRef = ref<HTMLInputElement>()
+const comboboxRef = ref<HTMLInputElement & { isFocused: boolean }>()
 
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
 
-const allItems = computed(() => {
-  const history = historyItems.value
-  const server = serverItems.value
+const { serverItems, directories, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
 
-  const combined = [...history]
-  server.forEach(item => {
-    if (!combined.includes(item)) {
-      combined.push(item)
+/** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
+function mergePaths(items: string[]): string[] {
+  const itemsByKey = new Map<string, string>()
+  for (const item of items) {
+    const key = stripTrailingSeparator(item)
+    const preferred = itemsByKey.get(key)
+    if (preferred === undefined || (preferred !== key && item === key)) {
+      itemsByKey.set(key, item)
     }
-  })
+  }
+  return [...itemsByKey.values()]
+}
 
-  return combined
+const filteredSortedItems = computed(() => {
+  const merged = mergePaths([...historyItems.value, ...serverItems.value])
+
+  const query = (modelValue.value ?? '').toLocaleLowerCase()
+  const matches = query ? merged.filter(item => item.toLocaleLowerCase().includes(query)) : merged
+
+  return matches.sort((a, b) => Number(directories.value.has(b)) - Number(directories.value.has(a)))
 })
 
-const updateDirContent = useDebounceFn(async query => {
-  if (!query || !appStore.usesQbit5) {
-    serverItems.value = []
-    isFetchingServerItems.value = false
-    return
-  }
+const menuOpen = ref(false)
+const isFieldFocused = computed(() => comboboxRef.value?.isFocused ?? false)
+const hasAnythingToShow = computed(() => filteredSortedItems.value.length > 0 || isFetchingServerItems.value)
 
-  isFetchingServerItems.value = true
-  try {
-    const directoryContent = await qbit.getDirectoryContent(query, props.mode)
-    if (directoryContent) {
-      serverItems.value = directoryContent
-    }
-  } catch (error) {
-    console.warn('Failed to fetch directory content:', error)
-    serverItems.value = []
-  } finally {
-    isFetchingServerItems.value = false
-  }
-}, 500)
+// `v-combobox`'s visibility is not made for constant updates (like the directory
+// content fetches), so it is done manually.
+watch(isFieldFocused, focused => {
+  menuOpen.value = focused && hasAnythingToShow.value
+
+  // Also fetch on focus (e.g. if the field is pre-filled).
+  if (focused) void updateDirContentNow(modelValue.value ?? '')
+})
+watch(hasAnythingToShow, show => {
+  if (isFieldFocused.value) menuOpen.value = show
+})
 
 function saveValueToHistory() {
   historyStore.pushValueToHistory(props.historyKey, modelValue.value ?? '')
+}
+
+function selectItem(value: string) {
+  const confirmedValue = confirmSelection(value)
+  modelValue.value = confirmedValue
+  void updateDirContentNow(confirmedValue)
+}
+
+// `v-combobox` does not emit anything when the selected value already equals to
+// the typed value -- selecting a directory should still add the trailing `/`.
+function confirmTypedValue() {
+  if (modelValue.value) {
+    selectItem(modelValue.value)
+  }
 }
 
 defineExpose({
@@ -74,7 +83,17 @@ defineExpose({
 </script>
 
 <template>
-  <v-combobox ref="comboboxRef" v-model="modelValue" :items="allItems" :label="title" :hide-no-data="false" @update:search="updateDirContent">
+  <v-combobox
+    ref="comboboxRef"
+    v-model="modelValue"
+    v-model:menu="menuOpen"
+    :items="filteredSortedItems"
+    :label="title"
+    :hide-no-data="false"
+    no-filter
+    :menu-props="{ closeOnContentClick: false }"
+    @update:search="updateDirContent"
+    @keydown.enter="confirmTypedValue">
     <template #prepend="slotProps">
       <slot name="prepend" v-bind="slotProps" />
     </template>
@@ -88,6 +107,9 @@ defineExpose({
       <slot name="prepend-inner" v-bind="slotProps" />
     </template>
     <template #no-data />
+    <template #item="{ item, props: itemProps }">
+      <v-list-item v-bind="itemProps" @click="selectItem(item)" />
+    </template>
     <template #append-item>
       <v-list-item v-if="isFetchingServerItems" disabled>
         <template #prepend>

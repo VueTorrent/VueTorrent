@@ -5,7 +5,7 @@ import PasswordField from '@/components/Core/PasswordField.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { BitTorrentProtocol, ProxyType } from '@/constants/qbit/AppPreferences'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -306,6 +306,7 @@ defineExpose({
         ref="ipFilterPathField"
         v-model="preferenceStore.preferences!.ip_filter_path"
         :history-key="HistoryKey.IP_FILTER_PATH"
+        :mode="PathSelectionMode.FILE"
         :disabled="!preferenceStore.preferences!.ip_filter_enabled"
         hide-details
         title="" />

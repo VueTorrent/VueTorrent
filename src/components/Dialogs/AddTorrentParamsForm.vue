@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
-import { AppPreferences, DirectoryContentMode } from '@/constants/qbit'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { AppPreferences } from '@/constants/qbit'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
@@ -174,7 +174,7 @@ defineExpose({ saveFields })
         ref="downloadPathField"
         v-model="downloadPath"
         :history-key="HistoryKey.TORRENT_PATH"
-        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+        :mode="PathSelectionMode.DIRECTORY"
         :disabled="form.use_auto_tmm"
         :title="t('dialogs.add.params.download_path')"
         hide-details>
@@ -189,7 +189,7 @@ defineExpose({ saveFields })
         ref="savePathField"
         v-model="form.save_path"
         :history-key="HistoryKey.TORRENT_PATH"
-        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+        :mode="PathSelectionMode.DIRECTORY"
         :disabled="form.use_auto_tmm"
         :title="t('dialogs.add.params.save_path')"
         hide-details>

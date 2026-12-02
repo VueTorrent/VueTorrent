@@ -3,9 +3,9 @@ import { computed, nextTick, onBeforeMount, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
-import { AppPreferences, DirectoryContentMode } from '@/constants/qbit'
+import { AppPreferences } from '@/constants/qbit'
 import { ScanDirs, ScanDirsEnum } from '@/constants/qbit/AppPreferences'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 type MonitoredFolder = { monitoredFolderPath: string; saveType: ScanDirs | -1; otherPath: string }
@@ -275,7 +275,7 @@ defineExpose({
             ref="savePathField"
             v-model="preferenceStore.preferences!.save_path"
             :history-key="HistoryKey.DEFAULT_SAVE_PATH"
-            :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+            :mode="PathSelectionMode.DIRECTORY"
             hide-details
             :title="t('settings.downloads.saveManagement.defaultSavePath')" />
         </v-col>
@@ -287,7 +287,7 @@ defineExpose({
               ref="tempPathField"
               v-model="preferenceStore.preferences!.temp_path"
               :history-key="HistoryKey.TEMP_PATH"
-              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+              :mode="PathSelectionMode.DIRECTORY"
               :disabled="!preferenceStore.preferences!.temp_path_enabled"
               hide-details
               :title="t('settings.downloads.saveManagement.keepIncomplete')" />
@@ -301,7 +301,7 @@ defineExpose({
               ref="exportDirField"
               v-model="preferenceStore.preferences!.export_dir"
               :history-key="HistoryKey.EXPORT_DIR"
-              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+              :mode="PathSelectionMode.DIRECTORY"
               :disabled="!isExportDirEnabled"
               hide-details
               :title="t('settings.downloads.saveManagement.exportDir')" />
@@ -315,7 +315,7 @@ defineExpose({
               ref="exportDirFinField"
               v-model="preferenceStore.preferences!.export_dir_fin"
               :history-key="HistoryKey.EXPORT_DIR_FIN"
-              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+              :mode="PathSelectionMode.DIRECTORY"
               :disabled="!isExportDirFinEnabled"
               hide-details
               :title="t('settings.downloads.saveManagement.exportDirFinished')" />
@@ -351,7 +351,7 @@ defineExpose({
                         ref="monitoredFolderPathField"
                         v-model="monitoredFoldersEditedItem.monitoredFolderPath"
                         :history-key="HistoryKey.MONITORED_FOLDER_PATH"
-                        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+                        :mode="PathSelectionMode.DIRECTORY"
                         :title="t('settings.downloads.monitoredFolders.monitoredFolderPath')" />
                     </v-col>
                     <v-col cols="12">
@@ -366,7 +366,7 @@ defineExpose({
                         ref="monitoredFolderOtherPathField"
                         v-model="monitoredFoldersEditedItem.otherPath"
                         :history-key="HistoryKey.MONITORED_FOLDER_OTHER_PATH"
-                        :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+                        :mode="PathSelectionMode.DIRECTORY"
                         :disabled="monitoredFoldersEditedItem.saveType !== -1"
                         :title="t('settings.downloads.monitoredFolders.otherPath')" />
                     </v-col>

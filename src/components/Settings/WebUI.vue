@@ -6,8 +6,7 @@ import ButtonLink from '@/components/Core/ButtonLink.vue'
 import PasswordField from '@/components/Core/PasswordField.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
-import { DirectoryContentMode } from '@/constants/qbit'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -74,7 +73,7 @@ defineExpose({
               ref="alternativeWebuiPathField"
               v-model="preferenceStore.preferences!.alternative_webui_path"
               :history-key="HistoryKey.ALTERNATIVE_WEBUI_PATH"
-              :mode="DirectoryContentMode.ONLY_DIRECTORIES"
+              :mode="PathSelectionMode.DIRECTORY"
               :disabled="!preferenceStore.preferences!.alternative_webui_enabled"
               hide-details
               :title="t('settings.webUI.interface.useAlternativeWebUI')" />
@@ -168,6 +167,7 @@ defineExpose({
             ref="webUiHttpsCertPathField"
             v-model="preferenceStore.preferences!.web_ui_https_cert_path"
             :history-key="HistoryKey.WEBUI_HTTPS_CERT_PATH"
+            :mode="PathSelectionMode.FILE"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
             :title="t('settings.webUI.https.certificate')" />
@@ -177,6 +177,7 @@ defineExpose({
             ref="webUiHttpsKeyPathField"
             v-model="preferenceStore.preferences!.web_ui_https_key_path"
             :history-key="HistoryKey.WEBUI_HTTPS_KEY_PATH"
+            :mode="PathSelectionMode.FILE"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
             :title="t('settings.webUI.https.key')" />
