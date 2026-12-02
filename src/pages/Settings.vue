@@ -31,6 +31,7 @@ const behaviorRef = ref<InstanceType<typeof Behavior>>()
 const downloadsRef = ref<InstanceType<typeof Downloads>>()
 const connectionRef = ref<InstanceType<typeof Connection>>()
 const webUIRef = ref<InstanceType<typeof WebUI>>()
+const advancedRef = ref<InstanceType<typeof Advanced>>()
 
 const tabs = [
   { text: t('settings.tabs.vuetorrent.title'), value: 'vuetorrent' },
@@ -67,6 +68,7 @@ async function saveSettings() {
   downloadsRef.value?.saveHistory()
   connectionRef.value?.saveHistory()
   webUIRef.value?.saveHistory()
+  advancedRef.value?.saveHistory()
 
   if (!preferenceStore.preferences!.alternative_webui_enabled) {
     if ('serviceWorker' in navigator) {
@@ -206,7 +208,7 @@ onBeforeUnmount(() => {
       </v-window-item>
 
       <v-window-item value="advanced" :transition="keepDefaultTransitions" :reverse-transition="keepDefaultTransitions">
-        <Advanced />
+        <Advanced ref="advancedRef" />
       </v-window-item>
     </v-window>
   </div>

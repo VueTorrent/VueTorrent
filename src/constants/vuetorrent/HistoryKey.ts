@@ -19,4 +19,5 @@ export enum HistoryKey {
   WEBUI_HTTPS_KEY_PATH = 'webUiHttpsKeyPath',
   IP_FILTER_PATH = 'ipFilterPath',
   FILE_LOG_PATH = 'fileLogPath',
+  PYTHON_EXECUTABLE_PATH = 'pythonExecutablePath',
 }
