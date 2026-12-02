@@ -11,6 +11,9 @@ const props = defineProps<{
   mode: PathSelectionMode
 }>()
 
+// Explicitely disable Vue from merging this with the containing component.
+const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
+
 const modelValue = defineModel<string | undefined>({ required: true })
 
 const historyStore = useHistoryStore()
@@ -75,10 +78,12 @@ function confirmTypedValue(event: KeyboardEvent) {
     selectItem(modelValue.value)
   }
 
-  // Do not accidentally submit the containing form.
+  // Do not accidentally submit a containing form.
   if (menuOpen.value) {
     event.preventDefault()
     event.stopPropagation()
+  } else {
+    emit('keydown', event)
   }
 }
 
