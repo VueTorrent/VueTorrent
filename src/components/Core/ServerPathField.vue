@@ -70,9 +70,15 @@ function selectItem(value: string) {
 
 // `v-combobox` does not emit anything when the selected value already equals to
 // the typed value -- selecting a directory should still add the trailing `/`.
-function confirmTypedValue() {
+function confirmTypedValue(event: KeyboardEvent) {
   if (modelValue.value) {
     selectItem(modelValue.value)
+  }
+
+  // Do not accidentally submit the containing form.
+  if (menuOpen.value) {
+    event.preventDefault()
+    event.stopPropagation()
   }
 }
 
