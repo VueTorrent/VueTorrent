@@ -11,7 +11,6 @@ export enum HistoryKey {
   DEFAULT_SAVE_PATH = 'defaultSavePath',
   TEMP_PATH = 'tempPath',
   EXPORT_DIR = 'exportDir',
-  EXPORT_DIR_FIN = 'exportDirFin',
   MONITORED_FOLDER_PATH = 'monitoredFolderPath',
   MONITORED_FOLDER_OTHER_PATH = 'monitoredFolderOtherPath',
   ALTERNATIVE_WEBUI_PATH = 'alternativeWebuiPath',

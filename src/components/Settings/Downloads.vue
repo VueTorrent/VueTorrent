@@ -314,7 +314,7 @@ defineExpose({
             <ServerPathField
               ref="exportDirFinField"
               v-model="preferenceStore.preferences!.export_dir_fin"
-              :history-key="HistoryKey.EXPORT_DIR_FIN"
+              :history-key="HistoryKey.EXPORT_DIR"
               :mode="PathSelectionMode.DIRECTORY"
               :disabled="!isExportDirFinEnabled"
               hide-details
