@@ -166,7 +166,7 @@ defineExpose({
           <ServerPathField
             ref="webUiHttpsCertPathField"
             v-model="preferenceStore.preferences!.web_ui_https_cert_path"
-            :history-key="HistoryKey.WEBUI_HTTPS_CERT_PATH"
+            :history-key="HistoryKey.WEBUI_HTTPS_PATH"
             :mode="PathSelectionMode.FILE"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
@@ -176,7 +176,7 @@ defineExpose({
           <ServerPathField
             ref="webUiHttpsKeyPathField"
             v-model="preferenceStore.preferences!.web_ui_https_key_path"
-            :history-key="HistoryKey.WEBUI_HTTPS_KEY_PATH"
+            :history-key="HistoryKey.WEBUI_HTTPS_PATH"
             :mode="PathSelectionMode.FILE"
             :disabled="!preferenceStore.preferences!.use_https"
             hide-details
