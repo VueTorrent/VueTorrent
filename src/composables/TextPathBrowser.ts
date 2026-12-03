@@ -102,6 +102,8 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
 
   // Explicitely selecting a suggestion shouldn't use the debounce.
   function updateDirContentNow(rawQuery: string) {
+    if (nearestDirectory(rawQuery) === lastFetchedDirPath) return
+
     updateDirContent.cancel()
     return fetchDirContent(rawQuery)
   }
