@@ -5,6 +5,7 @@ import { nextTick } from 'vue'
 import ServerPathField from './ServerPathField.vue'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
 import { useAppStore, useHistoryStore } from '@/stores'
 
@@ -27,7 +28,7 @@ function mountField(mode: PathSelectionMode = PathSelectionMode.DIRECTORY, model
       modelValue,
       'onUpdate:modelValue': (v: string | undefined) => wrapper.setProps({ modelValue: v }),
     },
-    global: { plugins: [vuetify] },
+    global: { plugins: [i18n, vuetify] },
     attachTo: document.body,
   })
   return wrapper
