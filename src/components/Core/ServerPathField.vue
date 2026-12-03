@@ -18,9 +18,7 @@ const modelValue = defineModel<string | undefined>({ required: true })
 const comboboxRef = ref<HTMLInputElement & { isFocused: boolean; $el: HTMLElement }>()
 
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
-const {
-  serverItems, directories, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection
-} = useTextPathBrowser(() => props.mode)
+const { serverItems, directories, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
 
 /** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
 function mergePaths(items: string[]): string[] {
