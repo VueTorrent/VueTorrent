@@ -10,13 +10,11 @@ const props = defineProps<{
   historyKey: HistoryKey
   mode: PathSelectionMode
 }>()
+const modelValue = defineModel<string | undefined>({ required: true })
 
 const { t } = useI18nUtils()
+
 const historyStore = useHistoryStore()
-
-const modelValue = defineModel<string | undefined>({ required: true })
-const comboboxRef = ref<HTMLInputElement & { isFocused: boolean; $el: HTMLElement }>()
-
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
 const { serverItems, directories, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
 
@@ -26,7 +24,8 @@ function mergePaths(items: string[]): string[] {
   for (const item of items) {
     const key = stripTrailingSeparator(item)
     const preferred = itemsByKey.get(key)
-    if (preferred === undefined || (preferred !== key && item === key)) {
+    const itemHasNoTrailingSeparator = item === key
+    if (preferred === undefined || (preferred !== key && itemHasNoTrailingSeparator)) {
       itemsByKey.set(key, item)
     }
   }
@@ -61,13 +60,11 @@ const filteredSortedItems = computed(() => {
   })
 })
 
-// `v-combobox`'s visibility is not made for constant updates (like the directory content fetches), so it is done manually.
+// `v-combobox`'s menu visibility is not made for constant updates (like the directory content fetches), so it is done manually.
 const menuOpen = ref(false)
+const comboboxRef = ref<HTMLInputElement & { isFocused: boolean; $el: HTMLElement }>()
 const isFieldFocused = computed(() => comboboxRef.value?.isFocused ?? false)
 const hasAnythingToShow = computed(() => filteredSortedItems.value.length > 0 || isFetchingServerItems.value)
-
-// Explicitely disable Vue from merging a parent's `@keydown` onto `v-combobox`'s own input.
-const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
 
 watch(isFieldFocused, focused => {
   menuOpen.value = focused
@@ -79,23 +76,14 @@ watch(hasAnythingToShow, show => {
   if (isFieldFocused.value && show) menuOpen.value = true
 })
 
-function selectItem(value: string) {
-  const confirmedValue = confirmSelection(value)
-  modelValue.value = confirmedValue
-  void updateDirContentNow(confirmedValue)
-  if (!directories.value.has(value)) menuOpen.value = false
-
-  // The clicked list item may get replaced on next server directory content fetch.
-  comboboxRef.value?.focus()
-}
-
-// Disable Disable `v-combobox`'s "open the menu on Enter".
+// Disable `v-combobox`'s "open the menu on Enter".
 let menuWasOpenBeforeEnter = false
 function onCaptureKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter') menuWasOpenBeforeEnter = menuOpen.value
 }
 onMounted(() => comboboxRef.value?.$el.addEventListener('keydown', onCaptureKeydown, true))
 onBeforeUnmount(() => comboboxRef.value?.$el.removeEventListener('keydown', onCaptureKeydown, true))
+const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
 
 // `v-combobox` does not emit anything when the selected value already equals to
 // the typed value -- selecting a directory should still add the trailing `/`.
@@ -112,6 +100,16 @@ function confirmTypedValue(event: KeyboardEvent) {
   } else {
     emit('keydown', event)
   }
+}
+
+function selectItem(value: string) {
+  const confirmedValue = confirmSelection(value)
+  modelValue.value = confirmedValue
+  void updateDirContentNow(confirmedValue)
+  if (!directories.value.has(value)) menuOpen.value = false
+
+  // The clicked list item may get replaced on next server directory content fetch.
+  comboboxRef.value?.focus()
 }
 
 defineExpose({
