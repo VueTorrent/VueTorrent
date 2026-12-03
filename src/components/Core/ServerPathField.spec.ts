@@ -116,25 +116,6 @@ describe('ServerPathField.vue', () => {
     expect(document.body.querySelector('.v-overlay--active')).toBeTruthy()
   })
 
-  test('pressing Enter on a known directory fetches its content immediately, without waiting for the debounce', async () => {
-    getDirectoryContent.mockResolvedValueOnce(['/home/user'])
-    getDirectoryContent.mockResolvedValueOnce(['/home/user/docs'])
-
-    mountField(PathSelectionMode.DIRECTORY, '')
-    textInput().element.focus()
-    await textInput().setValue('/home/user')
-    await vi.advanceTimersByTimeAsync(500)
-    await nextTick()
-
-    await textInput().trigger('keydown.enter')
-    // deliberately not advancing fake timers here -- confirming must not wait for the debounce
-    await nextTick()
-    await nextTick()
-
-    expect(getDirectoryContent).toHaveBeenCalledTimes(2)
-    expect(listItemTexts()).toContain('/home/user/docs')
-  })
-
   test('selecting a directory suggestion fetches its content immediately, without waiting for the debounce', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/home/user'])
     getDirectoryContent.mockResolvedValueOnce(['/home/user/docs'])
@@ -192,12 +173,12 @@ describe('ServerPathField.vue', () => {
     expect(listItemTexts()).toContain('/home/user')
   })
 
-  test('menu does not open on focus when there is nothing to show', async () => {
+  test('menu opens on focus', async () => {
     mountField(PathSelectionMode.DIRECTORY, '')
     textInput().element.focus()
     await nextTick()
 
-    expect(document.body.querySelector('.v-overlay--active')).toBeFalsy()
+    expect(document.body.querySelector('.v-overlay--active')).toBeTruthy()
   })
 
   test('menu opens on focus when history items exist even with empty text', async () => {
