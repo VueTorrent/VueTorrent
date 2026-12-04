@@ -22,6 +22,14 @@ export function stripTrailingSeparator(path: string): string {
   return path.endsWith('/') || path.endsWith('\\') ? path.slice(0, -1) : path
 }
 
+/** Joins a directory path and a bare entry name, matching the directory's separator style. */
+export function joinPath(dirPath: string, name: string): string {
+  if (!dirPath) return name
+
+  const separator = dirPath.includes('\\') && !dirPath.includes('/') ? '\\' : '/'
+  return stripTrailingSeparator(dirPath) + separator + name
+}
+
 export function splitExt(path: string | null | undefined): [string, string] {
   if (!path) return ['', '']
 

@@ -6,7 +6,7 @@ import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
 import { useSearchQuery } from './SearchQuery'
 import { useTableResize } from './TableResize'
-import { sortPathSuggestions, useTextPathBrowser } from './TextPathBrowser'
+import { sortPathSuggestions, useTextServerPathBrowser } from './TextServerPathBrowser'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeBuilder } from './TreeBuilder'
@@ -21,7 +21,7 @@ export {
   useNumberFormatter,
   useSearchQuery,
   useTableResize,
-  useTextPathBrowser,
+  useTextServerPathBrowser,
   useTimer,
   useTorrentBuilder,
   useTreeBuilder,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { sortPathSuggestions, useI18nUtils, useTextPathBrowser } from '@/composables'
+import { sortPathSuggestions, useI18nUtils, useTextServerPathBrowser } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { stripTrailingSeparator } from '@/helpers'
 import { useHistoryStore } from '@/stores'
@@ -16,7 +16,7 @@ const { t } = useI18nUtils()
 
 const historyStore = useHistoryStore()
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
-const { directories, files, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
+const { directories, files, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextServerPathBrowser(() => props.mode)
 
 const filteredSortedItems = computed(() => sortPathSuggestions(modelValue.value ?? '', directories.value, files.value, historyItems.value))
 

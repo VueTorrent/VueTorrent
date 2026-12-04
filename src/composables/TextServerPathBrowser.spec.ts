@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { sortPathSuggestions, useTextPathBrowser } from './TextPathBrowser'
+import { sortPathSuggestions, useTextServerPathBrowser } from './TextServerPathBrowser'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore } from '@/stores'
@@ -13,7 +13,7 @@ vi.mock('@/services/qbit', () => ({
   default: { getDirectoryContent },
 }))
 
-describe('composables/useTextPathBrowser', () => {
+describe('composables/useTextServerPathBrowser', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useAppStore().version = '5.0.0'
@@ -28,7 +28,7 @@ describe('composables/useTextPathBrowser', () => {
   test('queries the nearest directory of a partial/non-existent segment', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/var/qbit/logs'])
 
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
     void updateDirContent('/var/qbit/log')
     await vi.advanceTimersByTimeAsync(500)
 
@@ -40,7 +40,7 @@ describe('composables/useTextPathBrowser', () => {
     // typing towards a sibling like "/home/user1"
     getDirectoryContent.mockResolvedValueOnce(['/home/user', '/home/user1'])
 
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
     void updateDirContent('/home/user')
     await vi.advanceTimersByTimeAsync(500)
 
@@ -50,7 +50,7 @@ describe('composables/useTextPathBrowser', () => {
   test('does not refetch the same directory when editing within the same last segment', async () => {
     getDirectoryContent.mockResolvedValue(['/home/user'])
 
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
 
     void updateDirContent('/home/us')
     await vi.advanceTimersByTimeAsync(500)
@@ -64,7 +64,7 @@ describe('composables/useTextPathBrowser', () => {
   test('does refetch once the resolved directory actually changes', async () => {
     getDirectoryContent.mockResolvedValue(['/home/user'])
 
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
 
     void updateDirContent('/home/us')
     await vi.advanceTimersByTimeAsync(500)
@@ -77,7 +77,7 @@ describe('composables/useTextPathBrowser', () => {
   test('refetches a directory after it was cleared in between', async () => {
     getDirectoryContent.mockResolvedValue(['/home/user'])
 
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
 
     void updateDirContent('/home/us')
     await vi.advanceTimersByTimeAsync(500)
@@ -90,12 +90,12 @@ describe('composables/useTextPathBrowser', () => {
   })
 
   test('a null response (directory does not exist) clears directories and files', async () => {
-    getDirectoryContent.mockResolvedValueOnce(['/var/qbit/old-stale-result'])
-    const { directories, files, updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    getDirectoryContent.mockResolvedValueOnce(['/var/old-stale-result'])
+    const { directories, files, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
 
     void updateDirContent('/var/')
     await vi.advanceTimersByTimeAsync(500)
-    expect(directories.value).toEqual(new Set(['/var/qbit/old-stale-result']))
+    expect(directories.value).toEqual(new Set(['/var/old-stale-result']))
     expect(files.value).toEqual([])
 
     getDirectoryContent.mockResolvedValueOnce(null)
@@ -107,7 +107,7 @@ describe('composables/useTextPathBrowser', () => {
 
   test('does not query the server when not on qBittorrent v5', async () => {
     useAppStore().version = '4.0.0'
-    const { updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
 
     void updateDirContent('/var/x')
     await vi.advanceTimersByTimeAsync(500)
@@ -119,7 +119,7 @@ describe('composables/useTextPathBrowser', () => {
     let resolveFetch!: (value: string[] | null) => void
     getDirectoryContent.mockReturnValueOnce(new Promise(resolve => (resolveFetch = resolve)))
 
-    const { isFetchingServerItems, updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { isFetchingServerItems, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
     void updateDirContent('/var/x')
     await vi.advanceTimersByTimeAsync(500)
     expect(isFetchingServerItems.value).toBe(true)
@@ -132,7 +132,7 @@ describe('composables/useTextPathBrowser', () => {
   test('PathSelectionMode.DIRECTORY issues a single request, and every returned item is a directory', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/home/user', '/home/admin'])
 
-    const { directories, files, updateDirContent } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+    const { directories, files, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
     void updateDirContent('/home/')
     await vi.advanceTimersByTimeAsync(500)
 
@@ -145,7 +145,7 @@ describe('composables/useTextPathBrowser', () => {
     test('fetches directories and files separately to reconstruct type info', async () => {
       getDirectoryContent.mockResolvedValueOnce(['/home/user']).mockResolvedValueOnce(['/home/readme.txt'])
 
-      const { updateDirContent } = useTextPathBrowser(PathSelectionMode.FILE)
+      const { updateDirContent } = useTextServerPathBrowser(PathSelectionMode.FILE)
       void updateDirContent('/home/')
       await vi.advanceTimersByTimeAsync(500)
 
@@ -157,7 +157,7 @@ describe('composables/useTextPathBrowser', () => {
     test('tracks directories and files as separate lists', async () => {
       getDirectoryContent.mockResolvedValueOnce(['/home/user', '/home/admin']).mockResolvedValueOnce(['/home/readme.txt'])
 
-      const { directories, files, updateDirContent } = useTextPathBrowser(PathSelectionMode.FILE)
+      const { directories, files, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.FILE)
       void updateDirContent('/home/')
       await vi.advanceTimersByTimeAsync(500)
 
@@ -168,7 +168,7 @@ describe('composables/useTextPathBrowser', () => {
     test('a partial failure (one of the two requests returns null) clears both directories and files', async () => {
       getDirectoryContent.mockResolvedValueOnce(['/home/user']).mockResolvedValueOnce(null)
 
-      const { directories, files, updateDirContent } = useTextPathBrowser(PathSelectionMode.FILE)
+      const { directories, files, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.FILE)
       void updateDirContent('/home/')
       await vi.advanceTimersByTimeAsync(500)
 
@@ -180,7 +180,7 @@ describe('composables/useTextPathBrowser', () => {
   test('PathSelectionMode.ANY fetches and tracks directories/files exactly like FILE', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/home/user']).mockResolvedValueOnce(['/home/readme.txt'])
 
-    const { directories, files, updateDirContent } = useTextPathBrowser(PathSelectionMode.ANY)
+    const { directories, files, updateDirContent } = useTextServerPathBrowser(PathSelectionMode.ANY)
     void updateDirContent('/home/')
     await vi.advanceTimersByTimeAsync(500)
 
@@ -193,7 +193,7 @@ describe('composables/useTextPathBrowser', () => {
     test('fetches immediately, without waiting for the debounce', async () => {
       getDirectoryContent.mockResolvedValueOnce(['/home/user'])
 
-      const { directories, updateDirContentNow } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+      const { directories, updateDirContentNow } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
       await updateDirContentNow('/home/')
 
       expect(getDirectoryContent).toHaveBeenCalledTimes(1)
@@ -203,7 +203,7 @@ describe('composables/useTextPathBrowser', () => {
     test('cancels a pending debounced call so it cannot overwrite the immediate result', async () => {
       getDirectoryContent.mockResolvedValue(['/home/user'])
 
-      const { updateDirContent, updateDirContentNow } = useTextPathBrowser(PathSelectionMode.DIRECTORY)
+      const { updateDirContent, updateDirContentNow } = useTextServerPathBrowser(PathSelectionMode.DIRECTORY)
       void updateDirContent('/home/us')
       await updateDirContentNow('/home/user/')
       await vi.advanceTimersByTimeAsync(500)
@@ -214,14 +214,14 @@ describe('composables/useTextPathBrowser', () => {
   })
 
   describe('confirmSelection', () => {
-    async function withFetchedDirectory(selectionMode: PathSelectionMode, dirs: string[], files: string[] = []) {
+    async function withFetchedDirectory(selectionMode: PathSelectionMode, dirs: string[], files: string[] = [], queryDir = '/home/') {
       if (selectionMode === PathSelectionMode.FILE || selectionMode === PathSelectionMode.ANY) {
         getDirectoryContent.mockResolvedValueOnce(dirs).mockResolvedValueOnce(files)
       } else {
         getDirectoryContent.mockResolvedValueOnce(dirs)
       }
-      const result = useTextPathBrowser(selectionMode)
-      void result.updateDirContent('/home/')
+      const result = useTextServerPathBrowser(selectionMode)
+      void result.updateDirContent(queryDir)
       await vi.advanceTimersByTimeAsync(500)
       return result
     }
@@ -232,7 +232,7 @@ describe('composables/useTextPathBrowser', () => {
     })
 
     test('matches the separator style already used in the value', async () => {
-      const { confirmSelection } = await withFetchedDirectory(PathSelectionMode.DIRECTORY, ['C:\\dir1\\dir2'])
+      const { confirmSelection } = await withFetchedDirectory(PathSelectionMode.DIRECTORY, ['C:\\dir1\\dir2'], [], 'C:\\dir1\\')
       expect(confirmSelection('C:\\dir1\\dir2')).toBe('C:\\dir1\\dir2\\')
     })
 

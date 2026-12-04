@@ -1,23 +1,12 @@
 import { useDebounceFn } from '@vueuse/core'
 import { MaybeRefOrGetter, ref, toValue } from 'vue'
+import { fetchDirectoryContent, isDirEntry, isFileEntry } from './ServerPathBrowser'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
-import { nearestDirectory, stripTrailingSeparator } from '@/helpers'
-import qbit from '@/services/qbit'
+import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 import { useAppStore } from '@/stores'
 
-// getDirectoryContent returns a mixed array of files and directories together.
-// Using `withMetadata` is only available on qBittorrent 5.2+
-async function fetchDirectoriesAndFiles(dirPath: string): Promise<{ directories: string[]; files: string[] } | null> {
-  const [directories, files] = await Promise.all([
-    qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_DIRECTORIES),
-    qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_FILES),
-  ])
-  if (directories === null || files === null) return null
-  return { directories, files }
-}
-
-export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelectionMode>) {
+export function useTextServerPathBrowser(selectionMode: MaybeRefOrGetter<PathSelectionMode>) {
   const directories = ref<Set<string>>(new Set())
   const files = ref<string[]>([])
   const isFetchingServerItems = ref(false)
@@ -59,35 +48,16 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
 
     isFetchingServerItems.value = true
     try {
-      switch (toValue(selectionMode)) {
-        case PathSelectionMode.FILE:
-        case PathSelectionMode.ANY: {
-          // Selecting a file still requires browsing through directories to reach it.
-          const result = await fetchDirectoriesAndFiles(dirPath)
-          if (!isCurrent()) return
+      // Selecting a file still requires browsing through directories to reach it.
+      const mode = toValue(selectionMode) === PathSelectionMode.DIRECTORY ? DirectoryContentMode.ONLY_DIRECTORIES : DirectoryContentMode.ALL
+      const entries = await fetchDirectoryContent(dirPath, mode)
+      if (!isCurrent()) return
 
-          if (result === null) {
-            resetState()
-          } else {
-            directories.value = new Set(result.directories)
-            files.value = result.files
-          }
-          break
-        }
-
-        case PathSelectionMode.DIRECTORY: {
-          // Every returned item is already known to be a directory.
-          const directoryContent = await qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_DIRECTORIES)
-          if (!isCurrent()) return
-
-          if (directoryContent === null) {
-            resetState()
-          } else {
-            directories.value = new Set(directoryContent)
-            files.value = []
-          }
-          break
-        }
+      if (entries === null) {
+        resetState()
+      } else {
+        directories.value = new Set(entries.filter(isDirEntry).map(e => joinPath(dirPath, e.name)))
+        files.value = entries.filter(isFileEntry).map(e => joinPath(dirPath, e.name))
       }
     } catch (error) {
       console.warn('Failed to fetch directory content:', error)
