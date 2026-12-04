@@ -10,7 +10,7 @@ import vuetify from '@/plugins/vuetify'
 import { useAppStore, useHistoryStore } from '@/stores'
 
 const { getDirectoryContent } = vi.hoisted(() => ({
-  getDirectoryContent: vi.fn<(dirPath: string, mode?: DirectoryContentMode) => Promise<string[] | null>>(),
+  getDirectoryContent: vi.fn<(dirPath: string, mode?: DirectoryContentMode, withMetadata?: boolean) => Promise<string[] | null>>(),
 }))
 
 vi.mock('@/services/qbit', () => ({

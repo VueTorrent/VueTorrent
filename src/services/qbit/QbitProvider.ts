@@ -11,6 +11,7 @@ import type {
   Cookie,
   Feed,
   FeedRule,
+  FsObject,
   Log,
   QbitTorrent,
   SearchJob,
@@ -127,8 +128,8 @@ export default class QBitProvider implements IProvider {
     await this.post('/app/sendTestEmail')
   }
 
-  async getDirectoryContent(dirPath: string, mode?: DirectoryContentMode): Promise<string[] | null> {
-    return this.post('/app/getDirectoryContent', { dirPath, mode }, { validateStatus: code => code < 500 }).then(res => (res.status === 200 ? res.data : null))
+  async getDirectoryContent(dirPath: string, mode?: DirectoryContentMode, withMetadata?: boolean): Promise<string[] | FsObject[] | null> {
+    return this.post('/app/getDirectoryContent', { dirPath, mode, withMetadata }, { validateStatus: code => code < 500 }).then(res => (res.status === 200 ? res.data : null))
   }
 
   async getCookies(): Promise<Cookie[]> {
