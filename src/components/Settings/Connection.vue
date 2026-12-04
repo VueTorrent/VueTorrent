@@ -2,8 +2,10 @@
 import { computed, onBeforeMount, ref, watch } from 'vue'
 import AutofillableField from '@/components/Core/AutofillableField.vue'
 import PasswordField from '@/components/Core/PasswordField.vue'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { BitTorrentProtocol, ProxyType } from '@/constants/qbit/AppPreferences'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -29,6 +31,7 @@ const max_conn_enabled = ref(false)
 const max_conn_per_torrent_enabled = ref(false)
 const max_uploads_enabled = ref(false)
 const max_uploads_per_torrent_enabled = ref(false)
+const ipFilterPathField = ref<InstanceType<typeof ServerPathField>>()
 
 const portRule = [(v: number) => (v >= 0 && v <= 65535) || t('settings.connection.i2p.rule')]
 
@@ -70,6 +73,12 @@ watch(
     preferenceStore.preferences!.max_uploads_per_torrent = newValue ? preferenceStore.preferences!.max_uploads_per_torrent : -1
   }
 )
+
+defineExpose({
+  saveHistory: () => {
+    ipFilterPathField.value?.saveValueToHistory()
+  },
+})
 </script>
 
 <template>
@@ -293,7 +302,14 @@ watch(
 
     <v-list-item>
       <v-checkbox v-model="preferenceStore.preferences!.ip_filter_enabled" hide-details :label="t('settings.connection.ipFiltering.filterPath')" />
-      <v-text-field v-model="preferenceStore.preferences!.ip_filter_path" :disabled="!preferenceStore.preferences!.ip_filter_enabled" hide-details />
+      <ServerPathField
+        ref="ipFilterPathField"
+        v-model="preferenceStore.preferences!.ip_filter_path"
+        :history-key="HistoryKey.IP_FILTER_PATH"
+        :mode="PathSelectionMode.FILE"
+        :disabled="!preferenceStore.preferences!.ip_filter_enabled"
+        hide-details
+        title="" />
     </v-list-item>
 
     <v-list-item>

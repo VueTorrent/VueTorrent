@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { FileLogAgeType } from '@/constants/qbit/AppPreferences'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -12,6 +14,14 @@ const fileLogAgeTypeOptions = computed(() => [
   { title: t('constants.file_log_age_type.months', preferenceStore.preferences!.file_log_age), value: FileLogAgeType.MONTHS },
   { title: t('constants.file_log_age_type.years', preferenceStore.preferences!.file_log_age), value: FileLogAgeType.YEARS },
 ])
+
+const fileLogPathField = ref<InstanceType<typeof ServerPathField>>()
+
+defineExpose({
+  saveHistory: () => {
+    fileLogPathField.value?.saveValueToHistory()
+  },
+})
 </script>
 
 <template>
@@ -24,11 +34,14 @@ const fileLogAgeTypeOptions = computed(() => [
           <v-checkbox v-model="preferenceStore.preferences!.file_log_enabled" hide-details :label="$t('settings.behavior.logs.file_log_enabled')" />
         </v-col>
         <v-col cols="12" sm="6">
-          <v-text-field
+          <ServerPathField
+            ref="fileLogPathField"
             v-model="preferenceStore.preferences!.file_log_path"
+            :history-key="HistoryKey.FILE_LOG_PATH"
+            :mode="PathSelectionMode.DIRECTORY"
             :disabled="!preferenceStore.preferences!.file_log_enabled"
             hide-details
-            :label="$t('settings.behavior.logs.file_log_path')" />
+            :title="$t('settings.behavior.logs.file_log_path')" />
         </v-col>
       </v-row>
     </v-list-item>
