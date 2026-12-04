@@ -5,7 +5,7 @@ related to topic of the PR, otherwise create a seperate PR. Don't forget to link
 
 ## PR Checklist
 
-- [ ] I've started from master
+- [ ] I've started from main
 - [ ] I've only committed changes related to this PR
 - [ ] All tests pass
 - [ ] I've removed all commented code
