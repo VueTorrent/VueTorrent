@@ -6,12 +6,13 @@ import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
 import { useSearchQuery } from './SearchQuery'
 import { useTableResize } from './TableResize'
-import { useTextPathBrowser } from './TextPathBrowser'
+import { sortPathSuggestions, useTextPathBrowser } from './TextPathBrowser'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeBuilder } from './TreeBuilder'
 
 export {
+  sortPathSuggestions,
   useArrayPagination,
   useBackendSync,
   useClipboard,

@@ -2,7 +2,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { MaybeRefOrGetter, ref, toValue } from 'vue'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
-import { nearestDirectory } from '@/helpers'
+import { nearestDirectory, stripTrailingSeparator } from '@/helpers'
 import qbit from '@/services/qbit'
 import { useAppStore } from '@/stores'
 
@@ -18,14 +18,14 @@ async function fetchDirectoriesAndFiles(dirPath: string): Promise<{ directories:
 }
 
 export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelectionMode>) {
-  const serverItems = ref<string[]>([])
   const directories = ref<Set<string>>(new Set())
+  const files = ref<string[]>([])
   const isFetchingServerItems = ref(false)
   let lastFetchedDirPath: string | undefined
 
   function resetState() {
-    serverItems.value = []
     directories.value = new Set()
+    files.value = []
     isFetchingServerItems.value = false
     lastFetchedDirPath = undefined
   }
@@ -70,7 +70,7 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
             resetState()
           } else {
             directories.value = new Set(result.directories)
-            serverItems.value = [...result.directories, ...result.files]
+            files.value = result.files
           }
           break
         }
@@ -83,8 +83,8 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
           if (directoryContent === null) {
             resetState()
           } else {
-            serverItems.value = directoryContent ?? []
-            directories.value = new Set(serverItems.value)
+            directories.value = new Set(directoryContent)
+            files.value = []
           }
           break
         }
@@ -122,11 +122,78 @@ export function useTextPathBrowser(selectionMode: MaybeRefOrGetter<PathSelection
   }
 
   return {
-    serverItems,
     directories,
+    files,
     isFetchingServerItems,
     updateDirContent,
     updateDirContentNow,
     confirmSelection,
   }
+}
+
+/** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
+function mergePaths(items: readonly string[]): string[] {
+  const itemsByKey = new Map<string, string>()
+  for (const item of items) {
+    const key = stripTrailingSeparator(item)
+    const preferred = itemsByKey.get(key)
+    const itemHasNoTrailingSeparator = item === key
+    if (preferred === undefined || (preferred !== key && itemHasNoTrailingSeparator)) {
+      itemsByKey.set(key, item)
+    }
+  }
+  return [...itemsByKey.values()]
+}
+
+/** Builds the sorted suggestion list for `ServerPathField`. */
+export function sortPathSuggestions(modelValue: string, directories: ReadonlySet<string>, files: readonly string[], historyItems: readonly string[]): string[] {
+  const query = modelValue.toLocaleLowerCase()
+  const currentDir = stripTrailingSeparator(nearestDirectory(modelValue))
+  function isVisible(item: string): boolean {
+    if (!query) return true
+
+    // Hide current directory from suggestions
+    if (stripTrailingSeparator(item) === currentDir) return false
+
+    return item.toLocaleLowerCase().includes(query)
+  }
+
+  // Build server items.
+  const serverDirs = [...directories].filter(isVisible).sort((a, b) => a.localeCompare(b))
+  const serverFiles = files.filter(isVisible)
+  const serverPaths = new Set([...directories, ...files])
+
+  // Deduplicate history items.
+  const history = mergePaths(historyItems)
+    .filter(item => isVisible(item))
+    .filter(item => !serverPaths.has(stripTrailingSeparator(item)))
+
+  // Bucket history items under server directories.
+  function isNestedUnder(item: string, dir: string): boolean {
+    const strippedItem = stripTrailingSeparator(item)
+    return strippedItem.startsWith(dir + '/') || strippedItem.startsWith(dir + '\\')
+  }
+  const nestedUnder = new Map<string, string[]>()
+  const leftover: string[] = serverFiles
+  for (const item of history) {
+    // `serverDirs` are siblings from a single directory listing, so at most one can match.
+    const parent = serverDirs.find(dir => isNestedUnder(item, dir))
+
+    if (!parent) {
+      leftover.push(item)
+      continue
+    }
+
+    // Nest the current history item under the nearest server directory.
+    const siblings = nestedUnder.get(parent)
+    if (siblings) siblings.push(item)
+    else nestedUnder.set(parent, [item])
+  }
+
+  function comparePaths(a: string, b: string): number {
+    return stripTrailingSeparator(a).localeCompare(stripTrailingSeparator(b))
+  }
+  const grouped = serverDirs.flatMap(dir => [dir, ...(nestedUnder.get(dir) ?? []).sort(comparePaths)])
+  const ungrouped = leftover.sort(comparePaths)
+  return [...grouped, ...ungrouped]
 }

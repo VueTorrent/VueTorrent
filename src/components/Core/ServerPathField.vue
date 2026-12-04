@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useI18nUtils, useTextPathBrowser } from '@/composables'
+import { sortPathSuggestions, useI18nUtils, useTextPathBrowser } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { stripTrailingSeparator } from '@/helpers'
 import { useHistoryStore } from '@/stores'
 
 const props = defineProps<{
@@ -16,49 +16,9 @@ const { t } = useI18nUtils()
 
 const historyStore = useHistoryStore()
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
-const { serverItems, directories, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
+const { directories, files, isFetchingServerItems, updateDirContent, updateDirContentNow, confirmSelection } = useTextPathBrowser(() => props.mode)
 
-/** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
-function mergePaths(items: string[]): string[] {
-  const itemsByKey = new Map<string, string>()
-  for (const item of items) {
-    const key = stripTrailingSeparator(item)
-    const preferred = itemsByKey.get(key)
-    const itemHasNoTrailingSeparator = item === key
-    if (preferred === undefined || (preferred !== key && itemHasNoTrailingSeparator)) {
-      itemsByKey.set(key, item)
-    }
-  }
-  return [...itemsByKey.values()]
-}
-
-function looksLikeDirectory(item: string): boolean {
-  if (directories.value.has(item)) return true
-
-  const stripped = stripTrailingSeparator(item)
-  return [...directories.value].some(dir => {
-    const strippedDir = stripTrailingSeparator(dir)
-    return stripped.startsWith(strippedDir + '/') || stripped.startsWith(strippedDir + '\\')
-  })
-}
-
-const filteredSortedItems = computed(() => {
-  const merged = mergePaths([...historyItems.value, ...serverItems.value])
-
-  const query = (modelValue.value ?? '').toLocaleLowerCase()
-  const matches = query ? merged.filter(item => item.toLocaleLowerCase().includes(query)) : merged
-
-  // Hide the currently browsed directory.
-  const currentDir = stripTrailingSeparator(nearestDirectory(modelValue.value))
-  const withoutCurrentDir = currentDir ? matches.filter(item => stripTrailingSeparator(item) !== currentDir) : matches
-
-  // First sorted directories and then sorted files
-  return withoutCurrentDir.sort((a, b) => {
-    const typeDiff = Number(looksLikeDirectory(b)) - Number(looksLikeDirectory(a))
-    if (typeDiff !== 0) return typeDiff
-    return stripTrailingSeparator(a).localeCompare(stripTrailingSeparator(b))
-  })
-})
+const filteredSortedItems = computed(() => sortPathSuggestions(modelValue.value ?? '', directories.value, files.value, historyItems.value))
 
 // `v-combobox`'s menu visibility is not made for constant updates (like the directory content fetches), so it is done manually.
 const menuOpen = ref(false)
@@ -106,7 +66,7 @@ function selectItem(value: string) {
   const confirmedValue = confirmSelection(value)
   modelValue.value = confirmedValue
   void updateDirContentNow(confirmedValue)
-  if (!directories.value.has(value)) menuOpen.value = false
+  if (!directories.value.has(stripTrailingSeparator(value))) menuOpen.value = false
 
   // The clicked list item may get replaced on next server directory content fetch.
   comboboxRef.value?.focus()

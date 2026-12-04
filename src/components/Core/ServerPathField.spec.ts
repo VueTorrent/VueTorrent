@@ -98,6 +98,21 @@ describe('ServerPathField.vue', () => {
     expect(texts.indexOf('/home/zzz-dir')).toBeLessThan(texts.indexOf('/home/aaa-file.txt'))
   })
 
+  test('history items nest right below the server directory they belong to, with server files last', async () => {
+    useHistoryStore().pushValueToHistory(HistoryKey.TORRENT_PATH, '/storage/item.txt')
+    useHistoryStore().pushValueToHistory(HistoryKey.TORRENT_PATH, '/test/a.txt')
+    useHistoryStore().pushValueToHistory(HistoryKey.TORRENT_PATH, '/test/test')
+    getDirectoryContent.mockResolvedValueOnce(['/storage', '/test']).mockResolvedValueOnce(['/item.txt'])
+
+    mountField(PathSelectionMode.FILE)
+    textInput().element.focus()
+    await textInput().setValue('/')
+    await vi.advanceTimersByTimeAsync(500)
+    await nextTick()
+
+    expect(listItemTexts()).toEqual(['/storage', '/storage/item.txt', '/test', '/test/a.txt', '/test/test', '/item.txt'])
+  })
+
   test('clicking a directory suggestion appends a trailing separator and keeps the menu open', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/home/user'])
 
