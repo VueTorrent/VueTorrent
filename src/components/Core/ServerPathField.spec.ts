@@ -146,6 +146,7 @@ describe('ServerPathField.vue', () => {
     // deliberately not advancing fake timers here -- selection must not wait for the debounce
     await nextTick()
     await nextTick()
+    await nextTick()
 
     expect(getDirectoryContent).toHaveBeenCalledTimes(2)
     expect(listItemTexts()).toContain('/home/user/docs')
@@ -179,6 +180,7 @@ describe('ServerPathField.vue', () => {
     mountField(PathSelectionMode.DIRECTORY, '/home/user')
     textInput().element.focus()
     // deliberately not advancing fake timers -- focus must not wait for the debounce
+    await nextTick()
     await nextTick()
     await nextTick()
 
