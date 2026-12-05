@@ -73,6 +73,47 @@ describe('stores/filterPresets', () => {
     expect(presets.filterPresets[0].sortCriterias).toBeUndefined()
   })
 
+  test('always saves the sort when no filter is set', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    torrents.sortCriterias = [{ value: 'eta', reverse: false }]
+
+    expect(presets.hasAnyFilter).toBe(false)
+    expect(presets.saveFilterPreset('By ETA').sortCriterias).toEqual([{ value: 'eta', reverse: false }])
+  })
+
+  test('a sort-only preset is active only with its sort and no filter', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    torrents.sortCriterias = [{ value: 'eta', reverse: false }]
+    const preset = presets.saveFilterPreset('By ETA')
+    expect(presets.activeFilterPresetId).toBe(preset.id)
+
+    torrents.sortCriterias = [{ value: 'eta', reverse: true }]
+    expect(presets.activeFilterPresetId).toBeNull()
+
+    presets.applyFilterPreset(preset.id)
+    expect(torrents.sortCriterias).toEqual([{ value: 'eta', reverse: false }])
+    expect(presets.activeFilterPresetId).toBe(preset.id)
+
+    torrents.textFilter = 'peaky'
+    expect(presets.activeFilterPresetId).toBeNull()
+  })
+
+  test('updating a preset without any filter turns it into a sort-only preset', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    setupFilters(torrents)
+    const { id } = presets.saveFilterPreset('Filters only')
+    presets.clearFilters()
+    torrents.sortCriterias = [{ value: 'size', reverse: true }]
+
+    presets.updateFilterPreset(id)
+
+    expect(presets.filterPresets[0]).toMatchObject({ textFilter: '', statusFilter: [], sortCriterias: [{ value: 'size', reverse: true }] })
+    expect(presets.activeFilterPresetId).toBe(id)
+  })
+
   test('saves the current filters as a named preset', () => {
     const torrents = useTorrentStore()
     const presets = useFilterPresetStore()

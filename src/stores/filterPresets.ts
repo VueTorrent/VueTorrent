@@ -10,6 +10,20 @@ function sameItems<T>(a: T[], b: T[]) {
   return a.length === b.length && a.every(v => b.includes(v)) && b.every(v => a.includes(v))
 }
 
+function sameSort(a: NonNullable<FilterPreset['sortCriterias']>, b: NonNullable<FilterPreset['sortCriterias']>) {
+  return a.length === b.length && a.every((c, i) => c.value === b[i].value && c.reverse === b[i].reverse)
+}
+
+function hasFilters(f: FilterPresetValues) {
+  return (
+    f.textFilter.length > 0 ||
+    f.statusFilter.length > 0 ||
+    f.categoryFilter.length > 0 ||
+    f.tagFilterInclude.length + f.tagFilterExclude.length > 0 ||
+    f.trackerFilterInclude.length + f.trackerFilterExclude.length > 0
+  )
+}
+
 export const useFilterPresetStore = defineStore(
   'filterPresets',
   () => {
@@ -48,16 +62,7 @@ export const useFilterPresetStore = defineStore(
       trackerFilterType: trackerFilterType.value,
     }))
 
-    const hasAnyFilter = computed(() => {
-      const f = effectiveFilters.value
-      return (
-        f.textFilter.length > 0 ||
-        f.statusFilter.length > 0 ||
-        f.categoryFilter.length > 0 ||
-        f.tagFilterInclude.length + f.tagFilterExclude.length > 0 ||
-        f.trackerFilterInclude.length + f.trackerFilterExclude.length > 0
-      )
-    })
+    const hasAnyFilter = computed(() => hasFilters(effectiveFilters.value))
 
     function presetMatchesCurrentFilters(preset: FilterPreset) {
       const f = effectiveFilters.value
@@ -71,12 +76,12 @@ export const useFilterPresetStore = defineStore(
         sameItems(preset.trackerFilterExclude, f.trackerFilterExclude) &&
         (preset.statusFilter.length + preset.categoryFilter.length === 0 || preset.filterType === f.filterType) &&
         (preset.tagFilterInclude.length + preset.tagFilterExclude.length === 0 || preset.tagFilterType === f.tagFilterType) &&
-        (preset.trackerFilterInclude.length + preset.trackerFilterExclude.length === 0 || preset.trackerFilterType === f.trackerFilterType)
+        (preset.trackerFilterInclude.length + preset.trackerFilterExclude.length === 0 || preset.trackerFilterType === f.trackerFilterType) &&
+        (hasFilters(preset) || (!!preset.sortCriterias && sameSort(preset.sortCriterias, sortCriterias.value)))
       )
     }
 
     const activeFilterPresetId = computed(() => {
-      if (!hasAnyFilter.value) return null
       const lastApplied = filterPresets.value.find(p => p.id === lastAppliedPresetId.value)
       if (lastApplied && presetMatchesCurrentFilters(lastApplied)) return lastApplied.id
       return filterPresets.value.find(presetMatchesCurrentFilters)?.id ?? null
@@ -84,7 +89,7 @@ export const useFilterPresetStore = defineStore(
 
     function buildPreset(id: string, name: string, includeSort: boolean): FilterPreset {
       const preset = { id, name, ...structuredClone(effectiveFilters.value) }
-      return includeSort ? { ...preset, sortCriterias: sortCriterias.value.map(c => ({ ...c })) } : preset
+      return includeSort || !hasAnyFilter.value ? { ...preset, sortCriterias: sortCriterias.value.map(c => ({ ...c })) } : preset
     }
 
     function saveFilterPreset(name: string, includeSort = false) {
