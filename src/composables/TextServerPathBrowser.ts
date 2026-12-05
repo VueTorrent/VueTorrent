@@ -1,70 +1,32 @@
 import { useDebounceFn } from '@vueuse/core'
-import { MaybeRefOrGetter, ref, toValue } from 'vue'
-import { fetchDirectoryContent, isDirEntry, isFileEntry } from './ServerPathBrowser'
-import { DirectoryContentMode } from '@/constants/qbit'
-import { PathSelectionMode } from '@/constants/vuetorrent'
+import { computed } from 'vue'
+import { DirectoryContentLoader } from './DirectoryContentLoader'
+import { isDirEntry, isFileEntry } from './ServerPathBrowser'
 import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
-import { useAppStore } from '@/stores'
 
-export function useTextServerPathBrowser(selectionMode: MaybeRefOrGetter<PathSelectionMode>) {
-  const directories = ref<Set<string>>(new Set())
-  const files = ref<string[]>([])
-  const isFetchingServerItems = ref(false)
-  let lastFetchedDirPath: string | undefined
+export function useTextServerPathBrowser(loader: DirectoryContentLoader) {
+  const { path, entries, isLoading, load, reset } = loader
 
-  function resetState() {
-    directories.value = new Set()
-    files.value = []
-    isFetchingServerItems.value = false
-    lastFetchedDirPath = undefined
-  }
+  const directories = computed(() => {
+    if (path.value === undefined) return new Set<string>()
+    return new Set(entries.value.filter(isDirEntry).map(e => joinPath(path.value!, e.name)))
+  })
+  const files = computed(() => {
+    if (path.value === undefined) return []
+    return entries.value.filter(isFileEntry).map(e => joinPath(path.value!, e.name))
+  })
 
-  const appStore = useAppStore()
-
-  async function fetchDirContent(rawQuery: string) {
-    if (!appStore.usesQbit5) {
-      resetState()
-      return
-    }
-
+  function fetchDirContent(rawQuery: string) {
     // Typing `/home/use` should still fetch content for `/home/`.
     // Typing `/home/user/` should fetch content for `/home/user/`.
     const dirPath = nearestDirectory(rawQuery)
 
     if (!dirPath) {
-      resetState()
+      reset()
       return
     }
 
-    // Skip fetches when edits stay within the same last segment (which resolves to
-    // the same directory), e.g. `/home/us` and `/home/use` are both within `/home/`.
-    if (dirPath === lastFetchedDirPath) return
-    lastFetchedDirPath = dirPath
-
-    // For out-of-order requests.
-    function isCurrent() {
-      return dirPath === lastFetchedDirPath
-    }
-
-    isFetchingServerItems.value = true
-    try {
-      // Selecting a file still requires browsing through directories to reach it.
-      const mode = toValue(selectionMode) === PathSelectionMode.DIRECTORY ? DirectoryContentMode.ONLY_DIRECTORIES : DirectoryContentMode.ALL
-      const entries = await fetchDirectoryContent(dirPath, mode)
-      if (!isCurrent()) return
-
-      if (entries === null) {
-        resetState()
-      } else {
-        directories.value = new Set(entries.filter(isDirEntry).map(e => joinPath(dirPath, e.name)))
-        files.value = entries.filter(isFileEntry).map(e => joinPath(dirPath, e.name))
-      }
-    } catch (error) {
-      console.warn('Failed to fetch directory content:', error)
-      if (isCurrent()) resetState()
-    } finally {
-      if (isCurrent()) isFetchingServerItems.value = false
-    }
+    return load(dirPath)
   }
 
   // Debounce only for typing.
@@ -72,8 +34,6 @@ export function useTextServerPathBrowser(selectionMode: MaybeRefOrGetter<PathSel
 
   // Explicitely selecting a suggestion shouldn't use the debounce.
   function updateDirContentNow(rawQuery: string) {
-    if (nearestDirectory(rawQuery) === lastFetchedDirPath) return
-
     updateDirContent.cancel()
     return fetchDirContent(rawQuery)
   }
@@ -94,12 +54,14 @@ export function useTextServerPathBrowser(selectionMode: MaybeRefOrGetter<PathSel
   return {
     directories,
     files,
-    isFetchingServerItems,
+    isLoading,
     updateDirContent,
     updateDirContentNow,
     confirmSelection,
   }
 }
+
+export type UseTextServerPathBrowserReturn = ReturnType<typeof useTextServerPathBrowser>
 
 /** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
 function mergePaths(items: readonly string[]): string[] {
