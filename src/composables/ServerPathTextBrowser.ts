@@ -1,18 +1,20 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
+import { useServerPathConfig } from './ServerPathConfig'
 import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
+  const { separator } = useServerPathConfig()
 
   const directories = computed(() => {
     if (path.value === undefined) return new Set<string>()
-    return new Set(entries.value.filter(isDirEntry).map(e => joinPath(path.value!, e.name)))
+    return new Set(entries.value.filter(isDirEntry).map(e => joinPath(path.value!, e.name, separator.value)))
   })
   const files = computed(() => {
     if (path.value === undefined) return []
-    return entries.value.filter(isFileEntry).map(e => joinPath(path.value!, e.name))
+    return entries.value.filter(isFileEntry).map(e => joinPath(path.value!, e.name, separator.value))
   })
 
   function fetchDirContent(rawQuery: string) {
@@ -46,8 +48,7 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
     // When a suggestion from `v-combobox` is selected (click/Enter) and it's a
     // directory, the user wants to browse into it -- make it into a directory
     // by adding a trailing separator.
-    const separator = value.includes('\\') && !value.includes('/') ? '\\' : '/'
-    return value + separator
+    return value + separator.value
   }
 
   return {

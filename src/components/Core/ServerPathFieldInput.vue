@@ -3,11 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { sortPathSuggestions, UseServerPathTextBrowserReturn, useI18nUtils } from '@/composables'
 import { stripTrailingSeparator } from '@/helpers'
 
-const props = defineProps<{
-  title: string
-  historyItems: readonly string[]
-  browser: UseServerPathTextBrowserReturn
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    historyItems: readonly string[]
+    browser: UseServerPathTextBrowserReturn
+    disabled?: boolean
+  }>(),
+  { disabled: false }
+)
 const modelValue = defineModel<string | undefined>({ required: true })
 
 const { t } = useI18nUtils()
@@ -82,6 +86,7 @@ defineExpose({
     :items="filteredSortedItems"
     :label="title"
     :hide-no-data="false"
+    :disabled="disabled"
     no-filter
     :menu-props="{ closeOnContentClick: false }"
     @update:search="updateDirContent"

@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import ServerPathExplorerTable from './ServerPathExplorerTable.vue'
+import ServerPathFieldInput from '@/components/Core/ServerPathFieldInput.vue'
+import { useDialog, useI18nUtils, useServerDirectoryFetcher, useServerPathTextBrowser, useServerPathVisualBrowser } from '@/composables'
+import { isDirEntry, type FsEntry } from '@/composables/ServerDirectoryFetcher'
+import { HistoryKey, PathNavigationDirection, PathSelectionMode } from '@/constants/vuetorrent'
+import { joinPath, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
+import { useAppStore, useHistoryStore } from '@/stores'
+
+const props = defineProps<{
+  guid: string
+  initialPath?: string
+  mode: PathSelectionMode
+  historyKey: HistoryKey
+}>()
+const emit = defineEmits<{ confirm: [string] }>()
+
+const { t } = useI18nUtils()
+const { isOpened } = useDialog(props.guid)
+const appStore = useAppStore()
+const historyStore = useHistoryStore()
+const historyItems = computed(() => historyStore.getHistory(props.historyKey))
+
+// Navigation.
+const fetcher = useServerDirectoryFetcher(
+  () => props.mode,
+  () => appStore.usesQbit52
+)
+const textBrowser = useServerPathTextBrowser(fetcher)
+const { currentPath, entries, isLoading, error, canNavigate, navigateTo, navigate, typedPath, submitTypedPath, separator } = useServerPathVisualBrowser(props.initialPath, fetcher)
+
+// Selection.
+const selectedEntry = ref<FsEntry | null>(null)
+watch(currentPath, () => (selectedEntry.value = null))
+
+function pathForEntry(entry: FsEntry | null): string {
+  if (entry === null) {
+    switch (props.mode) {
+      case PathSelectionMode.FILE:
+        return ''
+      case PathSelectionMode.DIRECTORY:
+      case PathSelectionMode.ANY:
+        return currentPath.value
+    }
+  }
+
+  const selectedIsDirectory = isDirEntry(entry)
+  const joinedPath = joinPath(currentPath.value, entry.name, separator.value)
+  const selectedPath = selectedIsDirectory ? withTrailingSeparator(joinedPath, separator.value) : stripTrailingSeparator(joinedPath)
+  switch (props.mode) {
+    case PathSelectionMode.FILE:
+      if (selectedIsDirectory) return ''
+      return selectedPath
+    case PathSelectionMode.DIRECTORY:
+      if (!selectedIsDirectory) return ''
+      return selectedPath
+    case PathSelectionMode.ANY:
+      return selectedPath
+  }
+}
+
+const pathToSubmit = computed(() => pathForEntry(selectedEntry.value))
+const confirmDisabled = computed(() => pathToSubmit.value === '')
+
+function confirm() {
+  emit('confirm', pathToSubmit.value)
+  isOpened.value = false
+}
+
+/** On double-click of a file/directory. */
+function activateEntry(entry: FsEntry) {
+  if (isDirEntry(entry)) {
+    navigateTo(joinPath(currentPath.value, entry.name, separator.value))
+    return
+  }
+
+  selectedEntry.value = entry
+  if (pathForEntry(entry) !== '') confirm()
+}
+
+function onTypedPathKeydown(event: KeyboardEvent) {
+  submitTypedPath()
+  // Enter here means "navigate", not "confirm dialog".
+  event.stopPropagation()
+}
+
+function handleKeyboardShortcut(e: KeyboardEvent) {
+  if (e.key !== 'Enter' || confirmDisabled.value) return
+
+  // Let focused buttons/links/form controls handle their own Enter behavior.
+  if (e.target instanceof Element && e.target.closest('button, a[href], input, textarea, select')) return
+
+  e.preventDefault()
+  confirm()
+}
+
+onMounted(() => document.addEventListener('keydown', handleKeyboardShortcut))
+onUnmounted(() => document.removeEventListener('keydown', handleKeyboardShortcut))
+
+const errorMessageKey = computed(() => {
+  switch (error.value) {
+    case 'unsupported-version':
+      return 'dialogs.serverPathVisualBrowser.error.unsupportedVersion'
+    case 'not-found':
+      return 'dialogs.serverPathVisualBrowser.error.notFound'
+    case 'unknown':
+      return 'dialogs.serverPathVisualBrowser.error.unknown'
+    default:
+      return null
+  }
+})
+</script>
+
+<template>
+  <v-dialog v-model="isOpened" content-class="h-75" scrollable>
+    <v-card>
+      <v-card-title class="ios-margin">
+        <v-toolbar color="transparent">
+          <v-btn
+            icon="mdi-arrow-left"
+            :disabled="!canNavigate(PathNavigationDirection.BACK)"
+            :title="t('dialogs.serverPathVisualBrowser.navigation.back')"
+            @click="navigate(PathNavigationDirection.BACK)" />
+          <v-btn
+            icon="mdi-arrow-right"
+            :disabled="!canNavigate(PathNavigationDirection.FORWARD)"
+            :title="t('dialogs.serverPathVisualBrowser.navigation.forward')"
+            @click="navigate(PathNavigationDirection.FORWARD)" />
+          <v-btn
+            icon="mdi-arrow-up"
+            :disabled="!canNavigate(PathNavigationDirection.UP)"
+            :title="t('dialogs.serverPathVisualBrowser.navigation.up')"
+            @click="navigate(PathNavigationDirection.UP)" />
+          <v-btn
+            icon="mdi-slash-forward"
+            :disabled="!canNavigate(PathNavigationDirection.ROOT)"
+            :title="t('dialogs.serverPathVisualBrowser.navigation.root')"
+            @click="navigate(PathNavigationDirection.ROOT)" />
+          <ServerPathFieldInput
+            v-model="typedPath"
+            class="mx-2"
+            density="compact"
+            hide-details
+            :title="t('dialogs.serverPathVisualBrowser.typedPath')"
+            :history-items="historyItems"
+            :browser="textBrowser"
+            @keydown="onTypedPathKeydown" />
+          <v-btn icon="mdi-close" :title="t('common.close')" @click="isOpened = false" />
+        </v-toolbar>
+      </v-card-title>
+
+      <v-card-text class="vt-explorer-card-text">
+        <v-alert v-if="errorMessageKey" type="warning" density="compact" :text="t(errorMessageKey)" class="mb-2 vt-explorer-alert" />
+
+        <ServerPathExplorerTable v-model="selectedEntry" :entries="entries" :is-loading="isLoading" @activate-entry="activateEntry" />
+      </v-card-text>
+
+      <v-card-actions>
+        <v-text-field class="mx-2 flex-grow-1" density="compact" disabled hide-details :label="t('dialogs.serverPathVisualBrowser.selectedPath')" :model-value="pathToSubmit" />
+        <v-btn @click="isOpened = false">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="accent" :disabled="confirmDisabled" @click="confirm">{{ t('common.ok') }}</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<style scoped>
+.vt-explorer-card-text {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vt-explorer-alert {
+  flex: none;
+}
+</style>

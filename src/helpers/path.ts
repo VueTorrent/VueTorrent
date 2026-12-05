@@ -22,11 +22,14 @@ export function stripTrailingSeparator(path: string): string {
   return path.endsWith('/') || path.endsWith('\\') ? path.slice(0, -1) : path
 }
 
-export function joinPath(dirPath: string, name: string): string {
+export function joinPath(dirPath: string, name: string, separator: '/' | '\\'): string {
   if (!dirPath) return name
-
-  const separator = dirPath.includes('\\') && !dirPath.includes('/') ? '\\' : '/'
   return stripTrailingSeparator(dirPath) + separator + name
+}
+
+export function withTrailingSeparator(path: string, separator: '/' | '\\'): string {
+  if (path.endsWith('/') || path.endsWith('\\')) return path
+  return path + separator
 }
 
 export function splitExt(path: string | null | undefined): [string, string] {

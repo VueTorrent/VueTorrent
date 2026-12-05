@@ -5,7 +5,7 @@ export { formatDuration, formatEta, formatTimeMs, formatTimeSec } from './dateti
 export { jsonDeserialize, jsonSerialize } from './json'
 export { arrayRemove, compareVersions } from './misc'
 export { formatPercent, formatRawNumber, toPrecision, safeDiv } from './number'
-export { basename, getExtType, getFileIcon, getTypeIcon, joinPath, nearestDirectory, splitExt, stripTrailingSeparator } from './path'
+export { basename, getExtType, getFileIcon, getTypeIcon, joinPath, nearestDirectory, splitExt, stripTrailingSeparator, withTrailingSeparator } from './path'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'

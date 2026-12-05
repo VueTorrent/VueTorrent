@@ -63,7 +63,7 @@ export interface ServerDirectoryFetcher {
   reset: () => void
 }
 
-export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSelectionMode>): ServerDirectoryFetcher {
+export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSelectionMode>, withMetadata: MaybeRefOrGetter<boolean> = false): ServerDirectoryFetcher {
   const appStore = useAppStore()
   const path = ref<string>()
   const entries = ref<FsEntry[]>([])
@@ -93,7 +93,7 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
     try {
       // Selecting a file still requires browsing through directories to reach it.
       const mode = toValue(selectionMode) === PathSelectionMode.DIRECTORY ? DirectoryContentMode.ONLY_DIRECTORIES : DirectoryContentMode.ALL
-      const result = await fetchDirectoryContent(newPath, mode, false)
+      const result = await fetchDirectoryContent(newPath, mode, toValue(withMetadata))
       if (!isCurrent()) return
 
       if (result === null) {
@@ -143,7 +143,7 @@ function synthesizeEntries(paths: string[] | null, type: FsEntry['type']): FsEnt
  * @readonly `null` on error (e.g. directory doesn't exist)
  * @throws if the server doesn't support the requested functionality, see the table above.
  */
-export async function fetchDirectoryContent(dirPath: string, mode: DirectoryContentMode, includeMetadata: boolean = true): Promise<FsEntry[] | null> {
+async function fetchDirectoryContent(dirPath: string, mode: DirectoryContentMode, includeMetadata: boolean): Promise<FsEntry[] | null> {
   const appStore = useAppStore()
 
   if (!appStore.usesQbit5) {
