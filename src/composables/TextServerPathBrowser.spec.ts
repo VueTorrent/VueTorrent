@@ -234,8 +234,6 @@ describe('sortPathSuggestions', () => {
   })
 
   test('history items with no server data at all are shown as a flat sorted list, with no grouping', () => {
-    // Pushing a path and something nested under it would be grouped together if any
-    // server directory was known -- with none, they must stay flat and merely sorted.
     const result = sortPathSuggestions('', new Set(), [], ['/storage', '/apple.txt', '/storage/item.txt'])
 
     expect(result).toEqual(['/apple.txt', '/storage', '/storage/item.txt'])

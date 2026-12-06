@@ -35,7 +35,7 @@ export function useDirectoryContentLoader(selectionMode: MaybeRefOrGetter<PathSe
       return
     }
 
-    // For out-of-order requests.
+    // For out-of-order responses.
     const version = ++requestVersion
     function isCurrent() {
       return version === requestVersion
@@ -47,7 +47,7 @@ export function useDirectoryContentLoader(selectionMode: MaybeRefOrGetter<PathSe
       // Selecting a file still requires browsing through directories to reach it.
       const mode = toValue(selectionMode) === PathSelectionMode.DIRECTORY ? DirectoryContentMode.ONLY_DIRECTORIES : DirectoryContentMode.ALL
       const result = await fetchDirectoryContent(newPath, mode)
-      if (!isCurrent()) return // a newer request superseded this one
+      if (!isCurrent()) return
 
       if (result === null) {
         entries.value = []

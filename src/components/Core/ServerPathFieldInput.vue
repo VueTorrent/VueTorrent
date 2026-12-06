@@ -13,7 +13,6 @@ const modelValue = defineModel<string | undefined>({ required: true })
 const { t } = useI18nUtils()
 
 const { directories, files, isLoading, updateDirContent, updateDirContentNow, confirmSelection } = props.browser
-
 const filteredSortedItems = computed(() => sortPathSuggestions(modelValue.value ?? '', directories.value, files.value, props.historyItems))
 
 // `v-combobox`'s menu visibility is not made for constant updates (like the directory content fetches), so it is done manually.

@@ -84,7 +84,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   function isVisible(item: string): boolean {
     if (!query) return true
 
-    // Hide current directory from suggestions
+    // Hide current directory from suggestions.
     if (stripTrailingSeparator(item) === currentDir) return false
 
     return item.toLocaleLowerCase().includes(query)
@@ -108,7 +108,6 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   const nestedUnder = new Map<string, string[]>()
   const leftover: string[] = serverFiles
   for (const item of history) {
-    // `serverDirs` are siblings from a single directory listing, so at most one can match.
     const parent = serverDirs.find(dir => isNestedUnder(item, dir))
 
     if (!parent) {
