@@ -20,6 +20,7 @@ import type {
   TorrentCreatorParams,
   TorrentCreatorTask,
   TorrentFile,
+  TorrentMetadata,
   TorrentProperties,
   Tracker,
   WebAPIVersion,
@@ -496,6 +497,16 @@ export default class QBitProvider implements IProvider {
     }
 
     return this.axios.post('/torrents/add', data)
+  }
+
+  async fetchMetadata(source: string, downloader?: string): Promise<TorrentMetadata | undefined> {
+    const params: Parameters = { source }
+    if (downloader) {
+      params.downloader = downloader
+    }
+    return this.axios
+      .post('/torrents/fetchMetadata', new URLSearchParams(params), { validateStatus: code => code === 200 || code === 202 })
+      .then(res => (res.status === 200 ? res.data : undefined))
   }
 
   async setTorrentFilePriority(hash: string, idList: number[], priority: FilePriority): Promise<void> {
