@@ -1,11 +1,10 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
-import { DirectoryContentLoader } from './DirectoryContentLoader'
-import { isDirEntry, isFileEntry } from './ServerPathBrowser'
+import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
 import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
-export function useTextServerPathBrowser(loader: DirectoryContentLoader) {
-  const { path, entries, isLoading, load, reset } = loader
+export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
+  const { path, entries, isLoading, load, reset } = fetcher
 
   const directories = computed(() => {
     if (path.value === undefined) return new Set<string>()
@@ -17,8 +16,8 @@ export function useTextServerPathBrowser(loader: DirectoryContentLoader) {
   })
 
   function fetchDirContent(rawQuery: string) {
-    // Typing `/home/use` should still fetch content for `/home/`.
-    // Typing `/home/user/` should fetch content for `/home/user/`.
+    // Skip fetches when edits stay within the same last segment (which resolves to
+    // the same directory), e.g. `/home/us` and `/home/use` are both within `/home/`.
     const dirPath = nearestDirectory(rawQuery)
 
     if (!dirPath) {
@@ -61,7 +60,7 @@ export function useTextServerPathBrowser(loader: DirectoryContentLoader) {
   }
 }
 
-export type UseTextServerPathBrowserReturn = ReturnType<typeof useTextServerPathBrowser>
+export type UseServerPathTextBrowserReturn = ReturnType<typeof useServerPathTextBrowser>
 
 /** Merge paths with/without trailing separators (e.g. `/home` and `/home/` are the same). */
 function mergePaths(items: readonly string[]): string[] {

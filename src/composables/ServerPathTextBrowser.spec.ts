@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { useDirectoryContentLoader } from './DirectoryContentLoader'
-import { sortPathSuggestions, useTextServerPathBrowser } from './TextServerPathBrowser'
+import { useServerDirectoryFetcher } from './ServerDirectoryFetcher'
+import { sortPathSuggestions, useServerPathTextBrowser } from './ServerPathTextBrowser'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore } from '@/stores'
@@ -15,10 +15,10 @@ vi.mock('@/services/qbit', () => ({
 }))
 
 function useBrowser(selectionMode: PathSelectionMode) {
-  return useTextServerPathBrowser(useDirectoryContentLoader(selectionMode))
+  return useServerPathTextBrowser(useServerDirectoryFetcher(selectionMode))
 }
 
-describe('composables/useTextServerPathBrowser', () => {
+describe('composables/useServerPathTextBrowser', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useAppStore().version = '5.0.0'

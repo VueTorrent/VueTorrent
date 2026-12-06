@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { sortPathSuggestions, UseTextServerPathBrowserReturn, useI18nUtils } from '@/composables'
+import { sortPathSuggestions, UseServerPathTextBrowserReturn, useI18nUtils } from '@/composables'
 import { stripTrailingSeparator } from '@/helpers'
 
 const props = defineProps<{
   title: string
   historyItems: readonly string[]
-  browser: UseTextServerPathBrowserReturn
+  browser: UseServerPathTextBrowserReturn
 }>()
 const modelValue = defineModel<string | undefined>({ required: true })
 

@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { useDirectoryContentLoader } from './DirectoryContentLoader'
+import { useServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore } from '@/stores'
@@ -13,7 +13,7 @@ vi.mock('@/services/qbit', () => ({
   default: { getDirectoryContent },
 }))
 
-describe('composables/useDirectoryContentLoader', () => {
+describe('composables/useServerDirectoryFetcher', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     useAppStore().version = '5.0.0'
@@ -23,7 +23,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('fetches a directory exactly once', async () => {
     getDirectoryContent.mockResolvedValueOnce(['/home/user'])
 
-    const { load, entries } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, entries } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/home/')
 
     expect(getDirectoryContent).toHaveBeenCalledTimes(1)
@@ -33,7 +33,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('repeated load() with the same path is a no-op', async () => {
     getDirectoryContent.mockResolvedValue(['/home/user'])
 
-    const { load } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/home/')
     await load('/home/')
 
@@ -44,7 +44,7 @@ describe('composables/useDirectoryContentLoader', () => {
     let resolveFirst!: (value: string[] | null) => void
     getDirectoryContent.mockReturnValueOnce(new Promise(resolve => (resolveFirst = resolve))).mockResolvedValueOnce(['/var/second'])
 
-    const { load, entries } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, entries } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     const firstLoad = load('/home/')
     await load('/var/')
     expect(entries.value).toEqual([{ name: 'second', type: 'dir' }])
@@ -59,7 +59,7 @@ describe('composables/useDirectoryContentLoader', () => {
     let resolveFetch!: (value: string[] | null) => void
     getDirectoryContent.mockReturnValueOnce(new Promise(resolve => (resolveFetch = resolve)))
 
-    const { load, reset, path, entries, isLoading, error } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, reset, path, entries, isLoading, error } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     const pending = load('/home/')
     expect(isLoading.value).toBe(true)
 
@@ -79,7 +79,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('reset() allows the same directory to be fetched again', async () => {
     getDirectoryContent.mockResolvedValue(['/home/user'])
 
-    const { load, reset } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, reset } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/home/')
     reset()
     await load('/home/')
@@ -93,7 +93,7 @@ describe('composables/useDirectoryContentLoader', () => {
     let resolveFirst!: (value: string[] | null) => void
     getDirectoryContent.mockReturnValueOnce(new Promise(resolve => (resolveFirst = resolve)))
 
-    const { load, reset, entries } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, reset, entries } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     const firstLoad = load('/home/')
 
     reset()
@@ -110,7 +110,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('surfaces "not-found" when the directory does not exist', async () => {
     getDirectoryContent.mockResolvedValueOnce(null)
 
-    const { load, entries, error } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, entries, error } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/nope/')
 
     expect(entries.value).toEqual([])
@@ -120,7 +120,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('surfaces "unknown" when the request throws', async () => {
     getDirectoryContent.mockRejectedValueOnce(new Error('network error'))
 
-    const { load, entries, error } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, entries, error } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/home/')
 
     expect(entries.value).toEqual([])
@@ -130,7 +130,7 @@ describe('composables/useDirectoryContentLoader', () => {
   test('surfaces "unsupported-version" without querying the server when not on qBittorrent v5', async () => {
     useAppStore().version = '4.0.0'
 
-    const { load, entries, error } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, entries, error } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     await load('/home/')
 
     expect(getDirectoryContent).not.toHaveBeenCalled()
@@ -142,7 +142,7 @@ describe('composables/useDirectoryContentLoader', () => {
     let resolveFetch!: (value: string[] | null) => void
     getDirectoryContent.mockReturnValueOnce(new Promise(resolve => (resolveFetch = resolve)))
 
-    const { load, isLoading } = useDirectoryContentLoader(PathSelectionMode.DIRECTORY)
+    const { load, isLoading } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
     const pending = load('/home/')
     expect(isLoading.value).toBe(true)
 

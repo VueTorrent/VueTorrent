@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ServerPathFieldInput from './ServerPathFieldInput.vue'
-import { useDirectoryContentLoader, useTextServerPathBrowser } from '@/composables'
+import { useServerDirectoryFetcher, useServerPathTextBrowser } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useHistoryStore } from '@/stores'
 
@@ -15,8 +15,8 @@ const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
 
 const historyStore = useHistoryStore()
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
-const loader = useDirectoryContentLoader(() => props.mode)
-const browser = useTextServerPathBrowser(loader)
+const fetcher = useServerDirectoryFetcher(() => props.mode)
+const browser = useServerPathTextBrowser(fetcher)
 const inputRef = ref<InstanceType<typeof ServerPathFieldInput>>()
 
 defineExpose({
