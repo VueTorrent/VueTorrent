@@ -50,6 +50,7 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
   async function load(newPath: string) {
     if (newPath === path.value) return
     path.value = newPath
+    entries.value = []
 
     if (!appStore.usesQbit5) {
       entries.value = []

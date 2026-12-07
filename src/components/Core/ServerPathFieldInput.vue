@@ -44,7 +44,9 @@ const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
 // the typed value -- selecting a directory should still add the trailing `/`.
 function confirmTypedValue(event: KeyboardEvent) {
   if (modelValue.value) {
-    modelValue.value = confirmSelection(modelValue.value)
+    const confirmedValue = confirmSelection(modelValue.value)
+    modelValue.value = confirmedValue
+    void updateDirContentNow(confirmedValue)
   }
 
   menuOpen.value = false
