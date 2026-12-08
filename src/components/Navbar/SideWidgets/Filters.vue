@@ -6,9 +6,9 @@ import FilterSelectSingle from './FilterSelectSingle.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
 import { comparators } from '@/helpers'
-import { useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore } from '@/stores'
+import { useAppStore, useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore } from '@/stores'
 
-const { t, getTorrentStateString } = useI18nUtils()
+const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
 const { categories: _categories, torrentsByCategory } = storeToRefs(useCategoryStore())
 const { tags: _tags, torrentsByTag } = storeToRefs(useTagStore())
 const {
@@ -26,6 +26,7 @@ const {
 } = storeToRefs(useTorrentStore())
 const { hostnameTrackers } = storeToRefs(useTrackerStore())
 const { filters } = storeToRefs(useSidebarStore())
+const appStore = useAppStore()
 
 const statuses = computed(() =>
   Object.values(TorrentState)
@@ -62,6 +63,12 @@ const trackers = computed(() => [
     title: `${t('navbar.side.filters.tracker.not_working')} (${torrentsByTracker.value[TrackerSpecialFilter.NOT_WORKING] ?? 0})`,
     value: TrackerSpecialFilter.NOT_WORKING,
   },
+  ...(appStore.isFeatureAvailable('5.2.0')
+    ? [TrackerSpecialFilter.TRACKER_ERROR, TrackerSpecialFilter.ANNOUNCE_ERROR, TrackerSpecialFilter.TRACKER_WARNING].map(filter => ({
+        title: `${getTrackerFilterLabel(filter)} (${torrentsByTracker.value[filter] ?? 0})`,
+        value: filter,
+      }))
+    : []),
   ...hostnameTrackers.value
     .map(tracker => ({
       title: `${tracker} (${torrentsByTracker.value[tracker] ?? 0})`,

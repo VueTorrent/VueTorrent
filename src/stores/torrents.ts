@@ -101,6 +101,15 @@ export const useTorrentStore = defineStore(
           if (torrent.tracker === '' && !torrentStateNotAnnounced.includes(torrent.state)) {
             acc[TrackerSpecialFilter.NOT_WORKING] = (acc[TrackerSpecialFilter.NOT_WORKING] ?? 0) + 1
           }
+          if (torrent.has_tracker_error) {
+            acc[TrackerSpecialFilter.TRACKER_ERROR] = (acc[TrackerSpecialFilter.TRACKER_ERROR] ?? 0) + 1
+          }
+          if (torrent.has_other_announce_error) {
+            acc[TrackerSpecialFilter.ANNOUNCE_ERROR] = (acc[TrackerSpecialFilter.ANNOUNCE_ERROR] ?? 0) + 1
+          }
+          if (torrent.has_tracker_warning) {
+            acc[TrackerSpecialFilter.TRACKER_WARNING] = (acc[TrackerSpecialFilter.TRACKER_WARNING] ?? 0) + 1
+          }
 
           trackers.forEach(tracker => {
             if (!acc[tracker]) {
@@ -150,6 +159,12 @@ export const useTorrentStore = defineStore(
             return torrentTrackers.length === 0
           case TrackerSpecialFilter.NOT_WORKING:
             return torrentTrackers.length > 0 && t.tracker === '' && !torrentStateNotAnnounced.includes(t.state)
+          case TrackerSpecialFilter.TRACKER_ERROR:
+            return !!t.has_tracker_error
+          case TrackerSpecialFilter.ANNOUNCE_ERROR:
+            return !!t.has_other_announce_error
+          case TrackerSpecialFilter.TRACKER_WARNING:
+            return !!t.has_tracker_warning
           default:
             return torrentTrackers.includes(tracker)
         }
