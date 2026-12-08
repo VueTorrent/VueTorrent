@@ -23,7 +23,7 @@ If it is a new idea, open a new issue providing as much detail about your enhanc
 
 Follow these steps for submitting a pull request to VueTorrent:
 
-1. Fork the VueTorrent/VueTorrent repository and create your branch from `master`.
+1. Fork the VueTorrent/VueTorrent repository and create your branch from `main`.
 2. Describe your proposed changes in the pull request description. Link to any related issues.
 3. Make sure the pull request only includes changes related to your enhancement or bug fix.
 4. Follow the existing code style and conventions used in the VueTorrent codebase and don't forget to `npm run lint` your changes!
