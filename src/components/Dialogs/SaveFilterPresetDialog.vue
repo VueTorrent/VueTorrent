@@ -16,7 +16,7 @@ const torrentStore = useTorrentStore()
 const form = ref<VForm>()
 const isFormValid = ref(false)
 const name = ref(torrentStore.textFilter)
-const includeSort = ref(false)
+const includeSort = ref(!filterPresetStore.hasAnyFilter)
 
 const rules = [(v: string) => !!v.trim() || t('dialogs.saveFilterPreset.required')]
 
@@ -40,7 +40,7 @@ function close() {
       <v-card-text>
         <v-form ref="form" v-model="isFormValid" @submit.prevent>
           <v-text-field v-model="name" :rules="rules" autofocus :label="$t('dialogs.saveFilterPreset.name')" @keydown.enter="submit" />
-          <v-checkbox v-model="includeSort" density="compact" hide-details :label="$t('dialogs.saveFilterPreset.includeSort')" />
+          <v-checkbox v-model="includeSort" :disabled="!filterPresetStore.hasAnyFilter" density="compact" hide-details :label="$t('dialogs.saveFilterPreset.includeSort')" />
         </v-form>
       </v-card-text>
       <v-card-actions>
