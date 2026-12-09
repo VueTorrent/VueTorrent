@@ -65,3 +65,15 @@ describe('stores/torrents/tracker status filters', () => {
     expect(torrentStore.torrentsByTracker[TrackerSpecialFilter.TRACKER_ERROR]).toBeUndefined()
   })
 })
+
+describe('stores/trackers/full sync', () => {
+  test('refreshes tracker-dependent counts after a full sync', () => {
+    const torrentStore = setupStores()
+    const trackerStore = useTrackerStore()
+    expect(torrentStore.torrentsByTracker[TrackerSpecialFilter.UNTRACKED]).toBeUndefined()
+
+    trackerStore.syncFromMaindata(true, [['https://tracker.example.com/announce', ['ok']]])
+
+    expect(torrentStore.torrentsByTracker[TrackerSpecialFilter.UNTRACKED]).toBe(3)
+  })
+})

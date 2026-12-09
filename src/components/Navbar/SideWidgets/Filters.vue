@@ -63,12 +63,13 @@ const trackers = computed(() => [
     title: `${t('navbar.side.filters.tracker.not_working')} (${torrentsByTracker.value[TrackerSpecialFilter.NOT_WORKING] ?? 0})`,
     value: TrackerSpecialFilter.NOT_WORKING,
   },
-  ...(appStore.isFeatureAvailable('5.2.0')
-    ? [TrackerSpecialFilter.TRACKER_ERROR, TrackerSpecialFilter.ANNOUNCE_ERROR, TrackerSpecialFilter.TRACKER_WARNING].map(filter => ({
-        title: `${getTrackerFilterLabel(filter)} (${torrentsByTracker.value[filter] ?? 0})`,
-        value: filter,
-      }))
-    : []),
+  ...[TrackerSpecialFilter.TRACKER_ERROR, TrackerSpecialFilter.ANNOUNCE_ERROR, TrackerSpecialFilter.TRACKER_WARNING]
+    // Keep already-selected statuses (e.g. from a preset) removable on older servers
+    .filter(filter => appStore.isFeatureAvailable('5.2.0') || trackerFilterInclude.value.includes(filter) || trackerFilterExclude.value.includes(filter))
+    .map(filter => ({
+      title: `${getTrackerFilterLabel(filter)} (${torrentsByTracker.value[filter] ?? 0})`,
+      value: filter,
+    })),
   ...hostnameTrackers.value
     .map(tracker => ({
       title: `${tracker} (${torrentsByTracker.value[tracker] ?? 0})`,
