@@ -18,8 +18,12 @@ export function nearestDirectory(path: string | null | undefined): string {
   return path.slice(0, lastSeparator + 1)
 }
 
+export function hasTrailingSeparator(path: string): boolean {
+  return path.endsWith('/') || path.endsWith('\\')
+}
+
 export function stripTrailingSeparator(path: string): string {
-  return path.endsWith('/') || path.endsWith('\\') ? path.slice(0, -1) : path
+  return hasTrailingSeparator(path) ? path.slice(0, -1) : path
 }
 
 export function joinPath(dirPath: string, name: string, separator: '/' | '\\'): string {
@@ -28,8 +32,7 @@ export function joinPath(dirPath: string, name: string, separator: '/' | '\\'): 
 }
 
 export function withTrailingSeparator(path: string, separator: '/' | '\\'): string {
-  if (path.endsWith('/') || path.endsWith('\\')) return path
-  return path + separator
+  return hasTrailingSeparator(path) ? path : path + separator
 }
 
 export function splitExt(path: string | null | undefined): [string, string] {

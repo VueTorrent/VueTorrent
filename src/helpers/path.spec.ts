@@ -1,4 +1,4 @@
-import { basename, getExtType, getFileIcon, getTypeIcon, nearestDirectory, splitExt, stripTrailingSeparator, withTrailingSeparator } from './path'
+import { basename, getExtType, getFileIcon, getTypeIcon, hasTrailingSeparator, nearestDirectory, splitExt, stripTrailingSeparator, withTrailingSeparator } from './path'
 import { FileType } from '@/constants/vuetorrent'
 
 describe('helpers/path/basename', () => {
@@ -74,6 +74,24 @@ describe('helpers/path/nearestDirectory', () => {
     expect(nearestDirectory('')).toEqual('')
     expect(nearestDirectory(null)).toEqual('')
     expect(nearestDirectory(undefined)).toEqual('')
+  })
+})
+
+describe('helpers/path/hasTrailingSeparator', () => {
+  test('*NIX :: should be true for a trailing separator', () => {
+    expect(hasTrailingSeparator('/dir1/dir2/')).toBe(true)
+  })
+
+  test('DOS :: should be true for a trailing separator', () => {
+    expect(hasTrailingSeparator('C:\\dir1\\dir2\\')).toBe(true)
+  })
+
+  test('should be false for a path without a trailing separator', () => {
+    expect(hasTrailingSeparator('/dir1/dir2')).toBe(false)
+  })
+
+  test('should be false for an empty string', () => {
+    expect(hasTrailingSeparator('')).toBe(false)
   })
 })
 
