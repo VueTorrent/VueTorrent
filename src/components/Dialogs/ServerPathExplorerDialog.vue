@@ -35,10 +35,9 @@ const selectedName = ref<string | null>(null)
 const selectedEntry = computed<FsEntry | null>(() => entries.value.find(e => e.name === selectedName.value) ?? null)
 
 // When the path does not end with a `/` (e.g. `/home/user/file`), select the
-// last portion of tha path (select `file` in this example) once the parent
+// last portion of the path (select `file` in this example) once the parent
 // directory is fetched.
 let pendingSelectionPath: string | undefined = props.initialPath
-
 watch(
   currentPath,
   () => {
@@ -52,9 +51,11 @@ function pathForEntry(entry: FsEntry | null): string {
   if (entry === null) {
     switch (props.mode) {
       case PathSelectionMode.FILE:
+        // The user must select a file.
         return ''
       case PathSelectionMode.DIRECTORY:
       case PathSelectionMode.ANY:
+        // Submit the browsed directory when nothing selected.
         return currentPath.value
     }
   }
@@ -104,6 +105,7 @@ function onTypedPathKeydown(event: KeyboardEvent) {
     selectedName.value = basename(pendingSelectionPath) || null
     pendingSelectionPath = undefined
   }
+
   // Enter here means "navigate", not "confirm dialog".
   event.stopPropagation()
 }
@@ -124,11 +126,11 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeyboardShortcut
 const errorMessageKey = computed(() => {
   switch (error.value) {
     case 'unsupported-version':
-      return 'dialogs.serverPathVisualBrowser.error.unsupportedVersion'
+      return 'dialogs.serverPathExplorer.error.unsupportedVersion'
     case 'not-found':
-      return 'dialogs.serverPathVisualBrowser.error.notFound'
+      return 'dialogs.serverPathExplorer.error.notFound'
     case 'unknown':
-      return 'dialogs.serverPathVisualBrowser.error.unknown'
+      return 'dialogs.serverPathExplorer.error.unknown'
     default:
       return null
   }
@@ -143,29 +145,29 @@ const errorMessageKey = computed(() => {
           <v-btn
             icon="mdi-arrow-left"
             :disabled="!canNavigate(PathNavigationDirection.BACK)"
-            :title="t('dialogs.serverPathVisualBrowser.navigation.back')"
+            :title="t('dialogs.serverPathExplorer.navigation.back')"
             @click="navigate(PathNavigationDirection.BACK)" />
           <v-btn
             icon="mdi-arrow-right"
             :disabled="!canNavigate(PathNavigationDirection.FORWARD)"
-            :title="t('dialogs.serverPathVisualBrowser.navigation.forward')"
+            :title="t('dialogs.serverPathExplorer.navigation.forward')"
             @click="navigate(PathNavigationDirection.FORWARD)" />
           <v-btn
             icon="mdi-arrow-up"
             :disabled="!canNavigate(PathNavigationDirection.UP)"
-            :title="t('dialogs.serverPathVisualBrowser.navigation.up')"
+            :title="t('dialogs.serverPathExplorer.navigation.up')"
             @click="navigate(PathNavigationDirection.UP)" />
           <v-btn
             icon="mdi-slash-forward"
             :disabled="!canNavigate(PathNavigationDirection.ROOT)"
-            :title="t('dialogs.serverPathVisualBrowser.navigation.root')"
+            :title="t('dialogs.serverPathExplorer.navigation.root')"
             @click="navigate(PathNavigationDirection.ROOT)" />
           <ServerPathFieldInput
             v-model="typedPath"
             class="mx-2"
             density="compact"
             hide-details
-            :title="t('dialogs.serverPathVisualBrowser.typedPath')"
+            :title="t('dialogs.serverPathExplorer.typedPath')"
             :history-items="historyItems"
             :browser="textBrowser"
             @keydown="onTypedPathKeydown" />
@@ -180,7 +182,7 @@ const errorMessageKey = computed(() => {
       </v-card-text>
 
       <v-card-actions>
-        <v-text-field class="mx-2 flex-grow-1" density="compact" disabled hide-details :label="t('dialogs.serverPathVisualBrowser.selectedPath')" :model-value="pathToSubmit" />
+        <v-text-field class="mx-2 flex-grow-1" density="compact" disabled hide-details :label="t('dialogs.serverPathExplorer.selectedPath')" :model-value="pathToSubmit" />
         <v-btn @click="isOpened = false">{{ t('common.cancel') }}</v-btn>
         <v-btn color="accent" :disabled="confirmDisabled" @click="confirm">{{ t('common.ok') }}</v-btn>
       </v-card-actions>

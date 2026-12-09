@@ -35,15 +35,15 @@ const sortedEntries = computed(() => [...props.entries].sort(compareEntries))
 
 const hasMetadataColumns = computed(() => appStore.usesQbit52)
 const headers = computed(() => {
-  const nameHeader = { title: t('dialogs.serverPathVisualBrowser.column.name'), key: 'name', sortable: false }
+  const nameHeader = { title: t('dialogs.serverPathExplorer.column.name'), key: 'name', sortable: false }
   if (!hasMetadataColumns.value) return [nameHeader]
 
   return [
     nameHeader,
-    { title: t('dialogs.serverPathVisualBrowser.column.size'), key: 'size', sortable: false },
-    { title: t('dialogs.serverPathVisualBrowser.column.modified'), key: 'last_modification_date', sortable: false },
-    { title: t('dialogs.serverPathVisualBrowser.column.created'), key: 'creation_date', sortable: false },
-    { title: t('dialogs.serverPathVisualBrowser.column.accessed'), key: 'last_access_date', sortable: false },
+    { title: t('dialogs.serverPathExplorer.column.size'), key: 'size', sortable: false },
+    { title: t('dialogs.serverPathExplorer.column.modified'), key: 'last_modification_date', sortable: false },
+    { title: t('dialogs.serverPathExplorer.column.created'), key: 'creation_date', sortable: false },
+    { title: t('dialogs.serverPathExplorer.column.accessed'), key: 'last_access_date', sortable: false },
   ]
 })
 
