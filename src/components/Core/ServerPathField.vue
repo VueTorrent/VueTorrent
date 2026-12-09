@@ -1,68 +1,34 @@
 <script setup lang="ts">
-import { useDebounceFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
-import { DirectoryContentMode } from '@/constants/qbit'
-import { HistoryKey } from '@/constants/vuetorrent'
-import qbit from '@/services/qbit'
-import { useAppStore, useHistoryStore } from '@/stores'
+import ServerPathFieldInput from './ServerPathFieldInput.vue'
+import { useServerDirectoryFetcher, useServerPathTextBrowser } from '@/composables'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { useHistoryStore } from '@/stores'
 
 const props = defineProps<{
   title: string
   historyKey: HistoryKey
+  mode: PathSelectionMode
 }>()
-
 const modelValue = defineModel<string | undefined>({ required: true })
-const serverItems = ref<string[]>([])
+const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
 
-const appStore = useAppStore()
 const historyStore = useHistoryStore()
-const comboboxRef = ref<HTMLInputElement>()
-
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
-
-const allItems = computed(() => {
-  const history = historyItems.value
-  const server = serverItems.value
-
-  const combined = [...history]
-  server.forEach(item => {
-    if (!combined.includes(item)) {
-      combined.push(item)
-    }
-  })
-
-  return combined
-})
-
-const updateDirContent = useDebounceFn(async query => {
-  if (!query || !appStore.usesQbit5) {
-    serverItems.value = []
-    return
-  }
-
-  try {
-    const directoryContent = await qbit.getDirectoryContent(query, DirectoryContentMode.ALL)
-    if (directoryContent) {
-      serverItems.value = directoryContent
-    }
-  } catch (error) {
-    console.warn('Failed to fetch directory content:', error)
-    serverItems.value = []
-  }
-}, 500)
-
-function saveValueToHistory() {
-  historyStore.pushValueToHistory(props.historyKey, modelValue.value ?? '')
-}
+const fetcher = useServerDirectoryFetcher(() => props.mode)
+const browser = useServerPathTextBrowser(fetcher)
+const inputRef = ref<InstanceType<typeof ServerPathFieldInput>>()
 
 defineExpose({
-  saveValueToHistory,
-  focus: () => comboboxRef.value?.focus(),
+  saveValueToHistory: () => {
+    historyStore.pushValueToHistory(props.historyKey, modelValue.value ?? '')
+  },
+  focus: () => inputRef.value?.focus(),
 })
 </script>
 
 <template>
-  <v-combobox ref="comboboxRef" v-model="modelValue" :items="allItems" :label="title" @update:search="updateDirContent">
+  <ServerPathFieldInput ref="inputRef" v-model="modelValue" :title="title" :history-items="historyItems" :browser="browser" @keydown="emit('keydown', $event)">
     <template #prepend="slotProps">
       <slot name="prepend" v-bind="slotProps" />
     </template>
@@ -75,5 +41,5 @@ defineExpose({
     <template #prepend-inner="slotProps">
       <slot name="prepend-inner" v-bind="slotProps" />
     </template>
-  </v-combobox>
+  </ServerPathFieldInput>
 </template>

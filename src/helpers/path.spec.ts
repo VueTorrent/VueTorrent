@@ -1,4 +1,4 @@
-import { basename, getExtType, getFileIcon, getTypeIcon, splitExt } from './path'
+import { basename, getExtType, getFileIcon, getTypeIcon, nearestDirectory, splitExt, stripTrailingSeparator } from './path'
 import { FileType } from '@/constants/vuetorrent'
 
 describe('helpers/path/basename', () => {
@@ -30,6 +30,68 @@ describe('helpers/path/basename', () => {
     expect(basename('')).toEqual('')
     expect(basename(null)).toEqual('')
     expect(basename(undefined)).toEqual('')
+  })
+})
+
+describe('helpers/path/nearestDirectory', () => {
+  test('*NIX :: should return parent dir of a file', () => {
+    expect(nearestDirectory('/dir1/file1.txt')).toEqual('/dir1/')
+  })
+
+  test('*NIX :: should return parent dir of a folder', () => {
+    expect(nearestDirectory('/dir1/dir2')).toEqual('/dir1/')
+  })
+
+  test('*NIX :: should return itself on trailing separator', () => {
+    expect(nearestDirectory('/dir1/dir2/')).toEqual('/dir1/dir2/')
+  })
+
+  test('*NIX :: should return root on root', () => {
+    expect(nearestDirectory('/')).toEqual('/')
+  })
+
+  test('DOS :: should return parent dir of a file', () => {
+    expect(nearestDirectory('C:\\dir1\\file1.txt')).toEqual('C:\\dir1\\')
+  })
+
+  test('DOS :: should return parent dir of a folder', () => {
+    expect(nearestDirectory('C:\\dir1\\dir2')).toEqual('C:\\dir1\\')
+  })
+
+  test('DOS :: should return itself on trailing separator', () => {
+    expect(nearestDirectory('C:\\dir1\\dir2\\')).toEqual('C:\\dir1\\dir2\\')
+  })
+
+  test('should handle mixed separators using the last one found', () => {
+    expect(nearestDirectory('C:/dir1\\dir2')).toEqual('C:/dir1\\')
+  })
+
+  test('should return empty string when there is no separator', () => {
+    expect(nearestDirectory('relative')).toEqual('')
+  })
+
+  test('should return empty string on invalid path', () => {
+    expect(nearestDirectory('')).toEqual('')
+    expect(nearestDirectory(null)).toEqual('')
+    expect(nearestDirectory(undefined)).toEqual('')
+  })
+})
+
+describe('helpers/path/stripTrailingSeparator', () => {
+  test('*NIX :: should strip a trailing separator', () => {
+    expect(stripTrailingSeparator('/dir1/dir2/')).toEqual('/dir1/dir2')
+  })
+
+  test('DOS :: should strip a trailing separator', () => {
+    expect(stripTrailingSeparator('C:\\dir1\\dir2\\')).toEqual('C:\\dir1\\dir2')
+  })
+
+  test('should leave a path without a trailing separator unchanged', () => {
+    expect(stripTrailingSeparator('/dir1/dir2')).toEqual('/dir1/dir2')
+  })
+
+  test('should leave an empty string unchanged', () => {
+    expect(stripTrailingSeparator('')).toEqual('')
   })
 })
 

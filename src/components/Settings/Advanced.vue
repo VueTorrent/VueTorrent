@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeMount, ref } from 'vue'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import {
   DiskIOMode,
@@ -11,12 +12,15 @@ import {
   UploadSlotsBehavior,
   UtpTcpMixedMode,
 } from '@/constants/qbit/AppPreferences'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import qbit from '@/services/qbit'
 import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
 const { preferences: pref } = storeToRefs(usePreferenceStore())
+
+const pythonExecutablePathField = ref<InstanceType<typeof ServerPathField>>()
 
 const resumeDataStorageTypeOptions = [
   { title: t('settings.advanced.qbittorrent.resumeDataStorageType.legacy'), value: ResumeDataStorageType.LEGACY },
@@ -110,6 +114,12 @@ onBeforeMount(async () => {
   for (const ipAddress of ipAddresses) {
     ipAddressesOptions.value.push({ title: ipAddress, value: ipAddress })
   }
+})
+
+defineExpose({
+  saveHistory: () => {
+    pythonExecutablePathField.value?.saveValueToHistory()
+  },
 })
 </script>
 
@@ -231,10 +241,13 @@ onBeforeMount(async () => {
           </v-col>
 
           <v-col cols="12" class="pt-0">
-            <v-text-field
+            <ServerPathField
+              ref="pythonExecutablePathField"
               v-model="pref!.python_executable_path"
+              :history-key="HistoryKey.PYTHON_EXECUTABLE_PATH"
+              :mode="PathSelectionMode.FILE"
               hide-details
-              :label="t('settings.advanced.qbittorrent.pythonExecutablePath')"
+              :title="t('settings.advanced.qbittorrent.pythonExecutablePath')"
               :hint="t('settings.advanced.qbittorrent.pythonExecutablePathHint')" />
           </v-col>
         </v-row>

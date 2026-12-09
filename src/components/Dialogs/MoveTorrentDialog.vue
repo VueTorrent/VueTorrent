@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
-import HistoryField from '@/components/Core/HistoryField.vue'
+import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
-import { HistoryKey } from '@/constants/vuetorrent'
+import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { useTorrentStore } from '@/stores'
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const { t } = useI18nUtils()
 const torrentStore = useTorrentStore()
 
 const form = ref<VForm>()
-const field = ref<typeof HistoryField>()
+const field = ref<InstanceType<typeof ServerPathField>>()
 const isFormValid = ref(false)
 const formData = reactive({
   newPath: '',
@@ -64,13 +64,14 @@ onBeforeMount(() => {
       <v-card-text>
         <v-form ref="form" v-model="isFormValid" @submit.prevent>
           <v-text-field v-if="oldPath" :model-value="oldPath" disabled :label="$t('dialogs.moveTorrent.oldPath')" />
-          <HistoryField
+          <ServerPathField
             ref="field"
             v-model="formData.newPath"
             :history-key="HistoryKey.TORRENT_PATH"
+            :mode="PathSelectionMode.DIRECTORY"
             :rules="rules"
             autofocus
-            :label="$t('dialogs.moveTorrent.newPath')"
+            :title="$t('dialogs.moveTorrent.newPath')"
             @keydown.enter="submit" />
         </v-form>
       </v-card-text>
