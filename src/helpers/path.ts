@@ -35,6 +35,12 @@ export function withTrailingSeparator(path: string, separator: '/' | '\\'): stri
   return hasTrailingSeparator(path) ? path : path + separator
 }
 
+/** Extracts the Windows drive root (e.g. `C:\`) from an absolute path. */
+export function driveRoot(path: string, separator: '/' | '\\'): string | null {
+  const match = /^[a-zA-Z]:/.exec(path)
+  return match ? `${match[0]}${separator}` : null
+}
+
 export function splitExt(path: string | null | undefined): [string, string] {
   if (!path) return ['', '']
 

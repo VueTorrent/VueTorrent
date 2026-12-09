@@ -3,12 +3,16 @@ import { ref, watch } from 'vue'
 import { ServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
 import { PathNavigationDirection } from '@/constants/vuetorrent'
-import { nearestDirectory, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
+import { driveRoot, nearestDirectory, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
 
 export function useServerPathVisualBrowserNavigation(initialPath: string | undefined, defaultRoot: string = '/', separator: '/' | '\\' = '/') {
   const currentPath = ref(nearestDirectory(initialPath) || defaultRoot)
   const historyStack = ref<string[]>([])
   const forwardStack = ref<string[]>([])
+
+  function rootOf(path: string): string {
+    return driveRoot(path, separator) ?? defaultRoot
+  }
 
   function navigateTo(path: string): boolean {
     if (!path) return false
@@ -27,7 +31,7 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
         return parent ? navigateTo(parent) : false
       }
       case PathNavigationDirection.ROOT:
-        return navigateTo(defaultRoot)
+        return navigateTo(rootOf(currentPath.value))
       case PathNavigationDirection.BACK: {
         const previousPath = historyStack.value.pop()
         if (previousPath === undefined) return false
@@ -53,7 +57,7 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
       }
       case PathNavigationDirection.ROOT:
         // toLowerCase for Windows (e.g. `C:\` vs `c:\`)
-        return currentPath.value.toLowerCase() !== defaultRoot.toLowerCase()
+        return currentPath.value.toLowerCase() !== rootOf(currentPath.value).toLowerCase()
       case PathNavigationDirection.BACK:
         return historyStack.value.length > 0
       case PathNavigationDirection.FORWARD:
