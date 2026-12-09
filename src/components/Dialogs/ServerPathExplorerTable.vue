@@ -55,11 +55,6 @@ function formatDateColumn(value: number | undefined) {
   return value != null ? formatTimeSec(value, vuetorrentStore.dateFormat) : ''
 }
 
-// Wrap only on spaces.
-function dateColumnWords(value: number | undefined) {
-  return formatDateColumn(value).split(' ')
-}
-
 function selectRow(entry: FsEntry) {
   selectedName.value = selectedName.value === entry.name ? null : entry.name
 }
@@ -89,13 +84,13 @@ function activateRow(entry: FsEntry) {
             {{ isFileEntry(rowItem) && rowItem.size != null ? formatData({ data: rowItem.size }) : '' }}
           </template>
           <template v-if="hasMetadataColumns" #[`item.last_modification_date`]="{ item: rowItem }">
-            <span v-for="(word, i) in dateColumnWords(rowItem.last_modification_date)" :key="i" class="vt-file-explorer-date-word">{{ word }}</span>
+            <span class="vt-file-explorer-date">{{ formatDateColumn(rowItem.last_modification_date) }}</span>
           </template>
           <template v-if="hasMetadataColumns" #[`item.creation_date`]="{ item: rowItem }">
-            <span v-for="(word, i) in dateColumnWords(rowItem.creation_date)" :key="i" class="vt-file-explorer-date-word">{{ word }}</span>
+            <span class="vt-file-explorer-date">{{ formatDateColumn(rowItem.creation_date) }}</span>
           </template>
           <template v-if="hasMetadataColumns" #[`item.last_access_date`]="{ item: rowItem }">
-            <span v-for="(word, i) in dateColumnWords(rowItem.last_access_date)" :key="i" class="vt-file-explorer-date-word">{{ word }}</span>
+            <span class="vt-file-explorer-date">{{ formatDateColumn(rowItem.last_access_date) }}</span>
           </template>
         </v-data-table-row>
       </template>
@@ -120,20 +115,13 @@ function activateRow(entry: FsEntry) {
   background-color: rgba(var(--v-theme-primary), 0.5);
 }
 
-/* Wrap only on spaces. */
-
 .vt-file-explorer-name {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
 }
 
-.vt-file-explorer-date-word {
+.vt-file-explorer-date {
   white-space: nowrap;
-}
-
-.vt-file-explorer-date-word:not(:last-child)::after {
-  content: ' ';
-  white-space: normal;
 }
 </style>
