@@ -2,7 +2,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
-import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
@@ -40,8 +40,7 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   }
 
   function confirmSelection(value: string): string {
-    const alreadyEndsWithSeparator = value.endsWith('/') || value.endsWith('\\')
-    if (alreadyEndsWithSeparator) return value
+    if (hasTrailingSeparator(value)) return value
 
     if (!directories.value.has(value)) return value
 

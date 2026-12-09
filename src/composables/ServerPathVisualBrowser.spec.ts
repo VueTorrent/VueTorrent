@@ -423,13 +423,15 @@ describe('composables/useServerPathVisualBrowser', () => {
   })
 
   test('typing a path navigates to its nearest containing directory, without typedPath being overwritten', async () => {
+    vi.useFakeTimers()
     const { currentPath, typedPath } = useBrowser('/home/')
 
     typedPath.value = '/mnt/data'
-    await nextTick()
+    await vi.advanceTimersByTimeAsync(500)
 
     expect(currentPath.value).toBe('/mnt/')
     expect(typedPath.value).toBe('/mnt/data')
+    vi.useRealTimers()
   })
 
   test('typing within the same directory does not trigger repeated navigation', async () => {

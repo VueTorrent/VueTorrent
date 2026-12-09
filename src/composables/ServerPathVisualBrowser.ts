@@ -1,12 +1,9 @@
+import { useDebounceFn } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { ServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
 import { PathNavigationDirection } from '@/constants/vuetorrent'
 import { nearestDirectory, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
-
-function parentPath(path: string): string {
-  return nearestDirectory(stripTrailingSeparator(path))
-}
 
 export function useServerPathVisualBrowserNavigation(initialPath: string | undefined, defaultRoot: string = '/', separator: '/' | '\\' = '/') {
   const currentPath = ref(nearestDirectory(initialPath) || defaultRoot)
@@ -26,7 +23,7 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
   function navigate(direction: PathNavigationDirection): boolean {
     switch (direction) {
       case PathNavigationDirection.UP: {
-        const parent = parentPath(currentPath.value)
+        const parent = nearestDirectory(stripTrailingSeparator(currentPath.value))
         return parent ? navigateTo(parent) : false
       }
       case PathNavigationDirection.ROOT:
@@ -51,11 +48,12 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
   function canNavigate(direction: PathNavigationDirection): boolean {
     switch (direction) {
       case PathNavigationDirection.UP: {
-        const parent = parentPath(currentPath.value)
+        const parent = nearestDirectory(stripTrailingSeparator(currentPath.value))
         return !!parent && parent !== currentPath.value
       }
       case PathNavigationDirection.ROOT:
-        return currentPath.value !== defaultRoot
+        // toLowerCase for Windows (e.g. `C:\` vs `c:\`)
+        return currentPath.value.toLowerCase() !== defaultRoot.toLowerCase()
       case PathNavigationDirection.BACK:
         return historyStack.value.length > 0
       case PathNavigationDirection.FORWARD:
@@ -100,9 +98,10 @@ export function useServerPathVisualBrowser(initialPath: string | undefined, fetc
   }
 
   // Navigate when user types a new path (a new directory).
+  const debouncedNavigateToAndLoad = useDebounceFn(navigateToAndLoad, 500)
   watch(typedPath, path => {
     const parent = nearestDirectory(path)
-    if (parent && parent !== currentPath.value) navigateToAndLoad(parent)
+    if (parent && parent !== currentPath.value) void debouncedNavigateToAndLoad(parent)
   })
 
   void load(currentPath.value)
