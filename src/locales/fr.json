@@ -214,6 +214,7 @@
       "title": "Mode d'affichage"
     },
     "not_complete": "Jamais vu complété",
+    "pinSortFavourite": "Épingler l'option de tri",
     "right_click": {
       "advanced": {
         "auto_tmm": "Gestion de torrent automatique",
@@ -279,7 +280,8 @@
     "toggleSearchFilter": "(Dés)activer le filtre de recherche",
     "toggleSelectMode": "(Dés)activer le mode sélection",
     "toggleSortOrder": "Inverser l'order de tri",
-    "torrentsCount": "Aucun torrent | {n} torrent | {n} torrents"
+    "torrentsCount": "Aucun torrent | {n} torrent | {n} torrents",
+    "unpinSortFavourite": "Désépingler l'option de tri"
   },
   "dialogs": {
     "add": {
@@ -375,12 +377,14 @@
       "deleteCategory": "Voulez-vous vraiment supprimer cette catégorie ?",
       "deleteCookie": "Voulez-vous vraiment supprimer ce cookie ?",
       "deleteFeed": "Voulez-vous vraiment supprimer ce flux RSS ?",
+      "deleteFilterPreset": "Voulez-vous supprimer ce filtre ? ",
       "deleteRule": "Voulez-vous vraiment supprimer cette règle RSS ?",
       "deleteTag": "Voulez-vous vraiment supprimer ce tag ?",
       "deleteUnusedCategories": "Voulez-vous vraiment supprimer toutes les catégories inutilisées ?",
       "deleteUnusedTags": "Voulez-vous vraiment supprimer tous les tags inutilisés ?",
       "startAll": "Voulez-vous vraiment démarrer tous les torrents ?",
-      "stopAll": "Voulez-vous vraiment arrêter tous les torrents ?"
+      "stopAll": "Voulez-vous vraiment arrêter tous les torrents ?",
+      "updateFilterPreset": "Voulez-vous écraser ce filtre avec les filtres actuels ? "
     },
     "connectionStatus": {
       "dht_nodes": "Nœuds DHT",
@@ -511,11 +515,18 @@
         "useRegex": "Utiliser une expression régulière (regex)"
       }
     },
+    "saveFilterPreset": {
+      "includeSort": "Inclure le tri ",
+      "name": "Nom",
+      "required": "Nom requis ",
+      "title": "Enregistrer le filtre "
+    },
     "share_limit": {
       "disabled": "Ne pas fixer de limite de partage",
       "enabled": "Fixer la limite de partage à",
       "global": "Utiliser la limite de partage globale",
       "inactive_seeding_time_limit": "Minutes d'inactivité",
+      "mode": "Mode",
       "ratio_limit": "Ratio",
       "seeding_time_limit": "Minutes totales",
       "title": "Fixer la limite du ratio"
@@ -696,6 +707,9 @@
         "tag": "Filtre du tag : {value}",
         "text": "Filtre de texte : {value}",
         "tracker": "Filtre de tracker : {value}"
+      },
+      "quick_filters": {
+        "apply": "Appliquer le filtre"
       }
     }
   },
@@ -1561,6 +1575,8 @@
       "is_private": "Torrent privé",
       "last_activity": "Dernière activité",
       "magnet": "Lien magnet",
+      "max_ratio": "Ratio maximum",
+      "max_seeding_time": "Temps de partage maximum",
       "name": "Titre du torrent",
       "nb_connections": "Nombre total de connexions",
       "nb_connections_limit": "Limites de connexion",
