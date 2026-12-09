@@ -72,7 +72,7 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
   let requestVersion = 0
 
   async function load(newPath: string) {
-    if (newPath === path.value) return
+    if (newPath === path.value && !error.value) return
     path.value = newPath
     entries.value = []
 
@@ -102,9 +102,9 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
       } else {
         entries.value = result
       }
-    } catch {
+    } catch (err) {
       if (isCurrent()) {
-        console.warn('Failed to fetch directory content:', error)
+        console.warn('Failed to fetch directory content:', err)
         entries.value = []
         error.value = 'unknown'
       }
