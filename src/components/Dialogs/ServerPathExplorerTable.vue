@@ -3,7 +3,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, useTemplateRef } from 'vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
 import { isDirEntry, isFileEntry, type FsEntry } from '@/composables/ServerDirectoryFetcher'
-import { formatTimeSec, getFileIcon } from '@/helpers'
+import { comparators, formatTimeSec, getFileIcon } from '@/helpers'
 import { useAppStore, useVueTorrentStore } from '@/stores'
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ function compareEntries(a: FsEntry, b: FsEntry): number {
   const aIsDir = isDirEntry(a)
   const bIsDir = isDirEntry(b)
   if (aIsDir !== bIsDir) return aIsDir ? -1 : 1
-  return a.name.localeCompare(b.name)
+  return comparators.text.asc(a.name, b.name)
 }
 
 const sortedEntries = computed(() => [...props.entries].sort(compareEntries))

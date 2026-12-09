@@ -2,7 +2,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
-import { hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { comparators, hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
@@ -90,7 +90,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   }
 
   // Build server items.
-  const serverDirs = [...directories].filter(isVisible).sort((a, b) => a.localeCompare(b))
+  const serverDirs = [...directories].filter(isVisible).sort(comparators.text.asc)
   const serverFiles = files.filter(isVisible)
   const serverPaths = new Set([...directories, ...files])
 
@@ -121,7 +121,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   }
 
   function comparePaths(a: string, b: string): number {
-    return stripTrailingSeparator(a).localeCompare(stripTrailingSeparator(b))
+    return comparators.text.asc(stripTrailingSeparator(a), stripTrailingSeparator(b))
   }
   const grouped = serverDirs.flatMap(dir => [dir, ...(nestedUnder.get(dir) ?? []).sort(comparePaths)])
   const ungrouped = leftover.sort(comparePaths)
