@@ -109,7 +109,7 @@ onBeforeMount(() => {
 watch(
   () => isExportDirEnabled,
   newValue => {
-    if (!newValue) {
+    if (!newValue.value) {
       preferenceStore.preferences!.export_dir = ''
     }
   }
@@ -117,7 +117,7 @@ watch(
 watch(
   () => isExportDirFinEnabled,
   newValue => {
-    if (!newValue) {
+    if (!newValue.value) {
       preferenceStore.preferences!.export_dir_fin = ''
     }
   }

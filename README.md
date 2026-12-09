@@ -4,7 +4,7 @@ The sleekest looking WebUI for qBittorrent made with Vue.js!
 
 [![Discord](https://img.shields.io/discord/1170618192956243998?logo=discord)](https://discord.gg/KDQP7fR467)
 
-![VueTorrent](https://cdn.jsdelivr.net/gh/VueTorrent/VueTorrent@master/VueTorrent-logo.png)
+![VueTorrent](https://cdn.jsdelivr.net/gh/VueTorrent/VueTorrent@main/VueTorrent-logo.png)
 
 ![Vue](https://img.shields.io/badge/Vue-%5E3.4.26-brightgreen) ![Vuetify](https://img.shields.io/badge/Vuetify-%5E3.6.4-brightgreen)
 ![qBittorrent](https://img.shields.io/badge/qBittorrent-4.4%2B-brightgreen)
@@ -115,7 +115,7 @@ We gladly accept contributions!
 
 Any help is appreciated, whether it's reporting bugs, suggesting enhancements, contributing code or localizing the app.
 
-See the [Contributing Guidelines](https://github.com/VueTorrent/VueTorrent/blob/master/.github/CONTRIBUTING.md) for more information.
+See the [Contributing Guidelines](https://github.com/VueTorrent/VueTorrent/blob/main/.github/CONTRIBUTING.md) for more information.
 
 ## Support
 
@@ -125,7 +125,7 @@ See the [Contributing Guidelines](https://github.com/VueTorrent/VueTorrent/blob/
 
 If any of the above didn't help, feel free to open an issue!
 
-See the [Contributing Guidelines](https://github.com/VueTorrent/VueTorrent/blob/master/.github/CONTRIBUTING.md) for more information.
+See the [Contributing Guidelines](https://github.com/VueTorrent/VueTorrent/blob/main/.github/CONTRIBUTING.md) for more information.
 
 ## Funding
 

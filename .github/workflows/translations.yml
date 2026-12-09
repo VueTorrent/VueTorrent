@@ -42,7 +42,7 @@ jobs:
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8
         with:
-          base: master
+          base: main
           commit-message: 'chore: update translations'
           branch: 'update-tolgee-translations'
           title: 'chore: update translations'

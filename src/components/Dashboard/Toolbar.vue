@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { useSorted } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, mergeProps } from 'vue'
+import { computed, defineAsyncComponent, mergeProps } from 'vue'
 import QuickFilters from './QuickFilters.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { useI18nUtils } from '@/composables'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
 import { comparators } from '@/helpers'
-import { useDashboardStore, useNavbarStore, useTorrentStore, useVueTorrentStore } from '@/stores'
+import { useDashboardStore, useDialogStore, useNavbarStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
 const { t } = useI18nUtils()
 
 const dashboardStore = useDashboardStore()
 const { torrentCountString, isSelectionMultiple, displayMode } = storeToRefs(dashboardStore)
+const dialogStore = useDialogStore()
 const { isDrawerOpen } = storeToRefs(useNavbarStore())
 const torrentStore = useTorrentStore()
 const { sortCriterias } = storeToRefs(torrentStore)
@@ -100,6 +101,10 @@ function setSortOption(value: keyof Torrent) {
   sortOption.value = { value, reverse: sortOption.value.reverse }
 }
 
+function openFilterPresetsDialog() {
+  dialogStore.createDialog(defineAsyncComponent(() => import('@/components/Dialogs/FilterPresetsDialog.vue')))
+}
+
 function toggleSelectMode() {
   if (isSelectionMultiple.value) {
     dashboardStore.unselectAllTorrents()
@@ -165,6 +170,11 @@ function toggleSelectMode() {
         </template>
       </v-select>
     </div>
+    <v-tooltip :text="t('navbar.top.quick_filters.manage')" location="top">
+      <template #activator="{ props }">
+        <v-btn icon="mdi-filter-cog" v-bind="props" variant="plain" :aria-label="t('navbar.top.quick_filters.manage')" @click="openFilterPresetsDialog" />
+      </template>
+    </v-tooltip>
     <QuickFilters v-if="$vuetify.display.lgAndUp" class="mx-3" />
 
     <v-spacer />

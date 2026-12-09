@@ -8,11 +8,11 @@ import { useSearchQuery } from './SearchQuery'
 import { ServerDirectoryFetcher, useServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
 import { sortPathSuggestions, UseServerPathTextBrowserReturn, useServerPathTextBrowser } from './ServerPathTextBrowser'
+import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 import { useTableResize } from './TableResize'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeBuilder } from './TreeBuilder'
-import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 
 export type { ServerDirectoryFetcher, UseServerPathTextBrowserReturn }
 export {
