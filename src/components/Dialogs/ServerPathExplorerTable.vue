@@ -12,7 +12,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ activateEntry: [FsEntry] }>()
 
-const selectedEntry = defineModel<FsEntry | null>({ required: true })
+const selectedName = defineModel<string | null>({ required: true })
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
@@ -61,7 +61,7 @@ function dateColumnWords(value: number | undefined) {
 }
 
 function selectRow(entry: FsEntry) {
-  selectedEntry.value = selectedEntry.value === entry ? null : entry
+  selectedName.value = selectedName.value === entry.name ? null : entry.name
 }
 
 function activateRow(entry: FsEntry) {
@@ -76,7 +76,7 @@ function activateRow(entry: FsEntry) {
         <v-data-table-row
           :item="internalItem"
           class="vt-file-explorer-row"
-          :class="{ 'vt-file-explorer-row--selected': selectedEntry === item }"
+          :class="{ 'vt-file-explorer-row--selected': selectedName === item.name }"
           @click="selectRow(item)"
           @dblclick="activateRow(item)">
           <template #[`item.name`]="{ item: rowItem }">
@@ -117,7 +117,7 @@ function activateRow(entry: FsEntry) {
 }
 
 .vt-file-explorer-row--selected {
-  background-color: rgba(var(--v-theme-primary), 0.25);
+  background-color: rgba(var(--v-theme-primary), 0.5);
 }
 
 /* Wrap only on spaces. */

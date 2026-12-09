@@ -5,7 +5,7 @@ import ServerPathFieldInput from '@/components/Core/ServerPathFieldInput.vue'
 import { useDialog, useI18nUtils, useServerDirectoryFetcher, useServerPathTextBrowser, useServerPathVisualBrowser } from '@/composables'
 import { isDirEntry, type FsEntry } from '@/composables/ServerDirectoryFetcher'
 import { HistoryKey, PathNavigationDirection, PathSelectionMode } from '@/constants/vuetorrent'
-import { joinPath, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
+import { basename, joinPath, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
 import { useAppStore, useHistoryStore } from '@/stores'
 
 const props = defineProps<{
@@ -31,8 +31,22 @@ const textBrowser = useServerPathTextBrowser(fetcher)
 const { currentPath, entries, isLoading, error, canNavigate, navigateTo, navigate, typedPath, submitTypedPath, separator } = useServerPathVisualBrowser(props.initialPath, fetcher)
 
 // Selection.
-const selectedEntry = ref<FsEntry | null>(null)
-watch(currentPath, () => (selectedEntry.value = null))
+const selectedName = ref<string | null>(null)
+const selectedEntry = computed<FsEntry | null>(() => entries.value.find(e => e.name === selectedName.value) ?? null)
+
+// When the path does not end with a `/` (e.g. `/home/user/file`), select the
+// last portion of tha path (select `file` in this example) once the parent
+// directory is fetched.
+let pendingSelectionPath: string | undefined = props.initialPath
+
+watch(
+  currentPath,
+  () => {
+    selectedName.value = basename(pendingSelectionPath) || null
+    pendingSelectionPath = undefined
+  },
+  { immediate: true }
+)
 
 function pathForEntry(entry: FsEntry | null): string {
   if (entry === null) {
@@ -75,12 +89,21 @@ function activateEntry(entry: FsEntry) {
     return
   }
 
-  selectedEntry.value = entry
+  selectedName.value = entry.name
   if (pathForEntry(entry) !== '') confirm()
 }
 
 function onTypedPathKeydown(event: KeyboardEvent) {
+  pendingSelectionPath = typedPath.value.trim()
+  const pathBeforeSubmit = currentPath.value
   submitTypedPath()
+  if (currentPath.value === pathBeforeSubmit) {
+    // Submitting didn't trigger navigation (e.g. the path is within the
+    // directory we're already browsing), so the watch(currentPath) above won't
+    // fire for this -- resolve directly.
+    selectedName.value = basename(pendingSelectionPath) || null
+    pendingSelectionPath = undefined
+  }
   // Enter here means "navigate", not "confirm dialog".
   event.stopPropagation()
 }
@@ -153,7 +176,7 @@ const errorMessageKey = computed(() => {
       <v-card-text class="vt-explorer-card-text">
         <v-alert v-if="errorMessageKey" type="warning" density="compact" :text="t(errorMessageKey)" class="mb-2 vt-explorer-alert" />
 
-        <ServerPathExplorerTable v-model="selectedEntry" :entries="entries" :is-loading="isLoading" @activate-entry="activateEntry" />
+        <ServerPathExplorerTable v-model="selectedName" :entries="entries" :is-loading="isLoading" @activate-entry="activateEntry" />
       </v-card-text>
 
       <v-card-actions>
