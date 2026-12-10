@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.39.0](https://github.com/VueTorrent/VueTorrent/compare/v2.38.0...v2.39.0) (2026-12-10)
+
+
+### Features
+
+* allow sort-only quick filters ([#3038](https://github.com/VueTorrent/VueTorrent/issues/3038)) ([8642337](https://github.com/VueTorrent/VueTorrent/commit/86423375ed713ec8301d817b46289f02a81afb7d))
+* **filters:** add qBittorrent 5.2 tracker status filters ([#3054](https://github.com/VueTorrent/VueTorrent/issues/3054)) ([1b2ae33](https://github.com/VueTorrent/VueTorrent/commit/1b2ae333ede25882adf19b69a72448bd66bf3ab7))
+
+
+### Bug Fixes
+
+* **a11y:** make dashboard controls accessible ([#2984](https://github.com/VueTorrent/VueTorrent/issues/2984)) ([27fae6b](https://github.com/VueTorrent/VueTorrent/commit/27fae6bd461f400b18059aca9397969927d9909c))
+
+
+### Improvements
+
+* improve `ServerPathField` ([#3039](https://github.com/VueTorrent/VueTorrent/issues/3039)) ([dc9d02b](https://github.com/VueTorrent/VueTorrent/commit/dc9d02be9dae5c743baee04c82f6a583d65f8130))
+
 ## [2.38.0](https://github.com/VueTorrent/VueTorrent/compare/v2.37.0...v2.38.0) (2026-12-04)
 
 
