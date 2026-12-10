@@ -3,12 +3,12 @@ import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useI18nUtils } from '@/composables'
-import { FilterState, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { FilterState } from '@/constants/vuetorrent'
 import { getTorrentStateColor } from '@/helpers'
 import { useTorrentStore } from '@/stores'
 
 const { mobile } = useDisplay()
-const { t, getTorrentStateString } = useI18nUtils()
+const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
 const {
   isTextFilterActive,
   textFilter,
@@ -248,13 +248,7 @@ function resetTrackerFilter() {
               {{ isTrackerFilterActive ? (aggregatedTrackerFilters[0].state === FilterState.EXCLUDED ? 'mdi-filter-minus' : 'mdi-filter-plus') : 'mdi-filter-off' }}
             </v-icon>
           </template>
-          <span v-if="aggregatedTrackerFilters[0].value === TrackerSpecialFilter.UNTRACKED">{{
-            t('navbar.top.active_filters.tracker', { value: t('navbar.side.filters.tracker.empty') })
-          }}</span>
-          <span v-else-if="aggregatedTrackerFilters[0].value === TrackerSpecialFilter.NOT_WORKING">{{
-            t('navbar.top.active_filters.tracker', { value: t('navbar.side.filters.tracker.not_working') })
-          }}</span>
-          <span v-else>{{ t('navbar.top.active_filters.tracker', { value: aggregatedTrackerFilters[0].value }) }}</span>
+          <span>{{ t('navbar.top.active_filters.tracker', { value: getTrackerFilterLabel(aggregatedTrackerFilters[0].value) }) }}</span>
         </v-chip>
         <v-chip v-else :color="trackerFilterColor" variant="elevated" closable @click:close="resetTrackerFilter()">
           <template #prepend>

@@ -664,9 +664,12 @@
           "title": "Tag Filter"
         },
         "tracker": {
+          "announce_error": "(Other error)",
           "empty": "(Untracked)",
           "not_working": "(Not working)",
-          "title": "Tracker Filter"
+          "title": "Tracker Filter",
+          "tracker_error": "(Tracker error)",
+          "tracker_warning": "(Warning)"
         }
       },
       "free_space": {

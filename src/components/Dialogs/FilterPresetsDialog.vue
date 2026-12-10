@@ -5,7 +5,7 @@ import draggable from 'vuedraggable'
 import { useDisplay } from 'vuetify'
 import FilterPresetNameField from './FilterPresetNameField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
-import { propsMetadata, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { propsMetadata } from '@/constants/vuetorrent'
 import { useDialogStore, useFilterPresetStore } from '@/stores'
 import { FilterPreset, Torrent } from '@/types/vuetorrent'
 
@@ -14,7 +14,7 @@ const props = defineProps<{
 }>()
 
 const { isOpened } = useDialog(props.guid)
-const { t, getTorrentStateString } = useI18nUtils()
+const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
 const { mobile } = useDisplay()
 const dialogStore = useDialogStore()
 const filterPresetStore = useFilterPresetStore()
@@ -25,12 +25,6 @@ type SummaryItem = { key: string; label: string; color: string; values: SummaryV
 
 function getTagLabel(tag: string | null) {
   return tag === null ? t('navbar.side.filters.tag.empty') : tag
-}
-
-function getTrackerLabel(tracker: string | TrackerSpecialFilter) {
-  if (tracker === TrackerSpecialFilter.UNTRACKED) return t('navbar.side.filters.tracker.empty')
-  if (tracker === TrackerSpecialFilter.NOT_WORKING) return t('navbar.side.filters.tracker.not_working')
-  return tracker
 }
 
 function getSortLabel(sortKey: keyof Torrent) {
@@ -76,8 +70,8 @@ function getSummary(preset: FilterPreset) {
       label: t('navbar.top.quick_filters.summary.tracker'),
       color: 'active-tracker',
       values: [
-        ...preset.trackerFilterInclude.map(tracker => ({ text: getTrackerLabel(tracker), icon: 'mdi-filter-plus' })),
-        ...preset.trackerFilterExclude.map(tracker => ({ text: getTrackerLabel(tracker), icon: 'mdi-filter-minus' })),
+        ...preset.trackerFilterInclude.map(tracker => ({ text: getTrackerFilterLabel(tracker), icon: 'mdi-filter-plus' })),
+        ...preset.trackerFilterExclude.map(tracker => ({ text: getTrackerFilterLabel(tracker), icon: 'mdi-filter-minus' })),
       ],
     })
   }
