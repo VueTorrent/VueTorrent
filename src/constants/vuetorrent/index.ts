@@ -9,6 +9,7 @@ import { extMap, FileType, typesMap } from './FileIcon'
 import { FilterState } from './FilterState'
 import { FilterType } from './FilterType'
 import { HistoryKey } from './HistoryKey'
+import { PathNavigationDirection } from './PathNavigationDirection'
 import { PathSelectionMode } from './PathSelectionMode'
 import { ThemeMode } from './ThemeMode'
 import { TitleOptions } from './TitleOptions'
@@ -34,6 +35,7 @@ export {
   FilterState,
   FilterType,
   HistoryKey,
+  PathNavigationDirection,
   PathSelectionMode,
   ThemeMode,
   TitleOptions,

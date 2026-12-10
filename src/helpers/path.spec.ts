@@ -1,4 +1,4 @@
-import { basename, getExtType, getFileIcon, getTypeIcon, nearestDirectory, splitExt, stripTrailingSeparator } from './path'
+import { basename, getExtType, getFileIcon, getTypeIcon, hasTrailingSeparator, nearestDirectory, splitExt, stripTrailingSeparator, withTrailingSeparator } from './path'
 import { FileType } from '@/constants/vuetorrent'
 
 describe('helpers/path/basename', () => {
@@ -77,6 +77,24 @@ describe('helpers/path/nearestDirectory', () => {
   })
 })
 
+describe('helpers/path/hasTrailingSeparator', () => {
+  test('*NIX :: should be true for a trailing separator', () => {
+    expect(hasTrailingSeparator('/dir1/dir2/')).toBe(true)
+  })
+
+  test('DOS :: should be true for a trailing separator', () => {
+    expect(hasTrailingSeparator('C:\\dir1\\dir2\\')).toBe(true)
+  })
+
+  test('should be false for a path without a trailing separator', () => {
+    expect(hasTrailingSeparator('/dir1/dir2')).toBe(false)
+  })
+
+  test('should be false for an empty string', () => {
+    expect(hasTrailingSeparator('')).toBe(false)
+  })
+})
+
 describe('helpers/path/stripTrailingSeparator', () => {
   test('*NIX :: should strip a trailing separator', () => {
     expect(stripTrailingSeparator('/dir1/dir2/')).toEqual('/dir1/dir2')
@@ -92,6 +110,28 @@ describe('helpers/path/stripTrailingSeparator', () => {
 
   test('should leave an empty string unchanged', () => {
     expect(stripTrailingSeparator('')).toEqual('')
+  })
+})
+
+describe('helpers/path/withTrailingSeparator', () => {
+  test('*NIX :: should append the given trailing separator', () => {
+    expect(withTrailingSeparator('/dir1/dir2', '/')).toEqual('/dir1/dir2/')
+  })
+
+  test('DOS :: should append the given trailing separator', () => {
+    expect(withTrailingSeparator('C:\\dir1\\dir2', '\\')).toEqual('C:\\dir1\\dir2\\')
+  })
+
+  test('*NIX :: should leave a path with a trailing separator unchanged', () => {
+    expect(withTrailingSeparator('/dir1/dir2/', '/')).toEqual('/dir1/dir2/')
+  })
+
+  test('DOS :: should leave a path with a trailing separator unchanged', () => {
+    expect(withTrailingSeparator('C:\\dir1\\dir2\\', '\\')).toEqual('C:\\dir1\\dir2\\')
+  })
+
+  test('should append the given separator when there is none', () => {
+    expect(withTrailingSeparator('relative', '/')).toEqual('relative/')
   })
 })
 

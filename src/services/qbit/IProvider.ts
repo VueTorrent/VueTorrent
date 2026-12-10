@@ -8,6 +8,7 @@ import {
   Cookie,
   Feed,
   FeedRule,
+  FsObject,
   Log,
   QbitTorrent,
   SearchJob,
@@ -80,12 +81,13 @@ export default interface IProvider {
    * Returns a list of absolute paths on the server at the designed path
    * @param dirPath Absolute path to list from
    * @param mode Applies path type filter on the returned list
+   * @param withMetadata Returns `FsObject[]` instead of `string[]` -- only available on qBittorrent >= 5.2.0.
    * @throws 400 on empty path
    * @throws 400 if it starts with a colon (:)
    * @throws 400 if the path isn't absolute
    * @throws 404 if directory doesn't exists
    */
-  getDirectoryContent(dirPath: string, mode?: DirectoryContentMode): Promise<string[] | null>
+  getDirectoryContent(dirPath: string, mode?: DirectoryContentMode, withMetadata?: boolean): Promise<string[] | FsObject[] | null>
 
   /**
    * Returns all registered cookies

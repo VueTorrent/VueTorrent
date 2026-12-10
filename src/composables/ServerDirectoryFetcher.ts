@@ -4,10 +4,29 @@ import { PathSelectionMode } from '@/constants/vuetorrent'
 import { basename } from '@/helpers'
 import qbit from '@/services/qbit'
 import { useAppStore } from '@/stores'
+import { FsObject } from '@/types/qbit/models'
 
 interface BaseFsEntry {
   /** name of the file system entry, without parent path */
   name: string
+
+  /**
+   * File system entry's creation date, in seconds from epoch.
+   * Unavailable on qBittorrent < 5.2.0.
+   */
+  creation_date?: number
+
+  /**
+   * File system entry's last access date, in seconds from epoch.
+   * Unavailable on qBittorrent < 5.2.0.
+   */
+  last_access_date?: number
+
+  /**
+   * File system entry's last modification date, in seconds from epoch
+   * Unavailable on qBittorrent < 5.2.0.
+   */
+  last_modification_date?: number
 }
 
 export interface FsDirEntry extends BaseFsEntry {
@@ -16,6 +35,11 @@ export interface FsDirEntry extends BaseFsEntry {
 
 export interface FsFileEntry extends BaseFsEntry {
   type: 'file'
+  /**
+   * File size, in bytes.
+   * Unavailable on qBittorrent < 5.2.0.
+   */
+  size?: number
 }
 
 export type FsEntry = FsFileEntry | FsDirEntry
@@ -39,7 +63,7 @@ export interface ServerDirectoryFetcher {
   reset: () => void
 }
 
-export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSelectionMode>): ServerDirectoryFetcher {
+export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSelectionMode>, withMetadata: MaybeRefOrGetter<boolean> = false): ServerDirectoryFetcher {
   const appStore = useAppStore()
   const path = ref<string>()
   const entries = ref<FsEntry[]>([])
@@ -48,7 +72,7 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
   let requestVersion = 0
 
   async function load(newPath: string) {
-    if (newPath === path.value) return
+    if (newPath === path.value && !error.value) return
     path.value = newPath
     entries.value = []
 
@@ -69,7 +93,7 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
     try {
       // Selecting a file still requires browsing through directories to reach it.
       const mode = toValue(selectionMode) === PathSelectionMode.DIRECTORY ? DirectoryContentMode.ONLY_DIRECTORIES : DirectoryContentMode.ALL
-      const result = await fetchDirectoryContent(newPath, mode)
+      const result = await fetchDirectoryContent(newPath, mode, toValue(withMetadata))
       if (!isCurrent()) return
 
       if (result === null) {
@@ -78,9 +102,9 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
       } else {
         entries.value = result
       }
-    } catch {
+    } catch (err) {
       if (isCurrent()) {
-        console.warn('Failed to fetch directory content:', error)
+        console.warn('Failed to fetch directory content:', err)
         entries.value = []
         error.value = 'unknown'
       }
@@ -105,24 +129,52 @@ function synthesizeEntries(paths: string[] | null, type: FsEntry['type']): FsEnt
   return paths.map(path => ({ name: basename(path), type }))
 }
 
-/** Lists the contents of a server directory. Uses one or two `getDirectoryContent` calls. */
-async function fetchDirectoryContent(dirPath: string, mode: DirectoryContentMode): Promise<FsEntry[] | null> {
+/**
+ * Lists the contents of a server directory. Uses one or two `getDirectoryContent` calls.
+ *
+ * | Server version  | `includeMetadata: true` | `includeMetadata: false` |
+ * | --------------- | ----------------------- | ------------------------ |
+ * | >= 5.2.0        | metadata included *     | metadata omitted         |
+ * | 5.0.0 - 5.1.x   | throws                  | metadata omitted         |
+ * | < 5.0.0         | throws                  | throws                   |
+ *
+ * *the returned object satisfies `FsEntry[]`.
+ *
+ * @readonly `null` on error (e.g. directory doesn't exist)
+ * @throws if the server doesn't support the requested functionality, see the table above.
+ */
+async function fetchDirectoryContent(dirPath: string, mode: DirectoryContentMode, includeMetadata: boolean): Promise<FsEntry[] | null> {
+  const appStore = useAppStore()
+
+  if (!appStore.usesQbit5) {
+    throw new Error('fetchDirectoryContent requires qBittorrent >= 5.0.0')
+  }
+
+  if (includeMetadata) {
+    if (!appStore.usesQbit52) {
+      throw new Error('includeMetadata requires qBittorrent >= 5.2.0')
+    }
+
+    const result = await qbit.getDirectoryContent(dirPath, mode, true)
+    return result as FsObject[] | null
+  }
+
   switch (mode) {
     case DirectoryContentMode.ONLY_DIRECTORIES: {
       const dirs = await qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_DIRECTORIES)
-      return synthesizeEntries(dirs, 'dir')
+      return synthesizeEntries(dirs as string[] | null, 'dir')
     }
     case DirectoryContentMode.ONLY_FILES: {
       const files = await qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_FILES)
-      return synthesizeEntries(files, 'file')
+      return synthesizeEntries(files as string[] | null, 'file')
     }
     case DirectoryContentMode.ALL: {
       const [dirs, files] = await Promise.all([
         qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_DIRECTORIES),
         qbit.getDirectoryContent(dirPath, DirectoryContentMode.ONLY_FILES),
       ])
-      const dirEntries = synthesizeEntries(dirs, 'dir')
-      const fileEntries = synthesizeEntries(files, 'file')
+      const dirEntries = synthesizeEntries(dirs as string[] | null, 'dir')
+      const fileEntries = synthesizeEntries(files as string[] | null, 'file')
       if (dirEntries === null || fileEntries === null) return null
       return [...dirEntries, ...fileEntries]
     }

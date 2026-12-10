@@ -1,18 +1,20 @@
 import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
-import { joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { useServerPathConfig } from './ServerPathConfig'
+import { comparators, hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
+  const { separator } = useServerPathConfig()
 
   const directories = computed(() => {
     if (path.value === undefined) return new Set<string>()
-    return new Set(entries.value.filter(isDirEntry).map(e => joinPath(path.value!, e.name)))
+    return new Set(entries.value.filter(isDirEntry).map(e => joinPath(path.value!, e.name, separator.value)))
   })
   const files = computed(() => {
     if (path.value === undefined) return []
-    return entries.value.filter(isFileEntry).map(e => joinPath(path.value!, e.name))
+    return entries.value.filter(isFileEntry).map(e => joinPath(path.value!, e.name, separator.value))
   })
 
   function fetchDirContent(rawQuery: string) {
@@ -38,16 +40,14 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   }
 
   function confirmSelection(value: string): string {
-    const alreadyEndsWithSeparator = value.endsWith('/') || value.endsWith('\\')
-    if (alreadyEndsWithSeparator) return value
+    if (hasTrailingSeparator(value)) return value
 
     if (!directories.value.has(value)) return value
 
     // When a suggestion from `v-combobox` is selected (click/Enter) and it's a
     // directory, the user wants to browse into it -- make it into a directory
     // by adding a trailing separator.
-    const separator = value.includes('\\') && !value.includes('/') ? '\\' : '/'
-    return value + separator
+    return value + separator.value
   }
 
   return {
@@ -90,7 +90,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   }
 
   // Build server items.
-  const serverDirs = [...directories].filter(isVisible).sort((a, b) => a.localeCompare(b))
+  const serverDirs = [...directories].filter(isVisible).sort(comparators.text.asc)
   const serverFiles = files.filter(isVisible)
   const serverPaths = new Set([...directories, ...files])
 
@@ -121,7 +121,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   }
 
   function comparePaths(a: string, b: string): number {
-    return stripTrailingSeparator(a).localeCompare(stripTrailingSeparator(b))
+    return comparators.text.asc(stripTrailingSeparator(a), stripTrailingSeparator(b))
   }
   const grouped = serverDirs.flatMap(dir => [dir, ...(nestedUnder.get(dir) ?? []).sort(comparePaths)])
   const ungrouped = leftover.sort(comparePaths)

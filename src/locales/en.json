@@ -601,6 +601,28 @@
       "trackers": "Tracker URLs",
       "trackersHint": "You can separate tracker tiers / groups with an empty line",
       "urlSeeds": "Web seed URLs"
+    },
+    "serverPathExplorer": {
+      "column": {
+        "accessed": "Accessed",
+        "created": "Created",
+        "modified": "Modified",
+        "name": "Name",
+        "size": "Size"
+      },
+      "error": {
+        "notFound": "This directory could not be found.",
+        "unknown": "Something went wrong while listing this directory.",
+        "unsupportedVersion": "Browsing requires qBittorrent 5.0.0 or newer."
+      },
+      "navigation": {
+        "back": "Back",
+        "forward": "Forward",
+        "root": "Root",
+        "up": "Up"
+      },
+      "selectedPath": "Selected path",
+      "typedPath": "Path"
     }
   },
   "login": {

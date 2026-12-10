@@ -22,6 +22,7 @@ import type {
   Cookie,
   Feed,
   FeedRule,
+  FsObject,
   Log,
   QbitTorrent,
   RawQbitTorrent,
@@ -475,7 +476,25 @@ export default class MockProvider implements IProvider {
     return this.generateResponse()
   }
 
-  async getDirectoryContent(dirPath: string, _?: DirectoryContentMode): Promise<string[] | null> {
+  async getDirectoryContent(dirPath: string, mode?: DirectoryContentMode, withMetadata?: boolean): Promise<string[] | FsObject[] | null> {
+    if (withMetadata) {
+      return this.generateResponse({
+        result: faker.helpers.multiple(
+          (): FsObject => {
+            const common = {
+              name: faker.system.fileName(),
+              creation_date: Math.floor(faker.date.past().getTime() / 1000),
+              last_access_date: Math.floor(faker.date.recent().getTime() / 1000),
+              last_modification_date: Math.floor(faker.date.recent().getTime() / 1000),
+            }
+            const isDir = mode === DirectoryContentMode.ONLY_DIRECTORIES || (mode !== DirectoryContentMode.ONLY_FILES && faker.datatype.boolean())
+            return isDir ? { ...common, type: 'dir' } : { ...common, type: 'file', size: faker.number.int({ min: 0, max: 1_000_000_000 }) }
+          },
+          { count: { min: 0, max: 5 } }
+        ),
+      })
+    }
+
     return this.generateResponse({
       result: faker.helpers.multiple(() => `${dirPath}/${faker.system.fileName()}`, { count: { min: 0, max: 5 } }),
     })
