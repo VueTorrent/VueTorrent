@@ -15,7 +15,7 @@ const maindataStore = useMaindataStore()
     <UnitCard
       :title="t('navbar.side.performance_stats.average_time_queue')"
       :value="maindataStore.serverState?.average_time_queue ?? 0"
-      unit="ms"
+      unit="μs"
       color=""
       icon="mdi-file-clock"
       class="grid-col-span-2" />
