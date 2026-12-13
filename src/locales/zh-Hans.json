@@ -1556,6 +1556,7 @@
       "super_seeding": "超级做种模式",
       "tags": "标签",
       "time_active": "活跃时间",
+      "time_inactive": "非活跃时间",
       "total_size": "总大小",
       "total_wasted": "无用的数据",
       "tracker": "Tracker",

@@ -709,7 +709,22 @@
         "tracker": "Filtre de tracker : {value}"
       },
       "quick_filters": {
-        "apply": "Appliquer le filtre"
+        "apply": "Appliquer le filtre",
+        "clear": "Désactiver le filtre",
+        "delete": "Supprime le filtre",
+        "label": "Filtres rapides",
+        "manage": "Gérer les filtres rapides",
+        "save": "Enregistrer les filtres actuels en filtres rapides",
+        "summary": {
+          "category": "Catégorie",
+          "label": "Filtre: | Filtres:",
+          "sort": "Tri",
+          "state": "État",
+          "tag": "Étiquette",
+          "text": "Texte",
+          "tracker": "Tracker"
+        },
+        "update": "Mettre à jour avec les filtres actuels"
       }
     }
   },
@@ -785,6 +800,20 @@
       "pubDate": "Date de publication",
       "siteUrl": "URL du site"
     },
+    "presets": {
+      "captureTitleFilter": "Filtre texte",
+      "captureTitleFilterHint": "Désactivé par défaut : le filtre texte est généralement propre à une seule recherche",
+      "clearDefault": "Ne plus appliquer préréglage aux nouveaux onglets",
+      "delete": "Supprimer le préréglage",
+      "empty": "Aucun préréglage enregistré",
+      "isDefault": "Défaut",
+      "load": "Charger un préréglage de recherche",
+      "name": "Nom du préréglage",
+      "overwriteHint": "Un préréglage avec ce nom existe déjà et sera remplacé",
+      "save": "Enregistrer ce préréglage de recherche",
+      "saveTitle": "Enregistrer ce préréglage de recherche",
+      "setAsDefault": "Appliquer ce préréglage aux nouveaux onglets de recherche"
+    },
     "query": "Requête de recherche",
     "runSearch": "Rechercher",
     "stopSearch": "Arrêter",
@@ -849,6 +878,7 @@
         "requestQueueSize": "Nombre maximal de demandes en attente adressées à un seul pair",
         "security": {
           "allowMultipleConnectionsFromTheSameIPAddress": "Autoriser plusieurs connexions venant de la même adresse IP",
+          "allowMultipleConnectionsFromTheSamePeerID": "Autoriser les connexion multiples depuis le même ID de paire",
           "blockPeersOnPrivilegedPorts": "Interdire la connexion à des pairs sur des ports privilégiés",
           "idnSupport": "Activer la prise en charge des noms de domaine internationalisés (IDN)",
           "mitigateSSRF": "Atténuation de la falsification des demandes côté serveur (SSRF)",
@@ -954,6 +984,7 @@
         "subheader": "Confidentialité"
       },
       "seedLimits": {
+        "mode": "Mode",
         "subheader": "Limites de seed",
         "then": "Alors",
         "whenInactiveSeedingTimeReaches": "Lorsque le temps de seed inactif atteint",
@@ -1197,6 +1228,7 @@
         "durationFormat": "Format de durée",
         "enableHashColors": "Activer les couleurs générées sur les capsules",
         "enableRatioColors": "Activer les couleurs de ratio",
+        "enableRawValueTooltips": "Afficher les valeurs brutes en info",
         "expandContent": "Développer le contenu par défaut dans la vue Contenu",
         "exportTooltip": "Exporte les paramètres spécifiques à VueTorrent",
         "fetchExternalIpInfo": "Récupérer les informations IP externes",
@@ -1204,6 +1236,7 @@
         "filterType": "Type d'inclusion des filtres",
         "hideChipIfUnset": "Masquer les capsules si non défini",
         "hideColoredChip": "Utiliser la variante texte pour les puces",
+        "hideZeroStateEta": "Masquer le temps rester si 0 ou infini",
         "historySize": "Taille de l'historique sur les champs éligibles",
         "import": "Importer les paramètres",
         "isShutdownButtonVisible": "Afficher le bouton d'arrêt",
@@ -1221,6 +1254,7 @@
         "refreshInterval": "Intervalle de rafraîchissement de l'API qBittorrent",
         "registerMagnet": "Enregistrer les liens magnet",
         "resetSettings": "Réinitialiser les paramètres",
+        "thousandSeparator": "Séparateur de milliers",
         "tip": "Ces paramètres concernent l'interface actuelle",
         "useBinarySize": "Remplacer les tailles de données par des unités binaires (kB -> KiB)",
         "useBitSpeed": "Remplacer les valeurs de vitesse par des bits (kB/s -> kbps)",
@@ -1343,6 +1377,10 @@
     "magnet_handler": {
       "not_supported": "Le contexte actuel n'est pas sécurisé. Impossible d'enregistrer le handler.",
       "registered": "Handler des liens magnets enregistré."
+    },
+    "network_error": {
+      "action": "Recharger",
+      "message": "Un erreur réseau est survenue"
     },
     "qbit": {
       "not_supported": "Disponible uniquement pour qbit >= {version}"
@@ -1550,6 +1588,7 @@
       "basename_save_path": "Répertoire de destination (basename)",
       "category": "Catégorie",
       "comment": "Commentaire",
+      "completed": "Complété",
       "completed_on": "Terminé le",
       "content_path": "Chemin du contenu",
       "created_by": "Créé par",
@@ -1575,6 +1614,7 @@
       "is_private": "Torrent privé",
       "last_activity": "Dernière activité",
       "magnet": "Lien magnet",
+      "max_inactive_seeding_time": "Temps de partage inactif maximum",
       "max_ratio": "Ratio maximum",
       "max_seeding_time": "Temps de partage maximum",
       "name": "Titre du torrent",
