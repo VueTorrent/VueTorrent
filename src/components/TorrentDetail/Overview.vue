@@ -38,7 +38,11 @@ const pieceSize = computed(() => formatData({ data: torrentPieceSize.value, isBi
 const isFetchingMetadata = computed(() => [TorrentState.META_DOWNLOAD, TorrentState.FORCED_META_DOWNLOAD].includes(props.torrent.state))
 const ratioColor = computed(() => {
   if (!vuetorrentStore.enableRatioColors) return ''
-  return getRatioColor(props.torrent.ratio)
+  return getRatioColor(props.torrent.ratio, {
+    bad: vuetorrentStore.ratioColorsBad,
+    almost: vuetorrentStore.ratioColorsAlmost,
+    good: vuetorrentStore.ratioColorsGood,
+  })
 })
 
 function extractDebugInfo() {

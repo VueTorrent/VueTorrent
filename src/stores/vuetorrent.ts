@@ -36,6 +36,9 @@ export const useVueTorrentStore = defineStore(
     const uiTitleCustom = ref('')
     const hideChipIfUnset = ref(false)
     const enableRatioColors = ref(true)
+    const ratioColorsBad = ref(0.5)
+    const ratioColorsAlmost = ref(1)
+    const ratioColorsGood = ref(5)
     const enableHashColors = ref(true)
     const paginationSize = ref(15)
     const dateFormat = ref(defaultDateFormat)
@@ -279,6 +282,9 @@ export const useVueTorrentStore = defineStore(
       fileContentInterval,
       hideChipIfUnset,
       enableRatioColors,
+      ratioColorsBad,
+      ratioColorsAlmost,
+      ratioColorsGood,
       enableRawValueTooltips,
       thousandSeparator,
       enableHashColors,
@@ -347,6 +353,9 @@ export const useVueTorrentStore = defineStore(
         uiTitleCustom.value = ''
         hideChipIfUnset.value = false
         enableRatioColors.value = true
+        ratioColorsBad.value = 0.5
+        ratioColorsAlmost.value = 1
+        ratioColorsGood.value = 5
         enableRawValueTooltips.value = true
         thousandSeparator.value = ' '
         enableHashColors.value = true
