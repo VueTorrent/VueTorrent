@@ -153,14 +153,39 @@ export default interface AppPreferences {
   excluded_file_names_enabled: boolean
   /**
    * Path to directory to copy .torrent files to. Slashes are used as path separators
-   * @deprecated since 5.3
+   * @deprecated since WebAPI >= v2.16.0 (qBittorrent 5.3)
    */
   export_dir?: string
   /**
    * Path to directory to copy .torrent files of completed downloads to. Slashes are used as path separators
-   * @deprecated since 5.3
+   * @deprecated since WebAPI >= v2.16.0 (qBittorrent 5.3)
    */
   export_dir_fin?: string
+  /**
+   * Whether to store backup copies of .torrent files. Replaces `export_dir`
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3)
+   */
+  torrent_files_backup_enabled?: boolean
+  /**
+   * Path to directory for backup copies of .torrent files. May be relative
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3)
+   */
+  torrent_files_backup_dir?: string
+  /**
+   * Whether to move backup copies of .torrent files to another directory when torrent is finished. Replaces `export_dir_fin`
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3)
+   */
+  torrent_files_finished_backup_dir_enabled?: boolean
+  /**
+   * Path to directory for backup copies of .torrent files of finished torrents. May be relative
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3)
+   */
+  torrent_files_finished_backup_dir?: string
+  /**
+   * Whether to remove the .torrent file backup when removing the torrent
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3)
+   */
+  remove_torrent_file_backup?: boolean
   /** Max backup log files retention time */
   file_log_age: number
   /** File log age unit */
