@@ -446,6 +446,47 @@ describe('composables/useServerPathVisualBrowser', () => {
     expect(getDirectoryContent).not.toHaveBeenCalled()
   })
 
+  test('typing back into the current directory cancels the pending navigation', async () => {
+    vi.useFakeTimers()
+    const { currentPath, typedPath } = useBrowser('/home/')
+
+    typedPath.value = '/mnt/data' // parent `/mnt/` is queued
+    await nextTick()
+    typedPath.value = '/home/' // restored before the debounce elapses
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(currentPath.value).toBe('/home/')
+    vi.useRealTimers()
+  })
+
+  test('an explicit navigation cancels the pending navigation from typing', async () => {
+    vi.useFakeTimers()
+    const { currentPath, typedPath, navigateTo } = useBrowser('/home/')
+
+    typedPath.value = '/mnt/x' // parent `/mnt/` is queued
+    await nextTick()
+    navigateTo('/home/sub/')
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(currentPath.value).toBe('/home/sub/')
+    vi.useRealTimers()
+  })
+
+  test('Back cancels the pending navigation from typing', async () => {
+    vi.useFakeTimers()
+    const { currentPath, typedPath, navigateTo, navigate } = useBrowser('/home/')
+    navigateTo('/home/sub/')
+
+    typedPath.value = '/mnt/x' // parent `/mnt/` is queued
+    await nextTick()
+    navigate(PathNavigationDirection.BACK)
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(currentPath.value).toBe('/home/')
+    vi.useRealTimers()
+  })
+
   test('submitTypedPath navigates to the trimmed typed value and syncs typedPath', async () => {
     const { currentPath, typedPath, submitTypedPath } = useBrowser('/home/')
 

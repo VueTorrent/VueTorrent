@@ -73,6 +73,9 @@ export function useServerPathVisualBrowser(initialPath: string | undefined, fetc
   const { entries, isLoading, error, load } = fetcher
   const { currentPath, canNavigate, navigateTo: navigateToStack, navigate: navigateStack } = useServerPathVisualBrowserNavigation(initialPath, defaultRoot.value, separator.value)
 
+  // Navigate when user types a new path (a new directory).
+  const debouncedNavigateToAndLoad = useDebounceFn(navigateToAndLoad, 500)
+
   function navigateToAndLoad(path: string) {
     if (navigateToStack(path)) void load(currentPath.value)
   }
@@ -88,11 +91,13 @@ export function useServerPathVisualBrowser(initialPath: string | undefined, fetc
   }
 
   function navigateTo(path: string) {
+    debouncedNavigateToAndLoad.cancel()
     navigateToAndLoad(path)
     syncTypedPath()
   }
 
   function navigate(direction: PathNavigationDirection) {
+    debouncedNavigateToAndLoad.cancel()
     navigateAndLoad(direction)
     syncTypedPath()
   }
@@ -101,11 +106,10 @@ export function useServerPathVisualBrowser(initialPath: string | undefined, fetc
     navigateTo(nearestDirectory(typedPath.value.trim()))
   }
 
-  // Navigate when user types a new path (a new directory).
-  const debouncedNavigateToAndLoad = useDebounceFn(navigateToAndLoad, 500)
   watch(typedPath, path => {
     const parent = nearestDirectory(path)
     if (parent && parent !== currentPath.value) void debouncedNavigateToAndLoad(parent)
+    else debouncedNavigateToAndLoad.cancel()
   })
 
   void load(currentPath.value)
