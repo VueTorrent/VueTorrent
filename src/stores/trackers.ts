@@ -55,6 +55,7 @@ export const useTrackerStore = defineStore('trackers', () => {
           _trackerMap.value.set(k, v)
         }
       })
+      triggerRef(_trackerMap)
       return
     }
 

@@ -28,6 +28,11 @@ export default interface AddTorrentPayload {
    */
   firstLastPiecePrio?: boolean
   /**
+   * File priorities for the torrent (comma-separated list of priorities)
+   * @since 5.2.0
+   */
+  filePriorities?: string
+  /**
    * Whether torrent should be started in forced state
    * @default false
    * @since 5.1.0

@@ -128,6 +128,21 @@ export interface RawTorrent {
   time_active: number
   /** Total size (bytes) of all file in this torrent (including unselected ones) */
   total_size: number
+  /**
+   * True if any of the trackers that are working has a message
+   * @since 5.2.0
+   */
+  has_tracker_warning?: boolean
+  /**
+   * True if any of the trackers has the tracker error status
+   * @since 5.2.0
+   */
+  has_tracker_error?: boolean
+  /**
+   * True if any of the trackers is not working or unreachable
+   * @since 5.2.0
+   */
+  has_other_announce_error?: boolean
   /** The first tracker with working status. Returns empty string if no tracker is working. */
   tracker: string
   /** The number of trackers registered for that torrent */

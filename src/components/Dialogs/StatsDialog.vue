@@ -91,7 +91,7 @@ function close() {
           </v-col>
           <v-col cols="12" sm="6">
             <div>{{ $t('dialogs.stats.average_time_in_queue') }}</div>
-            <div class="ml-2">{{ maindataStore.serverState?.average_time_queue }} ms</div>
+            <div class="ml-2">{{ maindataStore.serverState?.average_time_queue }} μs</div>
           </v-col>
           <v-col cols="12" sm="6">
             <div>{{ $t('dialogs.stats.total_queued_size') }}</div>

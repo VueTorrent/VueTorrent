@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, onBeforeMount, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeMount, ref } from 'vue'
 import { toast } from 'vue3-toastify'
 import AddTorrentParamsForm from './AddTorrentParamsForm.vue'
 import HistoryField from '@/components/Core/HistoryField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
-import { useAddTorrentStore, useAppStore, useTorrentStore, useVueTorrentStore } from '@/stores'
+import { useAddTorrentStore, useAppStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
 
 const props = withDefaults(
@@ -26,10 +26,23 @@ const { urls, files, form, addTorrentParams } = storeToRefs(addTorrentStore)
 const appStore = useAppStore()
 const torrentStore = useTorrentStore()
 const vueTorrentStore = useVueTorrentStore()
+const dialogStore = useDialogStore()
 
 const fileOverflowDisplayLimit = 2
 
 const isFormValid = computed(() => urls.value.length > 0 || files.value.length > 0)
+
+function isTorrentSource(url: string): boolean {
+  return /^magnet:/i.test(url) || /^https?:\/\//i.test(url) || /^[0-9a-f]{40}$/i.test(url) || /^[0-9a-f]{64}$/i.test(url)
+}
+
+const torrentSources = computed(() =>
+  urls.value
+    .split('\n')
+    .map(url => url.trim())
+    .filter(isTorrentSource)
+)
+const canPreview = computed(() => torrentSources.value.length > 0 && appStore.isFeatureAvailable('5.2.0'))
 
 const cookieField = ref<typeof HistoryField>()
 const addTorrentParamsForm = ref<typeof AddTorrentParamsForm>()
@@ -95,6 +108,13 @@ function submit() {
 
 function close() {
   isOpened.value = false
+}
+
+function openPreview() {
+  dialogStore.createDialog(
+    defineAsyncComponent(() => import('./AddTorrentContentPreview.vue')),
+    { sources: torrentSources.value }
+  )
 }
 
 onBeforeMount(() => {
@@ -191,6 +211,7 @@ onBeforeMount(() => {
         <v-btn :text="$t('dialogs.add.reset_form')" color="error" variant="flat" @click="addTorrentStore.resetForm()" />
         <v-spacer />
         <v-btn :disabled="!isFormValid" :text="$t('dialogs.add.submit')" color="accent" type="submit" variant="elevated" @click="submit" />
+        <v-btn :disabled="!canPreview" :text="$t('dialogs.add.preview')" color="accent" variant="tonal" @click="openPreview" />
         <v-btn :text="$t('common.close')" color="" variant="flat" @click="close" />
       </v-card-actions>
     </v-card>

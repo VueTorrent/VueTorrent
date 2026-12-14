@@ -5,7 +5,7 @@ export default interface ServerState {
   alltime_dl: number
   /** All-time uploaded bytes */
   alltime_ul: number
-  /** Average time in queue, in milliseconds */
+  /** Average time in queue, in microseconds */
   average_time_queue: number
   /** Current connection status */
   connection_status: ConnectionStatus

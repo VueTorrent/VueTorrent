@@ -30,6 +30,12 @@ export default interface Torrent {
   get globalSpeed(): number
   get globalVolume(): number
   hasMetadata: boolean
+  /** @since 5.2.0 */
+  has_other_announce_error?: boolean
+  /** @since 5.2.0 */
+  has_tracker_error?: boolean
+  /** @since 5.2.0 */
+  has_tracker_warning?: boolean
   hash: string
   inactive_seeding_time_limit: number
   infohash_v1: string

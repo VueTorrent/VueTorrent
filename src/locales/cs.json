@@ -1,21 +1,28 @@
 {
+  "_comments": "Obsah vygenerovaný aplikací Tolgee. NIKDY NEUPRAVUJTE JELIKOŽ BUDE PŘEPSÁN",
   "common": {
+    "auto": "Automaticky",
     "cancel": "Zrušit",
     "close": "Zavřít",
+    "create": "Vytvořit",
     "delete": "Smazat",
     "disable": "Zakázat",
     "disabled": "Vypnuto",
+    "edit": "Upravit",
     "emptyList": "Není tu nic k vidění!",
+    "global_value": "Globální hodnota",
     "NA": "Není k dispozici",
     "no": "Ne",
     "none": "(Žádné)",
     "ok": "OK",
     "pause": "Pozastavit",
+    "refresh": "Aktualizovat",
     "resume": "Obnovit",
     "save": "Uložit",
     "search": "Hledat",
     "selectAll": "Vybrat vše",
     "selectNone": "Nic nevybrat",
+    "submit": "Potvrdit",
     "useGlobalSettings": "Použít globální nastavení",
     "yes": "Ano"
   },
@@ -27,6 +34,7 @@
     },
     "auto_delete_mode": {
       "always": "Vždy",
+      "if_added": "Pokud byly přídány",
       "never": "Nikdy"
     },
     "bittorrentProtocols": {
@@ -49,12 +57,14 @@
     "diskIoMode": {
       "disableOsCache": "Zakázání mezipaměti operačního systému",
       "enableOsCache": "Povolení mezipaměti operačního systému",
-      "writeThrough": "Zápis (libtorrent >= 2.0.6)"
+      "writeThrough": "Přímý zápis (libtorrent >= 2.0.6)"
     },
     "diskIoType": {
       "default": "Výchozí",
       "memoryMappedFiles": "Soubory mapované v paměti",
-      "posixCompliant": "Kompatibilní s POSIX"
+      "posixCompliant": "Kompatibilní s POSIX",
+      "preadPwrite": "Pread/pwrite",
+      "simplePreadPwrite": "Jednoduchý pread/pwrite"
     },
     "encryption": {
       "forceOff": "Zakázat šifrování",
@@ -62,15 +72,34 @@
       "preferEncryption": "Povolit šifrování"
     },
     "file_log_age_type": {
-      "days": "Dny",
-      "months": "Měsíce",
-      "years": "Roky"
+      "days": "Den | Dny | Dní",
+      "months": "Měsíc | Měsíce | Měsíců",
+      "years": "Rok | Roky | Let"
     },
     "file_priority": {
       "high": "Vysoká",
       "max": "Max",
+      "mixed": "Smíšený",
       "normal": "Normální",
       "unwanted": "Nechtěný"
+    },
+    "file_type": {
+      "archive": "Archivy",
+      "audio": "Audio",
+      "book": "Knihy",
+      "document": "Dokumenty",
+      "executable": "Spustitelné soubory",
+      "image": "Obrázky",
+      "information": "Informace",
+      "no_ext": "(Bez přípony)",
+      "script": "Skripty",
+      "subtitle": "Titulky",
+      "unknown": "Neznámé",
+      "video": "Video"
+    },
+    "filter_type": {
+      "conjunctive": "Konjunktivní filtrování (\"a\")",
+      "disjunctive": "Disjunktivní filtrování (\"nebo\")"
     },
     "monitoredFolderSaveLocation": {
       "defaultSavePath": "Výchozí cesta k uložení",
@@ -96,7 +125,7 @@
     },
     "shareLimitAction": {
       "removeTorrent": "Odebrat torrent",
-      "removeTorrentAndFiles": "Odstraňte torrent a jeho soubory",
+      "removeTorrentAndFiles": "Odebrat torrent a jeho soubory",
       "stopTorrent": "Pozastavit torrent",
       "torrentSuperseeding": "Povolit super seeding pro torrent"
     },
@@ -106,16 +135,43 @@
       "none": "Žádné",
       "title": "Podmínka zastavení torrentu"
     },
+    "themes": {
+      "dark": {
+        "legacy": "Původní",
+        "oled": "OLED",
+        "redesigned": "Nová"
+      },
+      "light": {
+        "legacy": "Původní",
+        "redesigned": "Nová"
+      }
+    },
     "titleOptions": {
       "custom": "Vlastní",
       "default": "Výchozí",
       "first_torrent_speed": "Rychlost prvního torrentu",
       "global_speed": "Globální rychlost"
     },
+    "torrentContentRemovingMode": {
+      "delete": "Odstranit soubory na vždy",
+      "moveToTrash": "Přesunout soubory do koše (pokud možné)"
+    },
+    "torrentCreatorTaskStatus": {
+      "failed": "Selhaný",
+      "finished": "Dokončený",
+      "queued": "Ve frontě",
+      "running": "Běžící"
+    },
+    "torrentFormat": {
+      "hybrid": "Hybridní",
+      "v1": "V1",
+      "v2": "V2"
+    },
     "trackerStatus": {
       "disabled": "Vypnuto",
       "not_working": "Nefunguje",
-      "not_yet_contacted": "Dosud nekontaktováno",
+      "not_yet_contacted": "Dosud nekontaktován",
+      "unreachable": "Nedosažitelný",
       "updating": "Aktualizuji",
       "working": "Zaneprázdněn"
     },
@@ -195,10 +251,22 @@
   },
   "navbar": {
     "side": {
+      "bottom_actions": {
+        "dark_mode": "Světlý režim | Tmavý režim | Podle nastavení systému",
+        "dark_mode.light": "Světlý režim"
+      },
       "filters": {
         "state": {
           "active": "Aktivní"
         }
+      }
+    }
+  },
+  "settings": {
+    "vuetorrent": {
+      "general": {
+        "darkVariants": "Varianta tmavého režimu",
+        "lightVariants": "Varianta světlého režimu"
       }
     }
   },
