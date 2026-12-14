@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import ServerPathField from './ServerPathField.vue'
+import ServerPathFieldInput from './ServerPathFieldInput.vue'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import i18n from '@/plugins/i18n'
@@ -225,5 +226,24 @@ describe('ServerPathField.vue', () => {
     await nextTick()
 
     expect(document.body.querySelector('.v-overlay--active')).toBeFalsy()
+  })
+
+  test('closeMenu() keeps the menu closed when the value is rewritten, until the user interacts with the field', async () => {
+    useHistoryStore().pushValueToHistory(HistoryKey.TORRENT_PATH, '/home/user')
+
+    mountField(PathSelectionMode.DIRECTORY, '/home/user/a.txt')
+    textInput().element.focus()
+    await nextTick()
+    expect(document.body.querySelector('.v-overlay--active')).toBeTruthy()
+
+    wrapper.findComponent(ServerPathFieldInput).vm.closeMenu()
+    await wrapper.setProps({ modelValue: '/home/user/' }) // e.g. a parent normalising the picked path
+    await nextTick()
+    expect(document.body.querySelector('.v-overlay--active')).toBeFalsy()
+
+    textInput().element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+    await wrapper.setProps({ modelValue: '/home/user/b' })
+    await nextTick()
+    expect(document.body.querySelector('.v-overlay--active')).toBeTruthy()
   })
 })

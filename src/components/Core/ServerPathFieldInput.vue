@@ -35,14 +35,38 @@ watch(hasAnythingToShow, show => {
   if (isFieldFocused.value && show) menuOpen.value = true
 })
 
+// Force close the menu by parent (e.g. in file explorer).
+let keepMenuClosed = false
+function closeMenu() {
+  keepMenuClosed = true
+  menuOpen.value = false
+}
+watch(menuOpen, open => {
+  if (open && keepMenuClosed) menuOpen.value = false
+})
+watch(isFieldFocused, focused => {
+  if (!focused) keepMenuClosed = false
+})
+
 // Disable `v-combobox`'s "open the menu on Enter".
 let menuWasOpenBeforeEnter = false
 function onCaptureKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter') menuWasOpenBeforeEnter = menuOpen.value
+  else keepMenuClosed = false
 }
-onMounted(() => comboboxRef.value?.$el.addEventListener('keydown', onCaptureKeydown, true))
-onBeforeUnmount(() => comboboxRef.value?.$el.removeEventListener('keydown', onCaptureKeydown, true))
-const emit = defineEmits<{ keydown: [KeyboardEvent] }>()
+function onCapturePointerdown() {
+  // End forced menu closure on clicking.
+  keepMenuClosed = false
+}
+onMounted(() => {
+  comboboxRef.value?.$el.addEventListener('keydown', onCaptureKeydown, true)
+  comboboxRef.value?.$el.addEventListener('pointerdown', onCapturePointerdown, true)
+})
+onBeforeUnmount(() => {
+  comboboxRef.value?.$el.removeEventListener('keydown', onCaptureKeydown, true)
+  comboboxRef.value?.$el.removeEventListener('pointerdown', onCapturePointerdown, true)
+})
+const emit = defineEmits<{ keydown: [KeyboardEvent]; select: [string] }>()
 
 // `v-combobox` does not emit anything when the selected value already equals to
 // the typed value -- selecting a directory should still add the trailing `/`.
@@ -51,6 +75,7 @@ function confirmTypedValue(event: KeyboardEvent) {
     const confirmedValue = confirmSelection(modelValue.value)
     modelValue.value = confirmedValue
     void updateDirContentNow(confirmedValue)
+    emit('select', confirmedValue)
   }
 
   menuOpen.value = false
@@ -64,10 +89,13 @@ function confirmTypedValue(event: KeyboardEvent) {
 }
 
 function selectItem(value: string) {
+  // Must be checked first: the fetches triggered below clear the known directories.
+  const isDirectory = directories.value.has(stripTrailingSeparator(value))
   const confirmedValue = confirmSelection(value)
   modelValue.value = confirmedValue
   void updateDirContentNow(confirmedValue)
-  if (!directories.value.has(stripTrailingSeparator(value))) menuOpen.value = false
+  emit('select', confirmedValue)
+  if (!isDirectory) menuOpen.value = false
 
   // The clicked list item may get replaced on next server directory content fetch.
   comboboxRef.value?.focus()
@@ -75,6 +103,7 @@ function selectItem(value: string) {
 
 defineExpose({
   focus: () => comboboxRef.value?.focus(),
+  closeMenu,
 })
 </script>
 

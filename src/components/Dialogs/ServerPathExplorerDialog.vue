@@ -30,6 +30,8 @@ const fetcher = useServerDirectoryFetcher(
 const textBrowser = useServerPathTextBrowser(fetcher)
 const { currentPath, entries, isLoading, error, canNavigate, navigateTo, navigate, typedPath, submitTypedPath, separator } = useServerPathVisualBrowser(props.initialPath, fetcher)
 
+const typedPathInput = ref<InstanceType<typeof ServerPathFieldInput>>()
+
 // Selection.
 const selectedName = ref<string | null>(null)
 const selectedEntry = computed<FsEntry | null>(() => entries.value.find(e => e.name === selectedName.value) ?? null)
@@ -94,8 +96,10 @@ function activateEntry(entry: FsEntry) {
   if (pathForEntry(entry) !== '') confirm()
 }
 
-function onTypedPathKeydown(event: KeyboardEvent) {
-  pendingSelectionPath = typedPath.value.trim()
+function resolveSelection(value: string) {
+  pendingSelectionPath = value.trim()
+  // An entry is picked: the path is about to be rewritten to its directory, so keep the suggestions hidden.
+  if (basename(pendingSelectionPath)) typedPathInput.value?.closeMenu()
   const pathBeforeSubmit = currentPath.value
   submitTypedPath()
   if (currentPath.value === pathBeforeSubmit) {
@@ -105,7 +109,13 @@ function onTypedPathKeydown(event: KeyboardEvent) {
     selectedName.value = basename(pendingSelectionPath) || null
     pendingSelectionPath = undefined
   }
+}
 
+function onPathConfirmed(value: string) {
+  resolveSelection(value)
+}
+
+function onTypedPathKeydown(event: KeyboardEvent) {
   // Enter here means "navigate", not "confirm dialog".
   event.stopPropagation()
 }
@@ -163,6 +173,7 @@ const errorMessageKey = computed(() => {
             :title="t('dialogs.serverPathExplorer.navigation.root')"
             @click="navigate(PathNavigationDirection.ROOT)" />
           <ServerPathFieldInput
+            ref="typedPathInput"
             v-model="typedPath"
             class="mx-2"
             density="compact"
@@ -170,7 +181,8 @@ const errorMessageKey = computed(() => {
             :title="t('dialogs.serverPathExplorer.typedPath')"
             :history-items="historyItems"
             :browser="textBrowser"
-            @keydown="onTypedPathKeydown" />
+            @keydown="onTypedPathKeydown"
+            @select="onPathConfirmed" />
           <v-btn icon="mdi-close" :title="t('common.close')" @click="isOpened = false" />
         </v-toolbar>
       </v-card-title>
