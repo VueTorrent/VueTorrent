@@ -113,22 +113,16 @@ onBeforeMount(() => {
   })
 })
 
-watch(
-  () => isExportDirEnabled,
-  newValue => {
-    if (!newValue.value) {
-      preferenceStore.preferences!.export_dir = ''
-    }
+watch(isExportDirEnabled, enabled => {
+  if (!enabled) {
+    preferenceStore.preferences!.export_dir = ''
   }
-)
-watch(
-  () => isExportDirFinEnabled,
-  newValue => {
-    if (!newValue.value) {
-      preferenceStore.preferences!.export_dir_fin = ''
-    }
+})
+watch(isExportDirFinEnabled, enabled => {
+  if (!enabled) {
+    preferenceStore.preferences!.export_dir_fin = ''
   }
-)
+})
 
 function editItem(item: MonitoredFolder) {
   monitoredFoldersEditedIndex.value = monitoredFoldersData.value.indexOf(item)

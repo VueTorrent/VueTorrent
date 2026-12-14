@@ -98,4 +98,20 @@ describe('Downloads.vue .torrent files backup settings', () => {
     expect(usePreferenceStore().preferences!.torrent_files_backup_dir).toBe('/backup/a')
     expect(usePreferenceStore().preferences!.torrent_files_finished_backup_dir).toBe('/backup/b')
   })
+
+  test('legacy: unticking an export_dir checkbox clears the corresponding path', async () => {
+    mountDownloads('2.15.1', { export_dir: '/export', export_dir_fin: '/export/finished' })
+    await nextTick()
+
+    // Only the two legacy checkboxes are ticked, since every other preference is undefined in this test
+    const [firstLegacy, secondLegacy] = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').filter(c => c.element.checked)
+    expect(secondLegacy).toBeDefined()
+
+    await firstLegacy.setValue(false)
+    expect(usePreferenceStore().preferences!.export_dir).toBe('')
+    expect(usePreferenceStore().preferences!.export_dir_fin).toBe('/export/finished')
+
+    await secondLegacy.setValue(false)
+    expect(usePreferenceStore().preferences!.export_dir_fin).toBe('')
+  })
 })
