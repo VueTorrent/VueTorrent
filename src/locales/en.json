@@ -320,6 +320,7 @@
         "upload_limit": "Upload limit",
         "use_auto_tmm": "Automatic Torrent Management"
       },
+      "preview": "Preview",
       "rename": "Rename torrent",
       "reset_form": "Reset form",
       "sequential_download": "Sequential download",
@@ -327,6 +328,17 @@
       "title": "Add Torrents",
       "use_filename": "Rename torrent with filename",
       "use_filename_warning": "Warning: Adding multiple torrents at once with this option enabled may cause instability if you upload a very large number of files simultaneously."
+    },
+    "preview": {
+      "add_all": "Add all",
+      "add_error": "Failed to add {n} torrent | Failed to add {n} torrents",
+      "add_success": "{n} torrent added | {n} torrents added",
+      "error": "Failed to fetch metadata",
+      "fetching": "Fetching metadata...",
+      "input": "Input {n}",
+      "select_all": "Select all",
+      "select_input": "Select input",
+      "title": "Preview Torrent Content"
     },
     "bulkEditTrackers": {
       "add": "Trackers to add",

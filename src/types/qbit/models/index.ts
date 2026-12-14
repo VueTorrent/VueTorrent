@@ -19,6 +19,7 @@ import type { Torrent as QbitTorrent, RawTorrent as RawQbitTorrent } from './Tor
 import type TorrentCreatorParams from './TorrentCreatorParams'
 import type TorrentCreatorTask from './TorrentCreatorTask'
 import type TorrentFile from './TorrentFile'
+import type TorrentMetadata from './TorrentMetadata'
 import type TorrentProperties from './TorrentProperties'
 import type Tracker from './Tracker'
 
@@ -44,6 +45,7 @@ export type {
   TorrentCreatorParams,
   TorrentCreatorTask,
   TorrentFile,
+  TorrentMetadata,
   TorrentProperties,
   FeedRule,
   LegacyFeedRule,

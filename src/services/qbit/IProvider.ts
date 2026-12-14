@@ -17,6 +17,7 @@ import {
   TorrentCreatorParams,
   TorrentCreatorTask,
   TorrentFile,
+  TorrentMetadata,
   TorrentProperties,
   Tracker,
   WebAPIVersion,
@@ -385,6 +386,14 @@ export default interface IProvider {
    * @param params Torrent add parameters
    */
   addTorrents(torrents: File[], urls: string, params?: AddTorrentPayload): Promise<void>
+
+  /**
+   * Fetch metadata for a magnet link, torrent hash or HTTP URL
+   * @param source Magnet link, torrent hash or HTTP URL
+   * @param downloader Search plugin to use for downloading the URI
+   * @since 5.2.0
+   */
+  fetchMetadata(source: string, downloader?: string): Promise<TorrentMetadata | undefined>
 
   /**
    * Set the torrent file priority

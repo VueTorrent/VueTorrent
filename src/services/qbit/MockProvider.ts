@@ -33,6 +33,7 @@ import type {
   TorrentCreatorParams,
   TorrentCreatorTask,
   TorrentFile,
+  TorrentMetadata,
   TorrentProperties,
   Tracker,
   WebAPIVersion,
@@ -1556,6 +1557,10 @@ export default class MockProvider implements IProvider {
 
   async addTorrents(_0: File[], _1: string, _2?: AddTorrentPayload): Promise<void> {
     return this.generateResponse()
+  }
+
+  async fetchMetadata(_0: string, _1?: string): Promise<TorrentMetadata | undefined> {
+    return this.generateResponse({ result: undefined })
   }
 
   async setTorrentFilePriority(_0: string, _1: number[], _2: FilePriority): Promise<void> {
