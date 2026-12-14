@@ -152,9 +152,9 @@ export default interface AppPreferences {
   /** Whether to use the `excluded_file_names` patterns */
   excluded_file_names_enabled: boolean
   /** Path to directory to copy .torrent files to. Slashes are used as path separators */
-  export_dir: string
+  export_dir?: string
   /** Path to directory to copy .torrent files of completed downloads to. Slashes are used as path separators */
-  export_dir_fin: string
+  export_dir_fin?: string
   /** Max backup log files retention time */
   file_log_age: number
   /** File log age unit */
