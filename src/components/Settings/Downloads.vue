@@ -88,8 +88,8 @@ const addStoppedEnabled = computed({
 })
 
 onBeforeMount(() => {
-  isExportDirEnabled.value = preferenceStore.preferences!.export_dir.length > 0
-  isExportDirFinEnabled.value = preferenceStore.preferences!.export_dir_fin.length > 0
+  isExportDirEnabled.value = !!preferenceStore.preferences!.export_dir?.length
+  isExportDirFinEnabled.value = !!preferenceStore.preferences!.export_dir_fin?.length
 
   Object.entries(preferenceStore.preferences!.scan_dirs).forEach(entry => {
     const [k, v] = entry
