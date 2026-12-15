@@ -29,8 +29,12 @@ export default interface AddTorrentParams {
   save_path?: string
   /** Upload seeding time limit (in minutes), -1 to disable, -2 to use global value (default) */
   seeding_time_limit?: number
-  /** Skip hash checking */
-  skip_checking?: boolean
+  /**
+   * Skip hash checking: assume all files are present and valid ("seed mode").
+   * Sent to the server as `skip_checking` below WebAPI 2.16.0, see `helpers/seedMode.ts`.
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3.0) - named `skip_checking` before
+   */
+  seed_mode?: boolean
   /** Overrides the default value of the torrent stop condition */
   stop_condition?: StopCondition
   /** Whether this torrent should be added in stopped state */
@@ -48,7 +52,7 @@ export default interface AddTorrentParams {
 export function getEmptyParams(prefs?: AppPreferences): AddTorrentParams {
   return {
     save_path: prefs?.save_path ?? '',
-    skip_checking: false,
+    seed_mode: false,
     add_to_top_of_queue: prefs?.add_to_top_of_queue ?? false,
     content_layout: prefs?.torrent_content_layout,
     stop_condition: prefs?.torrent_stop_condition,

@@ -18,6 +18,7 @@ export {
   stripTrailingSeparator,
   withTrailingSeparator,
 } from './path'
+export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'

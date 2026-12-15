@@ -7,7 +7,6 @@ import HistoryField from '@/components/Core/HistoryField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
 import { useAddTorrentStore, useAppStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
-import { AddTorrentPayload } from '@/types/qbit/payloads'
 
 const props = withDefaults(
   defineProps<{
@@ -60,30 +59,7 @@ const rename = computed({
 function submit() {
   if (!isFormValid.value) return
 
-  const payload: AddTorrentPayload = {
-    addToTopOfQueue: addTorrentParams.value.add_to_top_of_queue,
-    autoTMM: addTorrentParams.value.use_auto_tmm,
-    category: addTorrentParams.value.category,
-    contentLayout: addTorrentParams.value.content_layout,
-    cookie: form.value.cookie,
-    dlLimit: addTorrentParams.value.download_limit,
-    downloadPath: addTorrentParams.value.download_path,
-    firstLastPiecePrio: form.value.firstLastPiecePrio,
-    forced: addTorrentParams.value.forced,
-    inactiveSeedingTimeLimit: addTorrentParams.value.inactive_seeding_time_limit,
-    paused: addTorrentParams.value.stopped,
-    stopped: addTorrentParams.value.stopped,
-    ratioLimit: addTorrentParams.value.ratio_limit,
-    rename: form.value.rename,
-    savepath: addTorrentParams.value.save_path,
-    seedingTimeLimit: addTorrentParams.value.seeding_time_limit,
-    sequentialDownload: form.value.sequentialDownload,
-    skip_checking: addTorrentParams.value.skip_checking,
-    stopCondition: addTorrentParams.value.stop_condition,
-    tags: addTorrentParams.value.tags?.join(','),
-    upLimit: addTorrentParams.value.upload_limit,
-    useDownloadPath: addTorrentParams.value.use_download_path,
-  }
+  const payload = addTorrentStore.buildPayload()
 
   const torrentsCount = files.value.length + urls.value.split('\n').filter(url => url.trim().length).length
   void toast

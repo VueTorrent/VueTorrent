@@ -3,8 +3,9 @@ import type { AxiosError } from 'axios'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
 import { toast } from 'vue3-toastify'
+import { useAppStore } from './app'
 import { useI18nUtils, useSearchQuery, useTimer } from '@/composables'
-import { comparators } from '@/helpers'
+import { comparators, SEED_MODE_WEBAPI_VERSION, writeSeedMode } from '@/helpers'
 import qbit from '@/services/qbit'
 import type { FeedRule, FeedArticle, Feed } from '@/types/qbit/models'
 import type { RssArticle, RssFeed } from '@/types/vuetorrent'
@@ -13,6 +14,7 @@ export const useRssStore = defineStore(
   'rss',
   () => {
     const { t } = useI18nUtils()
+    const appStore = useAppStore()
 
     const isFeedsLoaded = ref(false)
     const isRulesLoaded = ref(false)
@@ -75,6 +77,7 @@ export const useRssStore = defineStore(
     async function setRule(ruleName: string, ruleDef: FeedRule) {
       await qbit.setRule(ruleName, {
         ...ruleDef,
+        torrentParams: writeSeedMode(ruleDef.torrentParams, appStore.isWebApiVersionAtLeast(SEED_MODE_WEBAPI_VERSION)),
         savePath: ruleDef.torrentParams.save_path,
         assignedCategory: ruleDef.torrentParams.category,
         addPaused: ruleDef.torrentParams.stopped,

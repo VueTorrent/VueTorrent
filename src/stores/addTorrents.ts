@@ -1,11 +1,15 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, triggerRef } from 'vue'
+import { useAppStore } from './app'
 import { usePreferenceStore } from './preferences'
+import { SEED_MODE_WEBAPI_VERSION, seedModePayload } from '@/helpers'
 import { AddTorrentParams } from '@/types/qbit/models'
+import { AddTorrentPayload } from '@/types/qbit/payloads'
 
 export const useAddTorrentStore = defineStore(
   'addTorrents',
   () => {
+    const appStore = useAppStore()
     const preferenceStore = usePreferenceStore()
 
     const isFirstInit = ref(true)
@@ -32,6 +36,33 @@ export const useAddTorrentStore = defineStore(
           urls.value += '\n'
         }
         urls.value += torrentDescriptor
+      }
+    }
+
+    function buildPayload(): AddTorrentPayload {
+      return {
+        addToTopOfQueue: addTorrentParams.add_to_top_of_queue,
+        autoTMM: addTorrentParams.use_auto_tmm,
+        category: addTorrentParams.category,
+        contentLayout: addTorrentParams.content_layout,
+        cookie: form.cookie,
+        dlLimit: addTorrentParams.download_limit,
+        downloadPath: addTorrentParams.download_path,
+        firstLastPiecePrio: form.firstLastPiecePrio,
+        forced: addTorrentParams.forced,
+        inactiveSeedingTimeLimit: addTorrentParams.inactive_seeding_time_limit,
+        paused: addTorrentParams.stopped,
+        stopped: addTorrentParams.stopped,
+        ratioLimit: addTorrentParams.ratio_limit,
+        rename: form.rename,
+        savepath: addTorrentParams.save_path,
+        seedingTimeLimit: addTorrentParams.seeding_time_limit,
+        sequentialDownload: form.sequentialDownload,
+        ...seedModePayload(addTorrentParams.seed_mode, appStore.isWebApiVersionAtLeast(SEED_MODE_WEBAPI_VERSION)),
+        stopCondition: addTorrentParams.stop_condition,
+        tags: addTorrentParams.tags?.join(','),
+        upLimit: addTorrentParams.upload_limit,
+        useDownloadPath: addTorrentParams.use_download_path,
       }
     }
 
@@ -72,7 +103,7 @@ export const useAddTorrentStore = defineStore(
       addTorrentParams.ratio_limit = undefined
       addTorrentParams.save_path = preferenceStore.preferences.save_path
       addTorrentParams.seeding_time_limit = undefined
-      addTorrentParams.skip_checking = false
+      addTorrentParams.seed_mode = false
       addTorrentParams.stop_condition = preferenceStore.preferences.torrent_stop_condition
       addTorrentParams.stopped = preferenceStore.preferences.add_stopped_enabled ?? preferenceStore.preferences.start_paused_enabled
       addTorrentParams.tags = undefined
@@ -91,6 +122,7 @@ export const useAddTorrentStore = defineStore(
       addTorrentParams,
       pendingTorrentsCount,
       pushTorrentToQueue,
+      buildPayload,
       tryInitForm,
       resetForm,
       $reset: () => {
