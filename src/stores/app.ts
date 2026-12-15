@@ -50,7 +50,7 @@ export const useAppStore = defineStore('app', () => {
 
   function isFeatureAvailable(required_version?: string) {
     if (!required_version) return true
-    return version.value >= required_version
+    return compareVersions(version.value, required_version) >= 0
   }
 
   function isWebApiVersionAtLeast(required_version: string) {
