@@ -230,7 +230,7 @@ defineExpose({ saveFields })
       <v-checkbox v-model="form.add_to_top_of_queue" :label="t('dialogs.add.params.add_to_top_of_queue')" color="accent" density="compact" hide-details />
     </v-col>
     <v-col cols="12" md="6">
-      <v-checkbox v-model="form.skip_checking" :label="t('dialogs.add.params.skip_checking')" color="accent" density="compact" hide-details />
+      <v-checkbox v-model="form.seed_mode" :label="t('dialogs.add.params.skip_checking')" color="accent" density="compact" hide-details />
     </v-col>
     <v-col cols="12" md="6">
       <v-checkbox v-model="form.use_auto_tmm" :label="t('dialogs.add.params.use_auto_tmm')" color="accent" density="compact" hide-details />

@@ -1060,7 +1060,7 @@ export default class MockProvider implements IProvider {
             ratio_limit: -2,
             save_path: '',
             seeding_time_limit: -2,
-            skip_checking: false,
+            seed_mode: false,
             tags: [],
             upload_limit: -1,
           },

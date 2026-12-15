@@ -3,6 +3,7 @@ import axios, { AxiosResponse, isAxiosError } from 'axios'
 import type IProvider from './IProvider'
 import type { FilePriority } from '@/constants/qbit'
 import { DirectoryContentMode, LogType, PieceState } from '@/constants/qbit'
+import { readSeedMode } from '@/helpers/seedMode'
 import type {
   ApplicationVersion,
   AppPreferences,
@@ -224,6 +225,8 @@ export default class QBitProvider implements IProvider {
               stopped: ruleBody.addPaused,
               content_layout: ruleBody.torrentContentLayout,
             }
+          } else {
+            rule.torrentParams = readSeedMode(rule.torrentParams)
           }
 
           rules.push(rule)

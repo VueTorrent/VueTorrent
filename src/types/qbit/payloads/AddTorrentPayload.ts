@@ -64,7 +64,15 @@ export default interface AddTorrentPayload {
   sequentialDownload?: boolean
   /** TODO */
   shareLimitAction?: ShareLimitAction
-  /** Skip hash checking */
+  /**
+   * Assume all files are present and valid, skipping the initial hash check
+   * @since WebAPI >= v2.16.0 (qBittorrent 5.3.0) - replaces `skip_checking`
+   */
+  seedMode?: boolean
+  /**
+   * Skip hash checking
+   * @deprecated Removed in WebAPI >= v2.16.0 (qBittorrent 5.3.0), use `seedMode` instead
+   */
   skip_checking?: boolean
   /** TODO */
   ssl_certificate?: string

@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { storeToRefs } from 'pinia'
 import { computed, onBeforeMount, onUnmounted, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import { useDialog, useI18nUtils, useNumberFormatter } from '@/composables'
@@ -7,7 +6,6 @@ import { FilePriority } from '@/constants/qbit'
 import qbit from '@/services/qbit'
 import { useAddTorrentStore, useTorrentStore } from '@/stores'
 import { TorrentFile, TorrentMetadata } from '@/types/qbit/models'
-import { AddTorrentPayload } from '@/types/qbit/payloads'
 
 const props = defineProps<{
   guid: string
@@ -18,7 +16,6 @@ const { isOpened } = useDialog(props.guid)
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
 const addTorrentStore = useAddTorrentStore()
-const { form, addTorrentParams } = storeToRefs(addTorrentStore)
 const torrentStore = useTorrentStore()
 
 type PreviewStatus = 'idle' | 'fetching' | 'ready' | 'error'
@@ -114,35 +111,8 @@ async function fetchInput(input: PreviewInput) {
   }
 }
 
-function buildPayload(): AddTorrentPayload {
-  return {
-    addToTopOfQueue: addTorrentParams.value.add_to_top_of_queue,
-    autoTMM: addTorrentParams.value.use_auto_tmm,
-    category: addTorrentParams.value.category,
-    contentLayout: addTorrentParams.value.content_layout,
-    cookie: form.value.cookie,
-    dlLimit: addTorrentParams.value.download_limit,
-    downloadPath: addTorrentParams.value.download_path,
-    firstLastPiecePrio: form.value.firstLastPiecePrio,
-    forced: addTorrentParams.value.forced,
-    inactiveSeedingTimeLimit: addTorrentParams.value.inactive_seeding_time_limit,
-    paused: addTorrentParams.value.stopped,
-    stopped: addTorrentParams.value.stopped,
-    ratioLimit: addTorrentParams.value.ratio_limit,
-    rename: form.value.rename,
-    savepath: addTorrentParams.value.save_path,
-    seedingTimeLimit: addTorrentParams.value.seeding_time_limit,
-    sequentialDownload: form.value.sequentialDownload,
-    skip_checking: addTorrentParams.value.skip_checking,
-    stopCondition: addTorrentParams.value.stop_condition,
-    tags: addTorrentParams.value.tags?.join(','),
-    upLimit: addTorrentParams.value.upload_limit,
-    useDownloadPath: addTorrentParams.value.use_download_path,
-  }
-}
-
 async function addAll() {
-  const payload = buildPayload()
+  const payload = addTorrentStore.buildPayload()
   const pendingInputs = inputs.value.filter(input => input.status === 'ready' && !input.submitted)
   const errored = inputs.value.filter(input => input.status === 'error').length
   const results = await Promise.allSettled(
