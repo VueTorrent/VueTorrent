@@ -211,20 +211,22 @@ onUnmounted(() => {
           <div class="d-flex align-center mb-2">
             <v-checkbox v-model="allSelected" :label="t('dialogs.preview.select_all')" color="accent" density="compact" hide-details />
           </div>
-          <v-list>
-            <v-list-item v-for="file in activeInput.files" :key="file.index">
-              <template #prepend>
-                <v-checkbox
-                  :model-value="isSelected(activeInput, file.index)"
-                  color="accent"
-                  density="compact"
-                  hide-details
-                  @update:model-value="value => setSelected(activeInput, file.index, value)" />
-              </template>
-              <v-list-item-title>{{ file.name }}</v-list-item-title>
-              <v-list-item-subtitle>{{ formatData({ data: file.size }) }}</v-list-item-subtitle>
-            </v-list-item>
-          </v-list>
+          <div class="preview-files-scroll">
+            <v-list class="preview-files-list">
+              <v-list-item v-for="file in activeInput.files" :key="file.index">
+                <template #prepend>
+                  <v-checkbox
+                    :model-value="isSelected(activeInput, file.index)"
+                    color="accent"
+                    density="compact"
+                    hide-details
+                    @update:model-value="value => setSelected(activeInput, file.index, value)" />
+                </template>
+                <v-list-item-title class="preview-file-name">{{ file.name }}</v-list-item-title>
+                <v-list-item-subtitle>{{ formatData({ data: file.size }) }}</v-list-item-subtitle>
+              </v-list-item>
+            </v-list>
+          </div>
         </template>
       </v-card-text>
 
@@ -236,3 +238,29 @@ onUnmounted(() => {
     </v-card>
   </v-dialog>
 </template>
+
+<style scoped lang="scss">
+.preview-files-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.preview-files-scroll :deep(.v-list) {
+  min-width: 100%;
+  width: max-content;
+}
+
+.preview-files-scroll :deep(.v-list-item) {
+  max-width: none;
+}
+
+.preview-files-scroll :deep(.v-list-item__content),
+.preview-files-scroll :deep(.v-list-item-title) {
+  overflow: visible;
+}
+
+.preview-file-name {
+  white-space: nowrap;
+  text-overflow: clip;
+}
+</style>
