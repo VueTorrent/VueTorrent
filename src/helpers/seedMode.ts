@@ -3,7 +3,6 @@ import type { AddTorrentPayload } from '@/types/qbit/payloads'
 
 /**
  * First WebAPI version where `skip_checking` was replaced by `seedMode` / `seed_mode`.
- * @since WebAPI >= v2.16.0 (qBittorrent 5.3.0)
  */
 export const SEED_MODE_WEBAPI_VERSION = '2.16.0'
 
