@@ -198,7 +198,8 @@ describe('composables/useServerPathTextBrowser', () => {
       expect(confirmSelection('/home/user')).toBe('/home/user/')
     })
 
-    test('matches the separator style already used in the value', async () => {
+    test('uses the backslash separator when the server platform is windows', async () => {
+      useAppStore().buildInfo = { platform: 'windows', bitness: 64, boost: '', libtorrent: '', openssl: '', qt: '', zlib: '' }
       const { confirmSelection } = await withFetchedDirectory(PathSelectionMode.DIRECTORY, ['C:\\dir1\\dir2'], [], 'C:\\dir1\\')
       expect(confirmSelection('C:\\dir1\\dir2')).toBe('C:\\dir1\\dir2\\')
     })

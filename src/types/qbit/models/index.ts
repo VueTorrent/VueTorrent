@@ -7,6 +7,8 @@ import type Cookie from './Cookie'
 import type Feed from './Feed'
 import type FeedArticle from './FeedArticle'
 import type { FeedRule, LegacyFeedRule } from './FeedRule'
+import type { FsDir, FsFile, FsObject } from './FsObject'
+import { isDir, isFile } from './FsObject'
 import type Log from './Log'
 import type Peer from './Peer'
 import type SearchJob from './SearchJob'
@@ -26,7 +28,7 @@ import type Tracker from './Tracker'
 type ApplicationVersion = string
 type WebAPIVersion = string
 
-export { getEmptyParams }
+export { getEmptyParams, isDir, isFile }
 
 export type {
   AddTorrentParams,
@@ -51,6 +53,9 @@ export type {
   LegacyFeedRule,
   FeedArticle,
   Feed,
+  FsDir,
+  FsFile,
+  FsObject,
   SearchPlugin,
   SearchJob,
   SearchStatus,

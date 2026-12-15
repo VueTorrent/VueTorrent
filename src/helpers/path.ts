@@ -18,15 +18,27 @@ export function nearestDirectory(path: string | null | undefined): string {
   return path.slice(0, lastSeparator + 1)
 }
 
-export function stripTrailingSeparator(path: string): string {
-  return path.endsWith('/') || path.endsWith('\\') ? path.slice(0, -1) : path
+export function hasTrailingSeparator(path: string): boolean {
+  return path.endsWith('/') || path.endsWith('\\')
 }
 
-export function joinPath(dirPath: string, name: string): string {
-  if (!dirPath) return name
+export function stripTrailingSeparator(path: string): string {
+  return hasTrailingSeparator(path) ? path.slice(0, -1) : path
+}
 
-  const separator = dirPath.includes('\\') && !dirPath.includes('/') ? '\\' : '/'
+export function joinPath(dirPath: string, name: string, separator: '/' | '\\'): string {
+  if (!dirPath) return name
   return stripTrailingSeparator(dirPath) + separator + name
+}
+
+export function withTrailingSeparator(path: string, separator: '/' | '\\'): string {
+  return hasTrailingSeparator(path) ? path : path + separator
+}
+
+/** Extracts the Windows drive root (e.g. `C:\`) from an absolute path. */
+export function driveRoot(path: string, separator: '/' | '\\'): string | null {
+  const match = /^[a-zA-Z]:/.exec(path)
+  return match ? `${match[0]}${separator}` : null
 }
 
 export function splitExt(path: string | null | undefined): [string, string] {

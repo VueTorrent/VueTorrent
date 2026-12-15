@@ -4,9 +4,10 @@ import { useServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { PathSelectionMode } from '@/constants/vuetorrent'
 import { useAppStore } from '@/stores'
+import { FsObject } from '@/types/qbit/models'
 
 const { getDirectoryContent } = vi.hoisted(() => ({
-  getDirectoryContent: vi.fn<(dirPath: string, mode?: DirectoryContentMode) => Promise<string[] | null>>(),
+  getDirectoryContent: vi.fn<(dirPath: string, mode?: DirectoryContentMode, withMetadata?: boolean) => Promise<string[] | FsObject[] | null>>(),
 }))
 
 vi.mock('@/services/qbit', () => ({
@@ -136,6 +137,25 @@ describe('composables/useServerDirectoryFetcher', () => {
     expect(getDirectoryContent).not.toHaveBeenCalled()
     expect(entries.value).toEqual([])
     expect(error.value).toBe('unsupported-version')
+  })
+
+  test('requests without metadata by default', async () => {
+    getDirectoryContent.mockResolvedValueOnce(['/home/user'])
+
+    const { load } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY)
+    await load('/home/')
+
+    expect(getDirectoryContent).toHaveBeenCalledWith('/home/', DirectoryContentMode.ONLY_DIRECTORIES)
+  })
+
+  test('requests with metadata when withMetadata is true', async () => {
+    useAppStore().version = '5.2.0'
+    getDirectoryContent.mockResolvedValueOnce([{ name: 'user', type: 'dir', creation_date: 1, last_access_date: 2, last_modification_date: 3 }])
+
+    const { load } = useServerDirectoryFetcher(PathSelectionMode.DIRECTORY, true)
+    await load('/home/')
+
+    expect(getDirectoryContent).toHaveBeenCalledWith('/home/', DirectoryContentMode.ONLY_DIRECTORIES, true)
   })
 
   test('toggles isLoading around the request', async () => {

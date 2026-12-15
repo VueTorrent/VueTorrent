@@ -11,6 +11,7 @@ export const useAppStore = defineStore('app', () => {
   const buildInfo = ref<BuildInfo>()
 
   const usesQbit5 = computed(() => isFeatureAvailable('5'))
+  const usesQbit52 = computed(() => compareVersions(version.value, '5.2.0') >= 0)
   const usesLibtorrent1 = computed(() => compareVersions(buildInfo.value?.libtorrent ?? '0', '2') < 0)
   const usesLibtorrent2 = computed(() => compareVersions(buildInfo.value?.libtorrent ?? '0', '2') >= 0)
   const usesLibtorrent21 = computed(() => compareVersions(buildInfo.value?.libtorrent ?? '0', '2.1.0') >= 0)
@@ -86,6 +87,7 @@ export const useAppStore = defineStore('app', () => {
     webApiVersion,
     buildInfo,
     usesQbit5,
+    usesQbit52,
     usesLibtorrent1,
     usesLibtorrent2,
     usesLibtorrent21,
