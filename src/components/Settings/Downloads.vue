@@ -42,6 +42,9 @@ const paramChangedTMMOptions = [
   { title: t('settings.downloads.saveManagement.paramChangedTMMOptions.switchToManual'), value: false },
 ]
 
+// WebAPI 2.16.0 (qBittorrent 5.3) replaced `export_dir` and `export_dir_fin` with the torrent_files_* backup settings
+const usesTorrentFilesBackup = computed(() => appStore.isWebApiVersionAtLeast('2.16.0'))
+
 const isExportDirEnabled = ref(false)
 const isExportDirFinEnabled = ref(false)
 const showPassword = ref(false)
@@ -75,6 +78,8 @@ const savePathField = ref<InstanceType<typeof ServerPathField>>()
 const tempPathField = ref<InstanceType<typeof ServerPathField>>()
 const exportDirField = ref<InstanceType<typeof ServerPathField>>()
 const exportDirFinField = ref<InstanceType<typeof ServerPathField>>()
+const torrentBackupDirField = ref<InstanceType<typeof ServerPathField>>()
+const torrentBackupFinishedDirField = ref<InstanceType<typeof ServerPathField>>()
 const monitoredFolderPathField = ref<InstanceType<typeof ServerPathField>>()
 const monitoredFolderOtherPathField = ref<InstanceType<typeof ServerPathField>>()
 
@@ -88,8 +93,10 @@ const addStoppedEnabled = computed({
 })
 
 onBeforeMount(() => {
-  isExportDirEnabled.value = !!preferenceStore.preferences!.export_dir?.length
-  isExportDirFinEnabled.value = !!preferenceStore.preferences!.export_dir_fin?.length
+  if (!usesTorrentFilesBackup.value) {
+    isExportDirEnabled.value = !!preferenceStore.preferences!.export_dir?.length
+    isExportDirFinEnabled.value = !!preferenceStore.preferences!.export_dir_fin?.length
+  }
 
   Object.entries(preferenceStore.preferences!.scan_dirs).forEach(entry => {
     const [k, v] = entry
@@ -106,22 +113,16 @@ onBeforeMount(() => {
   })
 })
 
-watch(
-  () => isExportDirEnabled,
-  newValue => {
-    if (!newValue.value) {
-      preferenceStore.preferences!.export_dir = ''
-    }
+watch(isExportDirEnabled, enabled => {
+  if (!enabled) {
+    preferenceStore.preferences!.export_dir = ''
   }
-)
-watch(
-  () => isExportDirFinEnabled,
-  newValue => {
-    if (!newValue.value) {
-      preferenceStore.preferences!.export_dir_fin = ''
-    }
+})
+watch(isExportDirFinEnabled, enabled => {
+  if (!enabled) {
+    preferenceStore.preferences!.export_dir_fin = ''
   }
-)
+})
 
 function editItem(item: MonitoredFolder) {
   monitoredFoldersEditedIndex.value = monitoredFoldersData.value.indexOf(item)
@@ -192,6 +193,8 @@ defineExpose({
     tempPathField.value?.saveValueToHistory()
     exportDirField.value?.saveValueToHistory()
     exportDirFinField.value?.saveValueToHistory()
+    torrentBackupDirField.value?.saveValueToHistory()
+    torrentBackupFinishedDirField.value?.saveValueToHistory()
   },
 })
 </script>
@@ -294,7 +297,7 @@ defineExpose({
           </div>
         </v-col>
 
-        <v-col cols="12">
+        <v-col v-if="!usesTorrentFilesBackup" cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="isExportDirEnabled" /></span>
             <ServerPathField
@@ -308,7 +311,7 @@ defineExpose({
           </div>
         </v-col>
 
-        <v-col cols="12">
+        <v-col v-if="!usesTorrentFilesBackup" cols="12">
           <div class="d-flex align-center">
             <span><v-checkbox-btn v-model="isExportDirFinEnabled" /></span>
             <ServerPathField
@@ -323,6 +326,47 @@ defineExpose({
         </v-col>
       </v-row>
     </v-list-item>
+
+    <template v-if="usesTorrentFilesBackup">
+      <v-divider />
+
+      <v-list-subheader>{{ t('settings.downloads.saveManagement.torrentFilesBackup') }}</v-list-subheader>
+      <v-list-item>
+        <v-row>
+          <v-col cols="12">
+            <div class="d-flex align-center">
+              <span><v-checkbox-btn v-model="preferenceStore.preferences!.torrent_files_backup_enabled" /></span>
+              <ServerPathField
+                ref="torrentBackupDirField"
+                v-model="preferenceStore.preferences!.torrent_files_backup_dir"
+                :history-key="HistoryKey.EXPORT_DIR"
+                :mode="PathSelectionMode.DIRECTORY"
+                :disabled="!preferenceStore.preferences!.torrent_files_backup_enabled"
+                hide-details
+                :title="t('settings.downloads.saveManagement.torrentFilesBackupDir')" />
+            </div>
+          </v-col>
+
+          <v-col cols="12">
+            <div class="d-flex align-center">
+              <span><v-checkbox-btn v-model="preferenceStore.preferences!.torrent_files_finished_backup_dir_enabled" /></span>
+              <ServerPathField
+                ref="torrentBackupFinishedDirField"
+                v-model="preferenceStore.preferences!.torrent_files_finished_backup_dir"
+                :history-key="HistoryKey.EXPORT_DIR"
+                :mode="PathSelectionMode.DIRECTORY"
+                :disabled="!preferenceStore.preferences!.torrent_files_finished_backup_dir_enabled"
+                hide-details
+                :title="t('settings.downloads.saveManagement.torrentFilesFinishedBackupDir')" />
+            </div>
+          </v-col>
+
+          <v-col cols="12" class="py-0">
+            <v-checkbox v-model="preferenceStore.preferences!.remove_torrent_file_backup" hide-details :label="t('settings.downloads.saveManagement.removeTorrentFileBackup')" />
+          </v-col>
+        </v-row>
+      </v-list-item>
+    </template>
 
     <v-divider />
 

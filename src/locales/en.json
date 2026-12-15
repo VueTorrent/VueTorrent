@@ -1159,9 +1159,13 @@
           "relocateTorrent": "Relocate torrent",
           "switchToManual": "Switch torrent to Manual Mode"
         },
+        "removeTorrentFileBackup": "Remove backup when removing torrent",
         "savePathChangedTMM": "When Default Save Path changed",
         "subheader": "Saving Management",
         "torrentChangedTMM": "When Torrent Category changed",
+        "torrentFilesBackup": "Store backup .torrent file",
+        "torrentFilesBackupDir": "Store backup in",
+        "torrentFilesFinishedBackupDir": "When torrent finished move backup to",
         "useCategoryPathInManualMode": "Use Category paths in Manual Mode",
         "useCategoryPathInManualModeHint": "Resolve relative Save Path against appropriate Category path instead of Default one"
       },
