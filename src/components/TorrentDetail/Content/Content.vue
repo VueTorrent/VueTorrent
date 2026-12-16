@@ -4,12 +4,14 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useDisplay } from 'vuetify'
 import { VVirtualScroll } from 'vuetify/components/VVirtualScroll'
 import ContentNode from './ContentNode.vue'
+import { useSafeArea } from '@/composables'
 import { useContentStore, useDialogStore } from '@/stores'
 import { Torrent, TreeNode } from '@/types/vuetorrent'
 
 const props = defineProps<{ torrent: Torrent; isActive: boolean }>()
 
 const { height: deviceHeight } = useDisplay()
+const { appBarHeight } = useSafeArea()
 const contentStore = useContentStore()
 const { rightClickProperties, filenameFilter, flatTree, internalSelection, selectedNodes, lastSelected, timerForcedPause, isTimerActive } = storeToRefs(contentStore)
 const dialogStore = useDialogStore()
@@ -18,11 +20,11 @@ const scrollView = ref<VVirtualScroll>()
 
 const height = computed(() => {
   // 48px for the tabs and page title
-  // 64px for the toolbar
+  // the app bar (toolbar + safe area)
   // 12px for the padding (top and bottom)
   // 56px for the filter text field
   // 8px for its top margin
-  return deviceHeight.value - 48 * 2 - 64 - 12 * 2 - 56 - 8
+  return deviceHeight.value - 48 * 2 - appBarHeight.value - 12 * 2 - 56 - 8
 })
 
 async function onRightClick(e: MouseEvent, node: TreeNode) {

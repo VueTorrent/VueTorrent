@@ -5,10 +5,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import Feeds from '@/components/RSS/Feeds/Feeds.vue'
 import Rules from '@/components/RSS/Rules/Rules.vue'
+import { useSafeArea } from '@/composables'
 import { useDialogStore, useRssStore } from '@/stores'
 import { RssArticle } from '@/types/vuetorrent'
 
 const { height: deviceHeight, mobile } = useDisplay({ mobileBreakpoint: 'md' })
+const { appBarHeight } = useSafeArea()
 const route = useRoute()
 const router = useRouter()
 const dialogStore = useDialogStore()
@@ -23,10 +25,10 @@ const rssDescription = reactive({
 const currentTab = computed(() => (route.params.tab === 'rules' ? 'rules' : 'feeds'))
 const feedsView = computed(() => currentTab.value === 'feeds')
 const height = computed(() => {
-  // 64px for the toolbar
+  // the app bar (toolbar + safe area)
   // 12px for the padding (top and bottom)
   // 48px for the title
-  return deviceHeight.value - 64 - 12 * 2 - 48
+  return deviceHeight.value - appBarHeight.value - 12 * 2 - 48
 })
 
 function openRssArticle(article: RssArticle) {

@@ -8,13 +8,14 @@ import Toolbar from '@/components/Dashboard/Toolbar.vue'
 import GridView from '@/components/Dashboard/Views/Grid/GridView.vue'
 import ListView from '@/components/Dashboard/Views/List/ListView.vue'
 import TableView from '@/components/Dashboard/Views/Table/TableView.vue'
-import { useI18nUtils } from '@/composables'
+import { useI18nUtils, useSafeArea } from '@/composables'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
 import { doesCommand, getTouchPoint } from '@/helpers'
 import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RightClickProperties, Torrent as TorrentType } from '@/types/vuetorrent'
 
 const { height: deviceHeight, mdAndDown } = useDisplay()
+const { appBarHeight } = useSafeArea()
 const { t } = useI18nUtils()
 const router = useRouter()
 const dashboardStore = useDashboardStore()
@@ -36,7 +37,7 @@ const rightClickProperties = ref<RightClickProperties>({
 })
 
 const height = computed(() => {
-  // 64px for the topbar
+  // the app bar (toolbar + safe area)
   // 8px for the top padding
   // 56px for the filter text field (only on xs/sm device)
   // 56px for the toolbar
@@ -46,7 +47,7 @@ const height = computed(() => {
   return Math.max(
     150,
     deviceHeight.value -
-      64 -
+      appBarHeight.value -
       8 -
       (mdAndDown.value ? 56 : 0) -
       56 -

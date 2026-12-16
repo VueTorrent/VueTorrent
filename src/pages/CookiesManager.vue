@@ -3,12 +3,13 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, onBeforeMount, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import { useI18nUtils } from '@/composables'
+import { useI18nUtils, useSafeArea } from '@/composables'
 import { formatTimeSec } from '@/helpers'
 import { useCookieStore, useDialogStore, useVueTorrentStore } from '@/stores'
 import { Cookie } from '@/types/vuetorrent'
 
 const { height: deviceHeight } = useDisplay()
+const { appBarHeight } = useSafeArea()
 const router = useRouter()
 const { t } = useI18nUtils()
 const cookieStore = useCookieStore()
@@ -17,10 +18,10 @@ const dialogStore = useDialogStore()
 const vuetorrentStore = useVueTorrentStore()
 
 const height = computed(() => {
-  // 64px for the toolbar
+  // the app bar (toolbar + safe area)
   // 12px for the padding (top and bottom)
   // 48px for the title
-  return deviceHeight.value - 64 - 12 * 2 - 48
+  return deviceHeight.value - appBarHeight.value - 12 * 2 - 48
 })
 
 const headers = computed(() => [

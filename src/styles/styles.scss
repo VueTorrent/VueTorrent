@@ -67,8 +67,9 @@ tr.ripple-fix {
 }
 
 /* iOS PWA */
+/* Keep content clear of the notch / status bar (standalone iOS PWA) */
 .ios-padding {
-  padding-top: calc(env(safe-area-inset-top) * 0.5);
+  padding-top: env(safe-area-inset-top);
 }
 
 .ios-margin {
