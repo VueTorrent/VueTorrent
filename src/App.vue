@@ -114,7 +114,7 @@ function addLaunchQueueConsumer() {
 
 onBeforeMount(() => {
   vuetorrentStore.updateTheme()
-  vuetorrentStore.setLanguage(language.value)
+  void vuetorrentStore.setLanguage(language.value)
   addLaunchQueueConsumer()
 
   document.addEventListener('contextmenu', blockContextMenu)

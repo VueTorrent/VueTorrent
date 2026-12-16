@@ -17,6 +17,7 @@ import {
   TorrentProperty,
 } from '@/constants/vuetorrent'
 import { jsonDeserialize, jsonSerialize } from '@/helpers'
+import { applyLocale } from '@/locales'
 import { DarkLegacy, LightLegacy } from '@/themes'
 import type { SearchPreset, SearchSortBy } from '@/types/vuetorrent'
 
@@ -139,7 +140,7 @@ export const useVueTorrentStore = defineStore(
       return formattedPpt
     })
 
-    const { locale } = useI18nUtils()
+    const i18n = useI18nUtils()
     const router = useRouter()
     const themeVuetify = useTheme()
 
@@ -149,7 +150,7 @@ export const useVueTorrentStore = defineStore(
     watch(mediaQueryPreferDark, updateTheme)
 
     function setLanguage(newLang: string) {
-      locale.value = newLang
+      return applyLocale(i18n, newLang)
     }
 
     function updateTheme() {

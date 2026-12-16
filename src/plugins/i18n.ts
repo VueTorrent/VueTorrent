@@ -1,7 +1,7 @@
 import { createI18n } from 'vue-i18n'
-import { defaultLocale, fallbackLocale, messages } from '@/locales'
+import { applyLocale, defaultLocale, fallbackLocale, messages } from '@/locales'
 
-export default createI18n({
+const i18n = createI18n({
   legacy: false,
   locale: defaultLocale,
   fallbackLocale,
@@ -29,3 +29,10 @@ export default createI18n({
     },
   },
 })
+
+/** Switch the UI language, loading its messages on demand. */
+export function setI18nLocale(locale: string) {
+  return applyLocale(i18n.global, locale)
+}
+
+export default i18n
