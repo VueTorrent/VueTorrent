@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import { ref } from 'vue'
-import en from './en.json'
-import { applyLocale, LOCALES, loadLocaleMessages, Locales, messages } from '.'
+import { applyLocale, bundledMessages, loadLocaleMessages } from './locale'
+import { LOCALES } from '@/locales'
+import en from '@/locales/en.json'
 
 function makeComposer(initial: string[] = ['en']) {
   const messages = ref<Record<string, object>>(Object.fromEntries(initial.map(l => [l, {}])))
@@ -16,8 +17,8 @@ function makeComposer(initial: string[] = ['en']) {
 
 describe('locales', () => {
   test('bundles only english eagerly', () => {
-    expect(Object.keys(messages)).toEqual([Locales.EN])
-    expect(messages[Locales.EN]).toBe(en)
+    expect(Object.keys(bundledMessages)).toEqual(['en'])
+    expect(bundledMessages.en).toBe(en)
   })
 
   test('has a loader for every locale offered in the UI', async () => {

@@ -1,11 +1,12 @@
 import { createI18n } from 'vue-i18n'
-import { applyLocale, defaultLocale, fallbackLocale, messages } from '@/locales'
+import { applyLocale, bundledMessages } from '@/helpers/locale'
+import { defaultLocale, fallbackLocale } from '@/locales'
 
 const i18n = createI18n({
   legacy: false,
   locale: defaultLocale,
   fallbackLocale,
-  messages,
+  messages: bundledMessages,
   pluralRules: {
     ru: (choice, choicesLength) => {
       if (choice === 0) {
