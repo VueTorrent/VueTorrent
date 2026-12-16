@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.39.0](https://github.com/VueTorrent/VueTorrent/compare/v2.38.0...v2.39.0) (2026-12-16)
+
+
+### Features
+
+* **add/preview:** scroll long file names ([#3065](https://github.com/VueTorrent/VueTorrent/issues/3065)) ([9003bec](https://github.com/VueTorrent/VueTorrent/commit/9003becc09cf08c162ed41556f30011915a1db30))
+* **AddTorrentDialog:** Preview torrent content before adding ([#3052](https://github.com/VueTorrent/VueTorrent/issues/3052)) ([f1a4ec3](https://github.com/VueTorrent/VueTorrent/commit/f1a4ec3f06d9a6dfb8fde8ff0c5e717b5d5d9fbe))
+* allow sort-only quick filters ([#3038](https://github.com/VueTorrent/VueTorrent/issues/3038)) ([8642337](https://github.com/VueTorrent/VueTorrent/commit/86423375ed713ec8301d817b46289f02a81afb7d))
+* **filters:** add qBittorrent 5.2 tracker status filters ([#3054](https://github.com/VueTorrent/VueTorrent/issues/3054)) ([1b2ae33](https://github.com/VueTorrent/VueTorrent/commit/1b2ae333ede25882adf19b69a72448bd66bf3ab7))
+* server file explorer ([#3056](https://github.com/VueTorrent/VueTorrent/issues/3056)) ([5a9a6a7](https://github.com/VueTorrent/VueTorrent/commit/5a9a6a71b29cb8c731ea2a983c8bfa95c68dcca9))
+* torrent file backup prefs ([#3063](https://github.com/VueTorrent/VueTorrent/issues/3063)) ([eb6c231](https://github.com/VueTorrent/VueTorrent/commit/eb6c2317e76415acf25cd4b6c23fc2f06a98d899))
+
+
+### Bug Fixes
+
+* **a11y:** make dashboard controls accessible ([#2984](https://github.com/VueTorrent/VueTorrent/issues/2984)) ([27fae6b](https://github.com/VueTorrent/VueTorrent/commit/27fae6bd461f400b18059aca9397969927d9909c))
+* **i18n:** move locale loading out of the generated locales/index.ts ([635e258](https://github.com/VueTorrent/VueTorrent/commit/635e2585f0b2fc86df02cf4e3f69a6a1144c710f))
+* **pwa:** keep standalone content below iOS status bar ([#3053](https://github.com/VueTorrent/VueTorrent/issues/3053)) ([73a8831](https://github.com/VueTorrent/VueTorrent/commit/73a8831bf9ca3209f2d3df8ecc05e1f1b5406beb))
+* **Settings:** tolerate missing export_dir prefs on qBittorrent 5.3 ([#3062](https://github.com/VueTorrent/VueTorrent/issues/3062)) ([bf423fe](https://github.com/VueTorrent/VueTorrent/commit/bf423fef3c4755838b5a08494e543173a630a7be))
+* **stats:** display average_time_queue in microseconds ([#3057](https://github.com/VueTorrent/VueTorrent/issues/3057)) ([2ea35ab](https://github.com/VueTorrent/VueTorrent/commit/2ea35abdb7145580d42682e6477da97c5d796653))
+* support for "seed mode" (qbit 5.3) ([#3067](https://github.com/VueTorrent/VueTorrent/issues/3067)) ([f2f5ec0](https://github.com/VueTorrent/VueTorrent/commit/f2f5ec05da60b24c106bd5f6f645d7ba289665fa))
+
+
+### Improvements
+
+* faster polling and cold load, iPhone safe-area and phone layout fixes ([#3068](https://github.com/VueTorrent/VueTorrent/issues/3068)) ([7b064ed](https://github.com/VueTorrent/VueTorrent/commit/7b064ed2676e923ec63b320884cacd3803ac00ad))
+* improve `ServerPathField` ([#3039](https://github.com/VueTorrent/VueTorrent/issues/3039)) ([dc9d02b](https://github.com/VueTorrent/VueTorrent/commit/dc9d02be9dae5c743baee04c82f6a583d65f8130))
+
 ## [2.38.0](https://github.com/VueTorrent/VueTorrent/compare/v2.37.0...v2.38.0) (2026-12-04)
 
 
