@@ -4,6 +4,7 @@ import { useClipboard } from './Clipboard'
 import { useDialog } from './Dialog'
 import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
+import { useRelativeTime } from './RelativeTime'
 import { useSearchQuery } from './SearchQuery'
 import { ServerDirectoryFetcher, useServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
@@ -24,6 +25,7 @@ export {
   useServerDirectoryFetcher,
   useI18nUtils,
   useNumberFormatter,
+  useRelativeTime,
   useSearchQuery,
   useServerPathConfig,
   useTableResize,

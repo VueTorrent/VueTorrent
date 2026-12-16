@@ -1,4 +1,4 @@
-import { MaybeRefOrGetter, ref, toValue, watchEffect } from 'vue'
+import { MaybeRefOrGetter, ref, shallowRef, toValue, watchEffect } from 'vue'
 import { normalize } from '@/helpers'
 
 type MaybeString = string | undefined
@@ -9,7 +9,8 @@ export function useSearchQuery<T>(
   getter: (item: T) => MaybeString | MaybeString[],
   postProcess?: (items: T[]) => T[]
 ) {
-  const results = ref<T[]>([])
+  // Shallow: the items are only ever replaced, never mutated, so wrapping the array in a deep reactive proxy would only slow down every read
+  const results = shallowRef<T[]>([])
   const isRegexMatch = ref(false)
 
   watchEffect(() => {

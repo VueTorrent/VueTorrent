@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ApexOptions } from 'apexcharts'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import { useTheme } from 'vuetify'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
@@ -14,6 +14,7 @@ const theme = useTheme()
 
 const { serverState } = storeToRefs(useMaindataStore())
 const navbarStore = useNavbarStore()
+const { isDrawerOpen } = storeToRefs(navbarStore)
 const vuetorrentStore = useVueTorrentStore()
 
 const chartOptions: ApexOptions = {
@@ -66,7 +67,7 @@ const chartOptions: ApexOptions = {
 const downloadLimitSerie = computed(() => navbarStore.downloadData.map(([x]) => [x, serverState.value?.dl_rate_limit]))
 const uploadLimitSerie = computed(() => navbarStore.uploadData.map(([x]) => [x, serverState.value?.up_rate_limit]))
 
-const series = computed(() => [
+const liveSeries = computed(() => [
   {
     name: t('navbar.side.speed_graph.upload_limit_label'),
     data: vuetorrentStore.displayGraphLimits && serverState.value?.up_rate_limit ? uploadLimitSerie.value : [],
@@ -84,6 +85,17 @@ const series = computed(() => [
     data: navbarStore.downloadData,
   },
 ])
+
+// ApexCharts redraws the whole SVG on every update. The drawer keeps this widget mounted while it is closed (the default on mobile),
+// so don't feed it new data while nobody can see it: it catches up in one go as soon as the drawer opens.
+const series = ref(liveSeries.value)
+watch(
+  [liveSeries, isDrawerOpen],
+  ([newSeries, isOpen]) => {
+    if (isOpen) series.value = newSeries
+  },
+  { flush: 'post' }
+)
 </script>
 
 <template>

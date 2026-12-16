@@ -13,6 +13,8 @@ export const useDashboardStore = defineStore(
     const _page = ref(1)
     const isSelectionMultiple = ref(false)
     const selectedTorrents = ref<string[]>([])
+    /** O(1) membership lookups: every visible row asks whether it is selected on each render */
+    const selectedTorrentSet = computed(() => new Set(selectedTorrents.value))
     const latestSelectedTorrent = ref<string>()
     const displayMode = ref(DashboardDisplayMode.LIST)
 
@@ -42,7 +44,7 @@ export const useDashboardStore = defineStore(
     })
 
     function isTorrentInSelection(hash: string) {
-      return selectedTorrents.value.includes(hash)
+      return selectedTorrentSet.value.has(hash)
     }
 
     function selectTorrent(hash: string) {
@@ -55,7 +57,15 @@ export const useDashboardStore = defineStore(
 
     function selectTorrents(...hashes: string[]) {
       isSelectionMultiple.value = true
-      hashes.forEach(selectTorrent)
+      if (hashes.length === 0) return
+
+      const alreadySelected = selectedTorrentSet.value
+      const toAdd = [...new Set(hashes)].filter(hash => !alreadySelected.has(hash))
+      if (toAdd.length > 0) {
+        selectedTorrents.value = [...selectedTorrents.value, ...toAdd]
+      }
+
+      latestSelectedTorrent.value = hashes[hashes.length - 1]
     }
 
     function unselectTorrent(hash: string) {
@@ -87,7 +97,7 @@ export const useDashboardStore = defineStore(
 
     function selectAllTorrents() {
       isSelectionMultiple.value = true
-      selectedTorrents.value.splice(0, selectedTorrents.value.length, ...processedTorrents.value.map(t => t.hash))
+      selectedTorrents.value = processedTorrents.value.map(t => t.hash)
       latestSelectedTorrent.value = processedTorrents.value[0]?.hash
     }
 
