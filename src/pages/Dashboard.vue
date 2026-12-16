@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import TRC from '@/components/Dashboard/RightClick.vue'
@@ -36,11 +37,14 @@ const rightClickProperties = ref<RightClickProperties>({
   offset: [0, 0],
 })
 
+const toolbarRef = useTemplateRef<HTMLElement>('toolbarRef')
+// The toolbar wraps on narrow screens, so its height can't be assumed. Until it is measured, use the height of its unwrapped layout.
+const { height: toolbarHeight } = useElementSize(toolbarRef, { width: 0, height: mdAndDown.value ? 112 : 56 })
+
 const height = computed(() => {
   // the app bar (toolbar + safe area)
   // 8px for the top padding
-  // 56px for the filter text field (only on xs/sm device)
-  // 56px for the toolbar
+  // the dashboard toolbar (search field on xs/sm devices, controls, quick filters), including its margins
   // 48px for the multiple selection row
   // 8px for the pagination margin
   // 58px for the bottom pagination
@@ -49,8 +53,7 @@ const height = computed(() => {
     deviceHeight.value -
       appBarHeight.value -
       8 -
-      (mdAndDown.value ? 56 : 0) -
-      56 -
+      toolbarHeight.value -
       (dashboardStore.isSelectionMultiple ? 48 : 0) -
       8 -
       (!isInfiniteScrollActive.value && pageCount.value > 1 ? 58 : 0)
@@ -219,7 +222,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pt-2 px-1 px-sm-4">
-    <Toolbar />
+    <div ref="toolbarRef" class="toolbar-wrapper">
+      <Toolbar />
+    </div>
 
     <v-row class="ma-0 pa-0">
       <v-expand-transition>
@@ -285,3 +290,10 @@ onBeforeUnmount(() => {
 
   <TRC v-model="rightClickProperties" />
 </template>
+
+<style scoped>
+/* Contain the toolbar's margins so that its measured height includes them */
+.toolbar-wrapper {
+  display: flow-root;
+}
+</style>

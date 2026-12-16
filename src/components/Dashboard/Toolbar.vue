@@ -115,7 +115,7 @@ function toggleSelectMode() {
 
 <template>
   <TorrentSearchbar v-if="$vuetify.display.mdAndDown" class="my-2" />
-  <div class="d-flex mb-2 align-center">
+  <div class="d-flex flex-wrap mb-2 align-center toolbar-row">
     <v-tooltip :text="t('dashboard.toggleSelectMode')" location="top">
       <template #activator="{ props }">
         <v-btn :icon="isSelectionMultiple ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'" v-bind="props" variant="plain" @click="toggleSelectMode" />
@@ -179,9 +179,16 @@ function toggleSelectMode() {
 
     <v-spacer />
 
-    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select mr-2">
+    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select text-no-wrap ml-auto mr-2">
       {{ torrentCountString }}
     </div>
   </div>
   <QuickFilters v-if="!$vuetify.display.lgAndUp" class="mb-2" />
 </template>
+
+<style scoped>
+/* When the controls and the torrent count don't fit side by side the count wraps to its own line, instead of overflowing the page */
+.toolbar-row {
+  row-gap: 4px;
+}
+</style>
