@@ -501,13 +501,7 @@ defineExpose({
             hide-details
             :label="t('settings.downloads.mailNotification.password')"
             :type="showPassword ? 'text' : 'password'"
-            :append-icon="
-              !pref!.mail_notification_enabled || !pref!.mail_notification_auth_enabled
-                ? ''
-                : showPassword
-                  ? 'mdi-eye'
-                  : 'mdi-eye-off'
-            "
+            :append-icon="!pref!.mail_notification_enabled || !pref!.mail_notification_auth_enabled ? '' : showPassword ? 'mdi-eye' : 'mdi-eye-off'"
             @click:append="showPassword = !showPassword" />
         </v-col>
       </v-row>
