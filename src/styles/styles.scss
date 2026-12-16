@@ -38,18 +38,12 @@ ul.no-bullet {
 .text-noselect {
   -webkit-touch-callout: default; /* iOS Safari */
   -webkit-user-select: none; /* Safari */
-  -khtml-user-select: none; /* Konqueror HTML */
-  -moz-user-select: none; /* Firefox */
-  -ms-user-select: none; /* Internet Explorer/Edge */
   user-select: none;
 }
 
 .text-select {
   -webkit-touch-callout: default;
   -webkit-user-select: text;
-  -khtml-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
   user-select: text;
 }
 
@@ -60,7 +54,6 @@ ul.no-bullet {
 /* scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
-  background: background-color;
 }
 ::-webkit-scrollbar-thumb {
   border-radius: 16px;
