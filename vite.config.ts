@@ -8,9 +8,11 @@ import vuetify from 'vite-plugin-vuetify'
 import ViteFonts from 'unplugin-fonts/vite'
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd())
   const qBittorrentTarget = env.VITE_QBITTORRENT_TARGET ?? 'http://localhost:8080'
+  // Must stay in sync with the condition in src/services/qbit/index.ts that selects the mock provider at runtime
+  const useMockProvider = mode === 'demo' || (command === 'serve' && env.VITE_USE_MOCK_PROVIDER === 'true')
 
   return {
     base: './',
@@ -264,9 +266,12 @@ export default defineConfig(({ mode }) => {
     ],
     publicDir: './public',
     resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-      },
+      alias: [
+        { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+        // The mock provider and its fake data library are only used by the demo build and the opt-in mock mode of the dev server.
+        // Leave them out of everything else, they would otherwise be more than half of the code that every user has to download.
+        ...(useMockProvider ? [] : [{ find: /^\.\/MockProvider$/, replacement: fileURLToPath(new URL('./src/services/qbit/MockProvider.stub.ts', import.meta.url)) }]),
+      ],
     },
     server: {
       host: '0.0.0.0',
