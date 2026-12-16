@@ -19,15 +19,15 @@ app.use(router).use(vuetify).use(i18n).use(Vue3Toastify, toastifyOptions).use(pi
 
 // Languages other than English are loaded on demand: fetch the persisted one before the first render to avoid a flash of English.
 // The settings store can't be used here since it needs a component context (vue-i18n's `useI18n`), so read its persisted state directly.
-async function loadPersistedLanguage() {
-  try {
-    const persisted = localStorage.getItem('vuetorrent_webuiSettings')
-    const language = persisted ? (jsonDeserialize(persisted) as { language?: unknown }).language : undefined
-    if (typeof language === 'string') await setI18nLocale(language)
-  } catch (error) {
-    console.error('Failed to restore the persisted language', error)
-  }
+// A promise chain rather than a top-level await, which would raise the minimum browser version of the whole entry module.
+function loadPersistedLanguage() {
+  const persisted = localStorage.getItem('vuetorrent_webuiSettings')
+  const language = persisted ? (jsonDeserialize(persisted) as { language?: unknown }).language : undefined
+  return typeof language === 'string' ? setI18nLocale(language) : Promise.resolve()
 }
-await loadPersistedLanguage()
 
-app.mount('#app')
+Promise.resolve()
+  .then(loadPersistedLanguage)
+  .catch(error => console.error('Failed to restore the persisted language', error))
+  // Mounting must never depend on the language: always render, in English if it couldn't be loaded
+  .finally(() => app.mount('#app'))
