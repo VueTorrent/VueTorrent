@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
-import { applyLocale as applyLocaleWith } from '.'
+import { applyLocale as applyLocaleWith } from './locale'
 
 // Control exactly when each language "arrives", to test overlapping switches
 type Gate = { resolve: (messages: object) => void; reject: (error: Error) => void }

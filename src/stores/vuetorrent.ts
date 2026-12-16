@@ -18,7 +18,7 @@ import {
   TorrentProperty,
 } from '@/constants/vuetorrent'
 import { jsonDeserialize, jsonSerialize } from '@/helpers'
-import { applyLocale } from '@/locales'
+import { applyLocale } from '@/helpers/locale'
 import { DarkLegacy, LightLegacy } from '@/themes'
 import type { SearchPreset, SearchSortBy } from '@/types/vuetorrent'
 

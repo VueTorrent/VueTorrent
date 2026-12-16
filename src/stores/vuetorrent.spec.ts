@@ -3,7 +3,7 @@ import { setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { useVueTorrentStore } from './vuetorrent'
-import { applyLocale } from '@/locales'
+import { applyLocale } from '@/helpers/locale'
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 
@@ -15,7 +15,7 @@ vi.mock('@/composables', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({}) }))
 vi.mock('vuetify', () => ({ useTheme: () => ({ global: { name: ref('light') }, themes: ref({}) }) }))
 vi.mock('vue3-toastify', () => ({ toast: { error: toastError } }))
-vi.mock('@/locales', () => ({ applyLocale: vi.fn() }))
+vi.mock('@/helpers/locale', () => ({ applyLocale: vi.fn() }))
 
 beforeEach(() => {
   setActivePinia(createTestingPinia({ stubActions: false }))
