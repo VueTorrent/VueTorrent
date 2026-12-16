@@ -78,7 +78,12 @@ export const usePreferenceStore = defineStore(
     }
   },
   {
-    persist: [{ storage: sessionStorage }],
+    persist: [
+      {
+        storage: sessionStorage,
+        omit: ['draft.web_ui_password', 'draft.proxy_password', 'draft.mail_notification_password', 'draft.dyndns_password'],
+      },
+    ],
   }
 )
 
