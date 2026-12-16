@@ -11,7 +11,11 @@ function isEqual(a: unknown, b: unknown): boolean {
   const keysB = Object.keys(b)
   if (keysA.length !== keysB.length) return false
 
-  return keysA.every(key => Object.prototype.hasOwnProperty.call(b, key) && isEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
+  return keysA.every(
+    key =>
+      Object.prototype.hasOwnProperty.call(b, key)
+      && isEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])
+  )
 }
 
 /**
