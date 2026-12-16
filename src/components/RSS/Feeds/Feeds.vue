@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import debounce from 'lodash.debounce'
+import { useDebounceFn } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue'
 import ArticleList from './ArticleList.vue'
 import FeedList from './FeedList.vue'
@@ -30,11 +30,13 @@ const rowHeight = computed(() => {
   return props.height - 56 - 16 - 56 - 12 * 2
 })
 
+const setTitleFilter = useDebounceFn((value: string) => {
+  rssStore.filters.title = value ?? ''
+}, 300)
+
 const titleFilter = computed({
   get: () => rssStore.filters.title,
-  set: debounce((value: string) => {
-    rssStore.filters.title = value ?? ''
-  }, 300),
+  set: (value: string) => void setTitleFilter(value),
 })
 
 function openFeedDialog(initialFeed?: RssFeed) {

@@ -1436,6 +1436,9 @@
     "export": {
       "no_settings": "No VueTorrent settings found to export."
     },
+    "locale": {
+      "load_error": "Failed to load the language. Staying on the current one."
+    },
     "magnet_handler": {
       "not_supported": "Current context isn't secure. Unable to register handler.",
       "registered": "Magnet handler registered."

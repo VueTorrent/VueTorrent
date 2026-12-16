@@ -2,6 +2,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue3-toastify'
 import { useTheme } from 'vuetify'
 import { useI18nUtils } from '@/composables'
 import {
@@ -17,6 +18,7 @@ import {
   TorrentProperty,
 } from '@/constants/vuetorrent'
 import { jsonDeserialize, jsonSerialize } from '@/helpers'
+import { applyLocale } from '@/locales'
 import { DarkLegacy, LightLegacy } from '@/themes'
 import type { SearchPreset, SearchSortBy } from '@/types/vuetorrent'
 
@@ -52,7 +54,9 @@ export const useVueTorrentStore = defineStore(
     const displayGraphLimits = ref(true)
     const useEmojiState = ref(true)
     const fetchExternalIpInfo = ref(false)
-    const reduceMotion = ref(false)
+    // Default to the OS-level preference; a value saved by the user takes precedence once the persisted state is restored
+    const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+    const reduceMotion = ref(prefersReducedMotion.value)
     const keepDefaultTransitions = computed(() => !reduceMotion.value)
     const enableRawValueTooltips = ref(true)
     const thousandSeparator = ref(' ')
@@ -139,7 +143,7 @@ export const useVueTorrentStore = defineStore(
       return formattedPpt
     })
 
-    const { locale } = useI18nUtils()
+    const i18n = useI18nUtils()
     const router = useRouter()
     const themeVuetify = useTheme()
 
@@ -148,8 +152,16 @@ export const useVueTorrentStore = defineStore(
     const mediaQueryPreferDark = useMediaQuery('(prefers-color-scheme: dark)')
     watch(mediaQueryPreferDark, updateTheme)
 
-    function setLanguage(newLang: string) {
-      locale.value = newLang
+    async function setLanguage(newLang: string) {
+      const applied = await applyLocale(i18n, newLang)
+      if (applied) return
+
+      // The language could not be loaded, so the previous one is still active: put the selection back instead of showing one that isn't used.
+      // Do it once the latest request is the one that failed, so that an older failure can't undo a more recent choice.
+      if (language.value === newLang) {
+        language.value = i18n.locale.value
+        toast.error(i18n.t('toast.locale.load_error'))
+      }
     }
 
     function updateTheme() {
@@ -365,7 +377,7 @@ export const useVueTorrentStore = defineStore(
         useEmojiState.value = true
         fetchExternalIpInfo.value = false
         expandContent.value = true
-        reduceMotion.value = false
+        reduceMotion.value = prefersReducedMotion.value
         defaultTorrentDetailTab.value = TorrentDetailTab.LAST_OPENED
         searchEngineSortBy.value = []
         searchPresets.value = []

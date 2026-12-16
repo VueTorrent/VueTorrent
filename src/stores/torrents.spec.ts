@@ -77,3 +77,45 @@ describe('stores/trackers/full sync', () => {
     expect(torrentStore.torrentsByTracker[TrackerSpecialFilter.UNTRACKED]).toBe(3)
   })
 })
+
+describe('stores/torrents/identity stability', () => {
+  test('keeps the same torrent object for torrents that did not change between syncs', () => {
+    const torrentStore = setupStores()
+    const before = new Map(torrentStore.torrents.map(t => [t.hash, t]))
+
+    torrentStore.syncFromMaindata(false, [['error', { dlspeed: 1234 }]])
+    const after = new Map(torrentStore.torrents.map(t => [t.hash, t]))
+
+    expect(after.get('ok')).toBe(before.get('ok'))
+    expect(after.get('announce')).toBe(before.get('announce'))
+    expect(after.get('warning')).toBe(before.get('warning'))
+    expect(after.get('error')).not.toBe(before.get('error'))
+    expect(after.get('error')?.dlspeed).toBe(1234)
+  })
+
+  test('does not recompute the torrent list when a sync carries no torrent changes', () => {
+    const torrentStore = setupStores()
+    const before = torrentStore.torrents
+
+    torrentStore.syncFromMaindata(false, [])
+    torrentStore.syncFromMaindata(false, [], [])
+
+    expect(torrentStore.torrents).toBe(before)
+  })
+
+  test('drops removed torrents', () => {
+    const torrentStore = setupStores()
+
+    torrentStore.syncFromMaindata(false, [], ['ok'])
+
+    expect(torrentStore.torrents.map(t => t.hash)).toEqual(['error', 'announce', 'warning'])
+  })
+
+  test('adds torrents that appear in a partial sync', () => {
+    const torrentStore = setupStores()
+
+    torrentStore.syncFromMaindata(false, [['new', makeTorrent({ name: 'brand new' })]])
+
+    expect(torrentStore.torrents.find(t => t.hash === 'new')?.name).toBe('brand new')
+  })
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import debounce from 'lodash.debounce'
+import { useDebounceFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useI18nUtils } from '@/composables'
@@ -14,11 +14,13 @@ function resetInput() {
   textFilter.value = ''
 }
 
+const setTextFilter = useDebounceFn((newValue: string | null) => {
+  textFilter.value = newValue ?? ''
+}, 300)
+
 const torrentTitleFilter = computed({
   get: () => textFilter.value,
-  set: debounce((newValue: string | null) => {
-    textFilter.value = newValue ?? ''
-  }, 300),
+  set: (newValue: string | null) => void setTextFilter(newValue),
 })
 </script>
 

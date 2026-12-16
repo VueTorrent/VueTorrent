@@ -64,7 +64,10 @@ export const useMaindataStore = defineStore('maindata', () => {
       trackerStore.syncFromMaindata(false, Object.entries(response.trackers ?? {}), response.trackers_removed)
 
       // filter out deleted torrents from selection
-      dashboardStore.selectedTorrents = dashboardStore.selectedTorrents.filter(hash => !response.torrents_removed?.includes(hash))
+      if (response.torrents_removed?.length && dashboardStore.selectedTorrents.length > 0) {
+        const removed = new Set(response.torrents_removed)
+        dashboardStore.selectedTorrents = dashboardStore.selectedTorrents.filter(hash => !removed.has(hash))
+      }
     } catch (error: any) {
       if (error?.response?.status === 403) {
         console.error('No longer authenticated, logging out...')
@@ -78,8 +81,13 @@ export const useMaindataStore = defineStore('maindata', () => {
 
   // filter out selected torrents outside of filters
   watch(processedTorrents, torrents => {
-    const filteredHashes = torrents.map(torrent => torrent.hash)
-    dashboardStore.selectedTorrents = dashboardStore.selectedTorrents.filter(hash => filteredHashes.includes(hash))
+    const selected = dashboardStore.selectedTorrents
+    if (selected.length === 0) return
+
+    const visibleHashes = new Set(torrents.map(torrent => torrent.hash))
+    if (selected.every(hash => visibleHashes.has(hash))) return
+
+    dashboardStore.selectedTorrents = selected.filter(hash => visibleHashes.has(hash))
   })
 
   async function syncTorrentPeers(hash: string, rid?: number) {

@@ -2,7 +2,7 @@ import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, shallowRef, triggerRef } from 'vue'
 import { useTorrentStore } from './torrents'
-import { comparators } from '@/helpers'
+import { comparators, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
 
 export const useTagStore = defineStore('tags', () => {
@@ -11,22 +11,25 @@ export const useTagStore = defineStore('tags', () => {
 
   const { torrents } = storeToRefs(useTorrentStore())
 
-  const torrentsByTag = computed(() =>
-    torrents.value.reduce(
-      (acc, torrent) => {
-        if (!torrent.tags.length) {
-          acc[''] = (acc[''] ?? 0) + 1
-          return acc
-        }
-        torrent.tags.forEach(tag => {
-          if (!acc[tag]) {
-            acc[tag] = 0
+  const torrentsByTag = computed<Record<string, number>>(previous =>
+    reuseIfSameRecord(
+      previous,
+      torrents.value.reduce(
+        (acc, torrent) => {
+          if (!torrent.tags.length) {
+            acc[''] = (acc[''] ?? 0) + 1
+            return acc
           }
-          acc[tag] += 1
-        })
-        return acc
-      },
-      {} as Record<string, number>
+          torrent.tags.forEach(tag => {
+            if (!acc[tag]) {
+              acc[tag] = 0
+            }
+            acc[tag] += 1
+          })
+          return acc
+        },
+        {} as Record<string, number>
+      )
     )
   )
   const unusedTags = computed(() => {
@@ -39,6 +42,8 @@ export const useTagStore = defineStore('tags', () => {
       _tags.value = new Set(values)
       return
     }
+
+    if (values.length === 0 && !removed?.length) return
 
     values.forEach(tag => _tags.value.add(tag))
     removed?.forEach(tag => _tags.value.delete(tag))

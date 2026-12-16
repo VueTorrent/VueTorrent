@@ -2,7 +2,7 @@ import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, shallowRef, triggerRef } from 'vue'
 import { useTorrentStore } from './torrents'
-import { comparators } from '@/helpers'
+import { comparators, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
 
@@ -16,16 +16,19 @@ export const useCategoryStore = defineStore('categories', () => {
 
   const { torrents } = storeToRefs(useTorrentStore())
 
-  const torrentsByCategory = computed(() =>
-    torrents.value.reduce(
-      (acc, torrent) => {
-        if (!acc[torrent.category]) {
-          acc[torrent.category] = 0
-        }
-        acc[torrent.category] += 1
-        return acc
-      },
-      {} as Record<string, number>
+  const torrentsByCategory = computed<Record<string, number>>(previous =>
+    reuseIfSameRecord(
+      previous,
+      torrents.value.reduce(
+        (acc, torrent) => {
+          if (!acc[torrent.category]) {
+            acc[torrent.category] = 0
+          }
+          acc[torrent.category] += 1
+          return acc
+        },
+        {} as Record<string, number>
+      )
     )
   )
   const unusedCategories = computed(() => {
@@ -47,6 +50,8 @@ export const useCategoryStore = defineStore('categories', () => {
       _categoryMap.value = new Map(entries.map(([catName, qbitCat]) => [catName, normalizeCategory(catName, qbitCat)]))
       return
     }
+
+    if (entries.length === 0 && !removed?.length) return
 
     for (const [catName, qbitCat] of entries) {
       _categoryMap.value.set(catName, normalizeCategory(catName, qbitCat, _categoryMap.value.get(catName)))

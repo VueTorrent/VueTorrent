@@ -8,10 +8,16 @@ export function useArrayPagination<T>(items: MaybeRefOrGetter<T[]>, pageSize: Ma
     pageSize: () => (toValue(pageSize) === -1 ? toValue(items).length : toValue(pageSize)),
   })
 
-  const paginatedResults = computed(() => {
+  const paginatedResults = computed<T[]>(previous => {
     const start = (currentPage.value - 1) * toValue(pageSize)
     const end = start + currentPageSize.value
-    return toValue(items).slice(start, end)
+    const page = toValue(items).slice(start, end)
+
+    // Keep the previous array when its content is identical so views bound to it don't re-render on every poll
+    if (previous && previous.length === page.length && previous.every((item, i) => item === page[i])) {
+      return previous
+    }
+    return page
   })
 
   return {

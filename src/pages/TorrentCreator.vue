@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, onBeforeMount, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import { useI18nUtils, useNumberFormatter, useTimer } from '@/composables'
+import { useI18nUtils, useNumberFormatter, useSafeArea, useTimer } from '@/composables'
 import { TorrentCreatorTaskStatus, TorrentFormat } from '@/constants/qbit'
 import { basename, downloadBlobData, formatPercent } from '@/helpers'
 import dayjs from '@/plugins/dayjs'
@@ -12,6 +12,7 @@ import { useAppStore, useDialogStore, useTorrentCreatorStore, useVueTorrentStore
 import { TorrentCreatorTask } from '@/types/qbit/models'
 
 const { height: deviceHeight } = useDisplay()
+const { appBarHeight } = useSafeArea()
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
 const router = useRouter()
@@ -33,10 +34,10 @@ const {
 const forceFetch = resume
 
 const height = computed(() => {
-  // 64px for the toolbar
+  // the app bar (toolbar + safe area)
   // 12px for the padding (top and bottom)
   // 48px for the title
-  return deviceHeight.value - 64 - 12 * 2 - 48
+  return deviceHeight.value - appBarHeight.value - 12 * 2 - 48
 })
 
 const headers = computed(() => [

@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import dayjs from '@/plugins/dayjs'
+import { useRelativeTime } from '@/composables'
 import { Torrent } from '@/types/vuetorrent'
 
-defineProps<{ torrent: Torrent; titleKey: string; value: (t: Torrent) => number }>()
+const props = defineProps<{ torrent: Torrent; titleKey: string; value: (t: Torrent) => number }>()
+
+const relativeTime = useRelativeTime(() => props.value(props.torrent))
 </script>
 
 <template>
@@ -11,7 +13,7 @@ defineProps<{ torrent: Torrent; titleKey: string; value: (t: Torrent) => number 
       {{ $t(titleKey) }}
     </div>
     <div>
-      <span>{{ dayjs(value(torrent) * 1000).fromNow() }}</span>
+      <span>{{ relativeTime }}</span>
     </div>
   </div>
 </template>

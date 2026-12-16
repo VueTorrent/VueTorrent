@@ -59,6 +59,8 @@ export const useTrackerStore = defineStore('trackers', () => {
       return
     }
 
+    if (entries.length === 0 && !removed?.length) return
+
     for (const [trackerUrl, linkedTorrents] of entries) {
       _trackerMap.value.set(trackerUrl, linkedTorrents)
     }

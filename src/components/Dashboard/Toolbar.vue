@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useSorted } from '@vueuse/core'
+import { useSorted, useTimeoutFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, mergeProps } from 'vue'
+import { computed, defineAsyncComponent, mergeProps, onMounted, shallowRef } from 'vue'
+import { useDisplay } from 'vuetify'
 import QuickFilters from './QuickFilters.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { useI18nUtils } from '@/composables'
@@ -19,6 +20,7 @@ const { isDrawerOpen } = storeToRefs(useNavbarStore())
 const torrentStore = useTorrentStore()
 const { sortCriterias } = storeToRefs(torrentStore)
 const vuetorrentStore = useVueTorrentStore()
+const { xs: isPhone } = useDisplay()
 
 type SortOption = { title: string; value: keyof Torrent; isPinned: boolean }
 
@@ -93,6 +95,18 @@ const sortOption = computed({
   },
 })
 
+// Two things make the sort menu glitch when it opens, and they need separate fixes:
+// - Vuetify mounts a menu when it is opened and starts animating it in the same frame, before it has been measured and positioned, which makes
+//   it sweep sideways. Mounting it ahead of time avoids that, but it holds about fifty options, so wait until the toolbar has rendered
+//   rather than slowing down the first paint.
+// - Its default transition scales the menu up from the select. On a tall list that squashes the options to a third of their height and
+//   slides them into place, so use a reveal instead (see the `sort-menu` classes below), which animates how much of the menu is shown
+//   without ever scaling the options themselves.
+const sortMenuTransition = computed(() => (vuetorrentStore.keepDefaultTransitions ? 'sort-menu' : 'fade-transition'))
+const isSortMenuPrepared = shallowRef(false)
+const { start: prepareSortMenu } = useTimeoutFn(() => (isSortMenuPrepared.value = true), 300, { immediate: false })
+onMounted(prepareSortMenu)
+
 function inverseSort() {
   sortOption.value = { value: sortOption.value.value, reverse: !sortOption.value.reverse }
 }
@@ -115,7 +129,7 @@ function toggleSelectMode() {
 
 <template>
   <TorrentSearchbar v-if="$vuetify.display.mdAndDown" class="my-2" />
-  <div class="d-flex mb-2 align-center">
+  <div class="d-flex flex-wrap mb-2 align-center toolbar-row">
     <v-tooltip :text="t('dashboard.toggleSelectMode')" location="top">
       <template #activator="{ props }">
         <v-btn :icon="isSelectionMultiple ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'" v-bind="props" variant="plain" @click="toggleSelectMode" />
@@ -144,7 +158,7 @@ function toggleSelectMode() {
         <v-btn :icon="sortOption.reverse ? 'mdi-sort-descending' : 'mdi-sort-ascending'" v-bind="props" variant="plain" @click="inverseSort()" />
       </template>
     </v-tooltip>
-    <div class="d-flex align-center pl-2">
+    <div class="d-flex align-center pl-2" :class="{ 'sort-select-fluid': isPhone }">
       <v-select
         :model-value="sortOption.value"
         :items="torrentSortOptions"
@@ -152,7 +166,8 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
-        :style="`width: ${$vuetify.display.xs || ($vuetify.display.sm && isDrawerOpen) ? 140 : 260}px`"
+        :menu-props="{ eager: isSortMenuPrepared, transition: sortMenuTransition }"
+        :style="isPhone ? undefined : `width: ${$vuetify.display.sm && isDrawerOpen ? 140 : 260}px`"
         @update:model-value="setSortOption">
         <template #item="{ item, props: itemProps }">
           <v-list-item v-bind="itemProps" :title="item.title">
@@ -177,11 +192,82 @@ function toggleSelectMode() {
     </v-tooltip>
     <QuickFilters v-if="$vuetify.display.lgAndUp" class="mx-3" />
 
-    <v-spacer />
+    <v-spacer v-if="!isPhone" />
 
-    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select mr-2">
+    <div v-if="!isPhone" class="d-flex justify-end align-center text-uppercase text-body-medium text-select text-no-wrap ml-auto mr-2">
       {{ torrentCountString }}
     </div>
   </div>
+  <div v-if="isPhone" class="torrent-count text-uppercase text-body-medium text-medium-emphasis text-select">
+    {{ torrentCountString }}
+  </div>
   <QuickFilters v-if="!$vuetify.display.lgAndUp" class="mb-2" />
 </template>
+
+<style scoped>
+/* When the controls and the torrent count don't fit side by side the count wraps to its own line, instead of overflowing the page */
+.toolbar-row {
+  row-gap: 4px;
+}
+
+/* On phones the sort select takes the room left by the buttons, instead of a fixed width that truncates its label */
+.sort-select-fluid {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.torrent-count {
+  margin: -4px 8px 8px;
+}
+</style>
+
+<style>
+/*
+ * Opening animation of the sort menu: it is revealed from the top, as if growing out of the select, with a short fade and a few pixels of
+ * travel. This is not a scale: Vuetify's default scales a menu from the size of the select, which squashes a list this tall.
+ * The end state reaches past the menu so that its shadow isn't clipped while it animates. Timings and curves are Vuetify's own.
+ */
+.sort-menu-enter-active,
+.sort-menu-leave-active {
+  transition:
+    opacity 225ms cubic-bezier(0, 0, 0.2, 1),
+    transform 225ms cubic-bezier(0, 0, 0.2, 1),
+    -webkit-clip-path 225ms cubic-bezier(0, 0, 0.2, 1),
+    clip-path 225ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sort-menu-leave-active {
+  transition-duration: 125ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.sort-menu-enter-from,
+.sort-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+  -webkit-clip-path: inset(0 0 100% 0);
+  clip-path: inset(0 0 100% 0);
+}
+
+.sort-menu-enter-to,
+.sort-menu-leave-from {
+  opacity: 1;
+  transform: none;
+  -webkit-clip-path: inset(-10% -10% -10% -10%);
+  clip-path: inset(-10% -10% -10% -10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-menu-enter-active,
+  .sort-menu-leave-active {
+    transition-property: opacity;
+  }
+
+  .sort-menu-enter-from,
+  .sort-menu-leave-to {
+    transform: none;
+    -webkit-clip-path: none;
+    clip-path: none;
+  }
+}
+</style>

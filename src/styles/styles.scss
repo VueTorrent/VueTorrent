@@ -1,3 +1,11 @@
+/*
+ * Paint the root with the theme background: anything the app doesn't cover (overscroll, a viewport that is briefly larger than the app
+ * when a standalone iOS PWA launches) would otherwise show the webview's default black.
+ */
+html {
+  background-color: rgb(var(--v-theme-background));
+}
+
 ul.no-bullet {
   list-style-type: none;
 }
@@ -38,18 +46,12 @@ ul.no-bullet {
 .text-noselect {
   -webkit-touch-callout: default; /* iOS Safari */
   -webkit-user-select: none; /* Safari */
-  -khtml-user-select: none; /* Konqueror HTML */
-  -moz-user-select: none; /* Firefox */
-  -ms-user-select: none; /* Internet Explorer/Edge */
   user-select: none;
 }
 
 .text-select {
   -webkit-touch-callout: default;
   -webkit-user-select: text;
-  -khtml-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
   user-select: text;
 }
 
@@ -60,7 +62,6 @@ ul.no-bullet {
 /* scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
-  background: background-color;
 }
 ::-webkit-scrollbar-thumb {
   border-radius: 16px;
@@ -74,8 +75,9 @@ tr.ripple-fix {
 }
 
 /* iOS PWA */
+/* Keep content clear of the notch / status bar (standalone iOS PWA) */
 .ios-padding {
-  padding-top: calc(env(safe-area-inset-top) * 0.5);
+  padding-top: env(safe-area-inset-top);
 }
 
 .ios-margin {

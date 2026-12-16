@@ -1,11 +1,12 @@
-import { useArrayFilter, useSorted, whenever } from '@vueuse/core'
+import { useArrayFilter, whenever } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, MaybeRefOrGetter, ref, shallowRef, toValue, triggerRef } from 'vue'
 import { useAppStore } from './app'
-import { useTorrentDetailStore } from './torrentDetail'
+
 import { useTrackerStore } from './trackers'
 import { useSearchQuery, useTorrentBuilder } from '@/composables'
 import { comparatorMap, FilterType, MAX_TORRENT_FILE_SIZE, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { reuseIfSame, reuseIfSameRecord, sortFromPrevious } from '@/helpers'
 import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
@@ -32,14 +33,24 @@ export const useTorrentStore = defineStore(
     const trackerStore = useTrackerStore()
 
     const _torrents = shallowRef<Map<string, RawQbitTorrent>>(new Map())
-    const torrents = computed(() =>
-      Array.from(_torrents.value.entries()).map(([hash, v]) =>
-        buildFromQbit({
-          ...v,
-          hash,
-        })
-      )
-    )
+    /**
+     * Built torrents, keyed by the raw qBittorrent object they were built from.
+     * `syncFromMaindata` only replaces the raw object of torrents that actually changed,
+     * so unchanged torrents keep the same identity across polls and Vue can skip re-rendering their rows.
+     */
+    const builtTorrentCache = new WeakMap<RawQbitTorrent, VtTorrent>()
+    const torrents = computed(() => {
+      const result: VtTorrent[] = []
+      for (const [hash, raw] of _torrents.value) {
+        let built = builtTorrentCache.get(raw)
+        if (!built) {
+          built = buildFromQbit({ ...raw, hash })
+          builtTorrentCache.set(raw, built)
+        }
+        result.push(built)
+      }
+      return result
+    })
 
     const filterType = ref(FilterType.CONJUNCTIVE)
 
@@ -52,16 +63,19 @@ export const useTorrentStore = defineStore(
 
     const isStatusFilterActive = shallowRef(true)
     const statusFilter = ref<TorrentState[]>([])
-    const torrentsByStatus = computed(() =>
-      torrents.value.reduce(
-        (acc, torrent) => {
-          if (!acc[torrent.state]) {
-            acc[torrent.state] = 0
-          }
-          acc[torrent.state] += 1
-          return acc
-        },
-        {} as Record<TorrentState, number>
+    const torrentsByStatus = computed<Record<TorrentState, number>>(previous =>
+      reuseIfSameRecord(
+        previous,
+        torrents.value.reduce(
+          (acc, torrent) => {
+            if (!acc[torrent.state]) {
+              acc[torrent.state] = 0
+            }
+            acc[torrent.state] += 1
+            return acc
+          },
+          {} as Record<TorrentState, number>
+        )
       )
     )
     whenever(
@@ -89,37 +103,40 @@ export const useTorrentStore = defineStore(
     const trackerFilterInclude = ref(new Array<string | TrackerSpecialFilter>())
     const trackerFilterExclude = ref(new Array<string | TrackerSpecialFilter>())
     const trackerFilterType = ref(FilterType.DISJUNCTIVE)
-    const torrentsByTracker = computed(() =>
-      torrents.value.reduce(
-        (acc, torrent) => {
-          const trackers = trackerStore.torrentHostnameTrackers.get(torrent.hash) ?? []
-          if (trackers.length === 0) {
-            acc[TrackerSpecialFilter.UNTRACKED] = (acc[TrackerSpecialFilter.UNTRACKED] ?? 0) + 1
-            return acc
-          }
-
-          if (torrent.tracker === '' && !torrentStateNotAnnounced.includes(torrent.state)) {
-            acc[TrackerSpecialFilter.NOT_WORKING] = (acc[TrackerSpecialFilter.NOT_WORKING] ?? 0) + 1
-          }
-          if (torrent.has_tracker_error) {
-            acc[TrackerSpecialFilter.TRACKER_ERROR] = (acc[TrackerSpecialFilter.TRACKER_ERROR] ?? 0) + 1
-          }
-          if (torrent.has_other_announce_error) {
-            acc[TrackerSpecialFilter.ANNOUNCE_ERROR] = (acc[TrackerSpecialFilter.ANNOUNCE_ERROR] ?? 0) + 1
-          }
-          if (torrent.has_tracker_warning) {
-            acc[TrackerSpecialFilter.TRACKER_WARNING] = (acc[TrackerSpecialFilter.TRACKER_WARNING] ?? 0) + 1
-          }
-
-          trackers.forEach(tracker => {
-            if (!acc[tracker]) {
-              acc[tracker] = 0
+    const torrentsByTracker = computed<Record<string | TrackerSpecialFilter, number>>(previous =>
+      reuseIfSameRecord(
+        previous,
+        torrents.value.reduce(
+          (acc, torrent) => {
+            const trackers = trackerStore.torrentHostnameTrackers.get(torrent.hash) ?? []
+            if (trackers.length === 0) {
+              acc[TrackerSpecialFilter.UNTRACKED] = (acc[TrackerSpecialFilter.UNTRACKED] ?? 0) + 1
+              return acc
             }
-            acc[tracker] += 1
-          })
-          return acc
-        },
-        {} as Record<string | TrackerSpecialFilter, number>
+
+            if (torrent.tracker === '' && !torrentStateNotAnnounced.includes(torrent.state)) {
+              acc[TrackerSpecialFilter.NOT_WORKING] = (acc[TrackerSpecialFilter.NOT_WORKING] ?? 0) + 1
+            }
+            if (torrent.has_tracker_error) {
+              acc[TrackerSpecialFilter.TRACKER_ERROR] = (acc[TrackerSpecialFilter.TRACKER_ERROR] ?? 0) + 1
+            }
+            if (torrent.has_other_announce_error) {
+              acc[TrackerSpecialFilter.ANNOUNCE_ERROR] = (acc[TrackerSpecialFilter.ANNOUNCE_ERROR] ?? 0) + 1
+            }
+            if (torrent.has_tracker_warning) {
+              acc[TrackerSpecialFilter.TRACKER_WARNING] = (acc[TrackerSpecialFilter.TRACKER_WARNING] ?? 0) + 1
+            }
+
+            trackers.forEach(tracker => {
+              if (!acc[tracker]) {
+                acc[tracker] = 0
+              }
+              acc[tracker] += 1
+            })
+            return acc
+          },
+          {} as Record<string | TrackerSpecialFilter, number>
+        )
       )
     )
     whenever(
@@ -212,17 +229,21 @@ export const useTorrentStore = defineStore(
       torrent => [torrent.name, torrent.hash, torrent.download_path, torrent.savePath]
     )
 
-    const filteredAndSortedTorrents = useSorted(filteredTorrents, (a, b) => {
-      let i = 0
-      let compareResult = 0
-      while (i < sortCriterias.value.length && compareResult === 0) {
-        const { value, reverse } = sortCriterias.value.at(i++)!
-        compareResult = comparatorMap[value](a, b, !reverse)
+    const filteredAndSortedTorrents = computed<VtTorrent[]>(previous => {
+      // Resolve the comparators once: reading the (reactive) criterias inside the comparator is expensive when it runs n log n times
+      const steps = sortCriterias.value.map(({ value, reverse }) => ({ compare: comparatorMap[value], isAsc: !reverse }))
+      function compare(a: VtTorrent, b: VtTorrent) {
+        for (const step of steps) {
+          const result = step.compare(a, b, step.isAsc)
+          if (result !== 0) return result
+        }
+        return comparatorMap.hash(a, b, true)
       }
-      if (compareResult === 0) {
-        compareResult = comparatorMap.hash(a, b, true)
-      }
-      return compareResult
+
+      return reuseIfSame(
+        previous,
+        sortFromPrevious(filteredTorrents.value, previous ?? [], torrent => torrent.hash, compare)
+      )
     })
 
     function syncFromMaindata(fullUpdate: boolean, entries: [string, Partial<RawQbitTorrent>][], removed?: string[]) {
@@ -230,6 +251,9 @@ export const useTorrentStore = defineStore(
         _torrents.value = new Map(entries as [string, RawQbitTorrent][])
         return
       }
+
+      // Most polls on a quiet server carry no torrent changes: don't re-run the whole filter/sort pipeline for nothing
+      if (entries.length === 0 && !removed?.length) return
 
       for (const [hash, qbitTorrent] of entries) {
         const torrent = _torrents.value.get(hash)
@@ -445,5 +469,5 @@ export const useTorrentStore = defineStore(
 )
 
 if (import.meta.hot) {
-  import.meta.hot.accept(acceptHMRUpdate(useTorrentDetailStore, import.meta.hot))
+  import.meta.hot.accept(acceptHMRUpdate(useTorrentStore, import.meta.hot))
 }

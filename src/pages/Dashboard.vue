@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import TRC from '@/components/Dashboard/RightClick.vue'
@@ -8,13 +9,14 @@ import Toolbar from '@/components/Dashboard/Toolbar.vue'
 import GridView from '@/components/Dashboard/Views/Grid/GridView.vue'
 import ListView from '@/components/Dashboard/Views/List/ListView.vue'
 import TableView from '@/components/Dashboard/Views/Table/TableView.vue'
-import { useI18nUtils } from '@/composables'
+import { useI18nUtils, useSafeArea } from '@/composables'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
 import { doesCommand, getTouchPoint } from '@/helpers'
 import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RightClickProperties, Torrent as TorrentType } from '@/types/vuetorrent'
 
 const { height: deviceHeight, mdAndDown } = useDisplay()
+const { appBarHeight } = useSafeArea()
 const { t } = useI18nUtils()
 const router = useRouter()
 const dashboardStore = useDashboardStore()
@@ -35,21 +37,23 @@ const rightClickProperties = ref<RightClickProperties>({
   offset: [0, 0],
 })
 
+const toolbarRef = useTemplateRef<HTMLElement>('toolbarRef')
+// The toolbar wraps on narrow screens, so its height can't be assumed. Until it is measured, use the height of its unwrapped layout.
+const { height: toolbarHeight } = useElementSize(toolbarRef, { width: 0, height: mdAndDown.value ? 112 : 56 })
+
 const height = computed(() => {
-  // 64px for the topbar
+  // the app bar (toolbar + safe area)
   // 8px for the top padding
-  // 56px for the filter text field (only on xs/sm device)
-  // 56px for the toolbar
+  // the dashboard toolbar (search field on xs/sm devices, controls, quick filters), including its margins
   // 48px for the multiple selection row
   // 8px for the pagination margin
   // 58px for the bottom pagination
   return Math.max(
     150,
     deviceHeight.value -
-      64 -
+      appBarHeight.value -
       8 -
-      (mdAndDown.value ? 56 : 0) -
-      56 -
+      toolbarHeight.value -
       (dashboardStore.isSelectionMultiple ? 48 : 0) -
       8 -
       (!isInfiniteScrollActive.value && pageCount.value > 1 ? 58 : 0)
@@ -218,7 +222,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="pt-2 px-1 px-sm-4">
-    <Toolbar />
+    <div ref="toolbarRef" class="toolbar-wrapper">
+      <Toolbar />
+    </div>
 
     <v-row class="ma-0 pa-0">
       <v-expand-transition>
@@ -284,3 +290,10 @@ onBeforeUnmount(() => {
 
   <TRC v-model="rightClickProperties" />
 </template>
+
+<style scoped>
+/* Contain the toolbar's margins so that its measured height includes them */
+.toolbar-wrapper {
+  display: flow-root;
+}
+</style>
