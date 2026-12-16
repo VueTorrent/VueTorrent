@@ -13,7 +13,7 @@ export const usePreferenceStore = defineStore(
       yield fetchPreferences()
     }).drop()
 
-    /** Server snapshot. Written by fetch. */
+    /** Server snapshot. Written to by fetch. */
     const preferences = ref<AppPreferences>()
     /** Local copy edited by the settings UI. */
     const draft = ref<AppPreferences>()
@@ -50,8 +50,8 @@ export const usePreferenceStore = defineStore(
     }
 
     /**
-     * Save only the given preferences, leaving all other unsaved edits in the
-     * draft untouched. No refetch is done.
+     * Save only the given preferences, leaving all other unsaved edits in the draft untouched.
+     * No refetch is done.
      */
     async function patchPreferences(payload: AppPreferencesPayload) {
       await setPreferences(payload)
