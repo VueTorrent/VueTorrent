@@ -1,17 +1,28 @@
 <script setup lang="ts">
+import { useTimeoutFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, ref, watch, type Component } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch, type Component } from 'vue'
 import BottomActions from './SideWidgets/BottomActions.vue'
 import { useDashboardStore, useNavbarStore, useSidebarStore } from '@/stores'
 import { SidebarWidget } from '@/types/vuetorrent'
 
-const CurrentSpeed = defineAsyncComponent(() => import('./SideWidgets/CurrentSpeed.vue'))
-const SpeedGraph = defineAsyncComponent(() => import('./SideWidgets/SpeedGraph.vue'))
-const TransferStats = defineAsyncComponent(() => import('./SideWidgets/TransferStats.vue'))
-const FreeSpace = defineAsyncComponent(() => import('./SideWidgets/FreeSpace.vue'))
-const PerformanceStats = defineAsyncComponent(() => import('./SideWidgets/PerformanceStats.vue'))
-const ConnectionStats = defineAsyncComponent(() => import('./SideWidgets/ConnectionStats.vue'))
-const Filters = defineAsyncComponent(() => import('./SideWidgets/Filters.vue'))
+const loaders = {
+  CurrentSpeed: () => import('./SideWidgets/CurrentSpeed.vue'),
+  SpeedGraph: () => import('./SideWidgets/SpeedGraph.vue'),
+  TransferStats: () => import('./SideWidgets/TransferStats.vue'),
+  FreeSpace: () => import('./SideWidgets/FreeSpace.vue'),
+  PerformanceStats: () => import('./SideWidgets/PerformanceStats.vue'),
+  ConnectionStats: () => import('./SideWidgets/ConnectionStats.vue'),
+  Filters: () => import('./SideWidgets/Filters.vue'),
+}
+
+const CurrentSpeed = defineAsyncComponent(loaders.CurrentSpeed)
+const SpeedGraph = defineAsyncComponent(loaders.SpeedGraph)
+const TransferStats = defineAsyncComponent(loaders.TransferStats)
+const FreeSpace = defineAsyncComponent(loaders.FreeSpace)
+const PerformanceStats = defineAsyncComponent(loaders.PerformanceStats)
+const ConnectionStats = defineAsyncComponent(loaders.ConnectionStats)
+const Filters = defineAsyncComponent(loaders.Filters)
 
 const dashboardStore = useDashboardStore()
 const { isDrawerOpen } = storeToRefs(useNavbarStore())
@@ -23,6 +34,25 @@ const { sidebarWidgets, isDrawerRight, filters } = storeToRefs(useSidebarStore()
 const hasBeenOpened = ref(isDrawerOpen.value)
 watch(isDrawerOpen, isOpen => {
   if (isOpen) hasBeenOpened.value = true
+})
+
+// Download the widgets in the background once the page has had time to load its data, so that the first time the drawer is opened they are
+// already there and it doesn't fill in while it slides open. Importing them only fetches the code, it doesn't mount anything.
+const PREFETCH_DELAY_MS = 2500
+function loadWidgets() {
+  Object.values(loaders).forEach(load => void load().catch(() => undefined))
+}
+const { start: prefetchWidgets } = useTimeoutFn(
+  () => {
+    // Safari has no requestIdleCallback
+    if ('requestIdleCallback' in window) window.requestIdleCallback(loadWidgets)
+    else loadWidgets()
+  },
+  PREFETCH_DELAY_MS,
+  { immediate: false }
+)
+onMounted(() => {
+  if (!hasBeenOpened.value) prefetchWidgets()
 })
 
 const components: Record<string, Component> = {
