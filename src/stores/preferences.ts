@@ -13,7 +13,7 @@ export const usePreferenceStore = defineStore(
       yield fetchPreferences()
     }).drop()
 
-    /** Server snapshot. Only written by fetch, never edited by the UI. */
+    /** Server snapshot. Written by fetch. */
     const preferences = ref<AppPreferences>()
     /** Local copy edited by the settings UI. */
     const draft = ref<AppPreferences>()
