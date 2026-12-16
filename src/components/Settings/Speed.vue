@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { useI18nUtils } from '@/composables'
 import { SchedulerDays } from '@/constants/qbit/AppPreferences'
 import { usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
-const preferenceStore = usePreferenceStore()
+const { draft: pref } = storeToRefs(usePreferenceStore())
 
 const schedulerOptions = ref([
   { title: t('constants.scheduler.everyDay'), value: SchedulerDays.EVERY_DAY },
@@ -21,28 +22,28 @@ const schedulerOptions = ref([
 ])
 
 const upLimit = computed({
-  get: () => preferenceStore.preferences!.up_limit / 1024,
-  set: (value: number) => (preferenceStore.preferences!.up_limit = value * 1024),
+  get: () => pref.value!.up_limit / 1024,
+  set: (value: number) => (pref.value!.up_limit = value * 1024),
 })
 const dlLimit = computed({
-  get: () => preferenceStore.preferences!.dl_limit / 1024,
-  set: (value: number) => (preferenceStore.preferences!.dl_limit = value * 1024),
+  get: () => pref.value!.dl_limit / 1024,
+  set: (value: number) => (pref.value!.dl_limit = value * 1024),
 })
 
 const altUpLimit = computed({
-  get: () => preferenceStore.preferences!.alt_up_limit / 1024,
-  set: (value: number) => (preferenceStore.preferences!.alt_up_limit = value * 1024),
+  get: () => pref.value!.alt_up_limit / 1024,
+  set: (value: number) => (pref.value!.alt_up_limit = value * 1024),
 })
 const altDlLimit = computed({
-  get: () => preferenceStore.preferences!.alt_dl_limit / 1024,
-  set: (value: number) => (preferenceStore.preferences!.alt_dl_limit = value * 1024),
+  get: () => pref.value!.alt_dl_limit / 1024,
+  set: (value: number) => (pref.value!.alt_dl_limit = value * 1024),
 })
 
 const hourRules = [(v: number) => (v >= 0 && v <= 23) || '0–23']
 const minRules = [(v: number) => (v >= 0 && v <= 59) || '0–59']
 
 function clampSchedule() {
-  const p = preferenceStore.preferences!
+  const p = pref.value!
   p.schedule_from_hour = Math.max(0, Math.min(23, p.schedule_from_hour))
   p.schedule_from_min = Math.max(0, Math.min(59, p.schedule_from_min))
   p.schedule_to_hour = Math.max(0, Math.min(23, p.schedule_to_hour))
@@ -101,7 +102,7 @@ function clampSchedule() {
     <v-divider class="mt-2" />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.scheduler_enabled" hide-details :label="t('settings.speed.scheduler.subheader')" />
+      <v-checkbox v-model="pref!.scheduler_enabled" hide-details :label="t('settings.speed.scheduler.subheader')" />
     </v-list-item>
 
     <v-list-item>
@@ -110,59 +111,26 @@ function clampSchedule() {
           <v-list-subheader>{{ t('settings.speed.scheduler.from') }}</v-list-subheader>
         </v-col>
         <v-col cols="4" md="2">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.schedule_from_hour"
-            :disabled="!preferenceStore.preferences!.scheduler_enabled"
-            type="number"
-            min="0"
-            max="23"
-            :rules="hourRules"
-            @blur="clampSchedule" />
+          <v-text-field v-model.number="pref!.schedule_from_hour" :disabled="!pref!.scheduler_enabled" type="number" min="0" max="23" :rules="hourRules" @blur="clampSchedule" />
         </v-col>
         <v-col cols="4" md="2">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.schedule_from_min"
-            :disabled="!preferenceStore.preferences!.scheduler_enabled"
-            type="number"
-            min="0"
-            max="59"
-            :rules="minRules"
-            @blur="clampSchedule" />
+          <v-text-field v-model.number="pref!.schedule_from_min" :disabled="!pref!.scheduler_enabled" type="number" min="0" max="59" :rules="minRules" @blur="clampSchedule" />
         </v-col>
 
         <v-col cols="4" md="2">
           <v-list-subheader>{{ t('settings.speed.scheduler.to') }}</v-list-subheader>
         </v-col>
         <v-col cols="4" md="2">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.schedule_to_hour"
-            :disabled="!preferenceStore.preferences!.scheduler_enabled"
-            type="number"
-            min="0"
-            max="23"
-            :rules="hourRules"
-            @blur="clampSchedule" />
+          <v-text-field v-model.number="pref!.schedule_to_hour" :disabled="!pref!.scheduler_enabled" type="number" min="0" max="23" :rules="hourRules" @blur="clampSchedule" />
         </v-col>
         <v-col cols="4" md="2">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.schedule_to_min"
-            :disabled="!preferenceStore.preferences!.scheduler_enabled"
-            type="number"
-            min="0"
-            max="59"
-            :rules="minRules"
-            @blur="clampSchedule" />
+          <v-text-field v-model.number="pref!.schedule_to_min" :disabled="!pref!.scheduler_enabled" type="number" min="0" max="59" :rules="minRules" @blur="clampSchedule" />
         </v-col>
       </v-row>
     </v-list-item>
 
     <v-list-item>
-      <v-select
-        v-model="preferenceStore.preferences!.scheduler_days"
-        :disabled="!preferenceStore.preferences!.scheduler_enabled"
-        hide-details
-        :items="schedulerOptions"
-        :label="t('settings.speed.scheduler.when')" />
+      <v-select v-model="pref!.scheduler_days" :disabled="!pref!.scheduler_enabled" hide-details :items="schedulerOptions" :label="t('settings.speed.scheduler.when')" />
     </v-list-item>
 
     <v-divider class="mt-3" />
@@ -170,15 +138,15 @@ function clampSchedule() {
     <v-list-subheader>{{ t('settings.speed.subheader.settings') }}</v-list-subheader>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.limit_utp_rate" hide-details :label="t('settings.speed.settings.applyToUtp')" />
+      <v-checkbox v-model="pref!.limit_utp_rate" hide-details :label="t('settings.speed.settings.applyToUtp')" />
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.limit_tcp_overhead" hide-details :label="t('settings.speed.settings.applyToTransportOverhead')" />
+      <v-checkbox v-model="pref!.limit_tcp_overhead" hide-details :label="t('settings.speed.settings.applyToTransportOverhead')" />
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.limit_lan_peers" hide-details :label="t('settings.speed.settings.applyToPeersOnLan')" />
+      <v-checkbox v-model="pref!.limit_lan_peers" hide-details :label="t('settings.speed.settings.applyToPeersOnLan')" />
     </v-list-item>
   </v-list>
 </template>

@@ -18,7 +18,7 @@ import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
-const { preferences: pref } = storeToRefs(usePreferenceStore())
+const { draft: pref } = storeToRefs(usePreferenceStore())
 
 const pythonExecutablePathField = ref<InstanceType<typeof ServerPathField>>()
 

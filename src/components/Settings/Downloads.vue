@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeMount, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
@@ -12,7 +13,7 @@ type MonitoredFolder = { monitoredFolderPath: string; saveType: ScanDirs | -1; o
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
-const preferenceStore = usePreferenceStore()
+const { draft: pref } = storeToRefs(usePreferenceStore())
 
 const autoDeleteModeOptions = [
   { title: t('constants.auto_delete_mode.never'), value: AppPreferences.AutoDeleteMode.NEVER },
@@ -84,21 +85,21 @@ const monitoredFolderPathField = ref<InstanceType<typeof ServerPathField>>()
 const monitoredFolderOtherPathField = ref<InstanceType<typeof ServerPathField>>()
 
 const addStoppedEnabled = computed({
-  get: () => preferenceStore.preferences!.add_stopped_enabled ?? preferenceStore.preferences!.start_paused_enabled,
+  get: () => pref.value!.add_stopped_enabled ?? pref.value!.start_paused_enabled,
   set(v) {
-    if (!preferenceStore.preferences) return
-    preferenceStore.preferences.add_stopped_enabled = v
-    preferenceStore.preferences.start_paused_enabled = v
+    if (!pref.value) return
+    pref.value.add_stopped_enabled = v
+    pref.value.start_paused_enabled = v
   },
 })
 
 onBeforeMount(() => {
   if (!usesTorrentFilesBackup.value) {
-    isExportDirEnabled.value = !!preferenceStore.preferences!.export_dir?.length
-    isExportDirFinEnabled.value = !!preferenceStore.preferences!.export_dir_fin?.length
+    isExportDirEnabled.value = !!pref.value!.export_dir?.length
+    isExportDirFinEnabled.value = !!pref.value!.export_dir_fin?.length
   }
 
-  Object.entries(preferenceStore.preferences!.scan_dirs).forEach(entry => {
+  Object.entries(pref.value!.scan_dirs).forEach(entry => {
     const [k, v] = entry
 
     let saveType, otherPath
@@ -115,12 +116,12 @@ onBeforeMount(() => {
 
 watch(isExportDirEnabled, enabled => {
   if (!enabled) {
-    preferenceStore.preferences!.export_dir = ''
+    pref.value!.export_dir = ''
   }
 })
 watch(isExportDirFinEnabled, enabled => {
   if (!enabled) {
-    preferenceStore.preferences!.export_dir_fin = ''
+    pref.value!.export_dir_fin = ''
   }
 })
 
@@ -161,7 +162,7 @@ function convertSettings() {
   monitoredFoldersData.value.forEach(folder => {
     scan_dirs[folder.monitoredFolderPath] = folder.saveType === -1 ? folder.otherPath : folder.saveType
   })
-  preferenceStore.preferences!.scan_dirs = scan_dirs
+  pref.value!.scan_dirs = scan_dirs
 }
 
 function closeDialog() {
@@ -204,31 +205,27 @@ defineExpose({
     <v-list-subheader>{{ t('settings.downloads.whenAddTorrent.subheader') }}</v-list-subheader>
 
     <v-list-item>
-      <v-select v-model="preferenceStore.preferences!.torrent_content_layout" hide-details :items="contentLayoutOptions" :label="t('constants.contentLayout.title')" />
+      <v-select v-model="pref!.torrent_content_layout" hide-details :items="contentLayoutOptions" :label="t('constants.contentLayout.title')" />
 
-      <v-checkbox v-model="preferenceStore.preferences!.add_to_top_of_queue" hide-details :label="t('settings.downloads.whenAddTorrent.addToTopOfQueue')" />
+      <v-checkbox v-model="pref!.add_to_top_of_queue" hide-details :label="t('settings.downloads.whenAddTorrent.addToTopOfQueue')" />
 
-      <v-checkbox v-model="preferenceStore.preferences!.merge_trackers" hide-details :label="t('settings.downloads.whenAddTorrent.mergeTrackers')" />
+      <v-checkbox v-model="pref!.merge_trackers" hide-details :label="t('settings.downloads.whenAddTorrent.mergeTrackers')" />
 
       <v-checkbox v-model="addStoppedEnabled" hide-details :label="t('settings.downloads.whenAddTorrent.doNotAutoStart')" />
 
-      <v-select v-model="preferenceStore.preferences!.torrent_stop_condition" :items="stopConditionOptions" :label="t('constants.stopCondition.title')" />
+      <v-select v-model="pref!.torrent_stop_condition" :items="stopConditionOptions" :label="t('constants.stopCondition.title')" />
 
-      <v-select v-model="preferenceStore.preferences!.auto_delete_mode" :items="autoDeleteModeOptions" :label="t('settings.downloads.whenAddTorrent.autoDeleteMode')" />
+      <v-select v-model="pref!.auto_delete_mode" :items="autoDeleteModeOptions" :label="t('settings.downloads.whenAddTorrent.autoDeleteMode')" />
     </v-list-item>
 
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.preallocate_all" hide-details :label="t('settings.downloads.publicSettings.preAllocateDisk')" />
+      <v-checkbox v-model="pref!.preallocate_all" hide-details :label="t('settings.downloads.publicSettings.preAllocateDisk')" />
 
-      <v-checkbox v-model="preferenceStore.preferences!.incomplete_files_ext" hide-details :label="t('settings.downloads.publicSettings.appendQBExtension')" />
+      <v-checkbox v-model="pref!.incomplete_files_ext" hide-details :label="t('settings.downloads.publicSettings.appendQBExtension')" />
 
-      <v-checkbox
-        v-if="appStore.usesQbit5"
-        v-model="preferenceStore.preferences!.use_unwanted_folder"
-        hide-details
-        :label="t('settings.downloads.publicSettings.useUnwantedFolder')" />
+      <v-checkbox v-if="appStore.usesQbit5" v-model="pref!.use_unwanted_folder" hide-details :label="t('settings.downloads.publicSettings.useUnwantedFolder')" />
     </v-list-item>
 
     <v-divider />
@@ -237,46 +234,27 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="12">
-          <v-select
-            v-model="preferenceStore.preferences!.auto_tmm_enabled"
-            :items="defaultTMMOptions"
-            hide-details
-            :label="t('settings.downloads.saveManagement.autoTMMEnabled')" />
+          <v-select v-model="pref!.auto_tmm_enabled" :items="defaultTMMOptions" hide-details :label="t('settings.downloads.saveManagement.autoTMMEnabled')" />
         </v-col>
 
         <v-col cols="12" md="4">
-          <v-select
-            v-model="preferenceStore.preferences!.torrent_changed_tmm_enabled"
-            :items="paramChangedTMMOptions"
-            hide-details
-            :label="t('settings.downloads.saveManagement.torrentChangedTMM')" />
+          <v-select v-model="pref!.torrent_changed_tmm_enabled" :items="paramChangedTMMOptions" hide-details :label="t('settings.downloads.saveManagement.torrentChangedTMM')" />
         </v-col>
         <v-col cols="12" md="4">
-          <v-select
-            v-model="preferenceStore.preferences!.save_path_changed_tmm_enabled"
-            :items="paramChangedTMMOptions"
-            hide-details
-            :label="t('settings.downloads.saveManagement.savePathChangedTMM')" />
+          <v-select v-model="pref!.save_path_changed_tmm_enabled" :items="paramChangedTMMOptions" hide-details :label="t('settings.downloads.saveManagement.savePathChangedTMM')" />
         </v-col>
         <v-col cols="12" md="4">
-          <v-select
-            v-model="preferenceStore.preferences!.category_changed_tmm_enabled"
-            :items="paramChangedTMMOptions"
-            hide-details
-            :label="t('settings.downloads.saveManagement.categoryChangedTMM')" />
+          <v-select v-model="pref!.category_changed_tmm_enabled" :items="paramChangedTMMOptions" hide-details :label="t('settings.downloads.saveManagement.categoryChangedTMM')" />
         </v-col>
 
         <v-col v-if="appStore.usesQbit5" cols="12" class="py-0">
-          <v-checkbox
-            v-model="preferenceStore.preferences!.use_category_paths_in_manual_mode"
-            hide-details
-            :label="t('settings.downloads.saveManagement.useCategoryPathInManualMode')" />
+          <v-checkbox v-model="pref!.use_category_paths_in_manual_mode" hide-details :label="t('settings.downloads.saveManagement.useCategoryPathInManualMode')" />
         </v-col>
 
         <v-col cols="12">
           <ServerPathField
             ref="savePathField"
-            v-model="preferenceStore.preferences!.save_path"
+            v-model="pref!.save_path"
             :history-key="HistoryKey.DEFAULT_SAVE_PATH"
             :mode="PathSelectionMode.DIRECTORY"
             hide-details
@@ -285,13 +263,13 @@ defineExpose({
 
         <v-col cols="12">
           <div class="d-flex align-center">
-            <span><v-checkbox-btn v-model="preferenceStore.preferences!.temp_path_enabled" /></span>
+            <span><v-checkbox-btn v-model="pref!.temp_path_enabled" /></span>
             <ServerPathField
               ref="tempPathField"
-              v-model="preferenceStore.preferences!.temp_path"
+              v-model="pref!.temp_path"
               :history-key="HistoryKey.TEMP_PATH"
               :mode="PathSelectionMode.DIRECTORY"
-              :disabled="!preferenceStore.preferences!.temp_path_enabled"
+              :disabled="!pref!.temp_path_enabled"
               hide-details
               :title="t('settings.downloads.saveManagement.keepIncomplete')" />
           </div>
@@ -302,7 +280,7 @@ defineExpose({
             <span><v-checkbox-btn v-model="isExportDirEnabled" /></span>
             <ServerPathField
               ref="exportDirField"
-              v-model="preferenceStore.preferences!.export_dir"
+              v-model="pref!.export_dir"
               :history-key="HistoryKey.EXPORT_DIR"
               :mode="PathSelectionMode.DIRECTORY"
               :disabled="!isExportDirEnabled"
@@ -316,7 +294,7 @@ defineExpose({
             <span><v-checkbox-btn v-model="isExportDirFinEnabled" /></span>
             <ServerPathField
               ref="exportDirFinField"
-              v-model="preferenceStore.preferences!.export_dir_fin"
+              v-model="pref!.export_dir_fin"
               :history-key="HistoryKey.EXPORT_DIR"
               :mode="PathSelectionMode.DIRECTORY"
               :disabled="!isExportDirFinEnabled"
@@ -335,13 +313,13 @@ defineExpose({
         <v-row>
           <v-col cols="12">
             <div class="d-flex align-center">
-              <span><v-checkbox-btn v-model="preferenceStore.preferences!.torrent_files_backup_enabled" /></span>
+              <span><v-checkbox-btn v-model="pref!.torrent_files_backup_enabled" /></span>
               <ServerPathField
                 ref="torrentBackupDirField"
-                v-model="preferenceStore.preferences!.torrent_files_backup_dir"
+                v-model="pref!.torrent_files_backup_dir"
                 :history-key="HistoryKey.EXPORT_DIR"
                 :mode="PathSelectionMode.DIRECTORY"
-                :disabled="!preferenceStore.preferences!.torrent_files_backup_enabled"
+                :disabled="!pref!.torrent_files_backup_enabled"
                 hide-details
                 :title="t('settings.downloads.saveManagement.torrentFilesBackupDir')" />
             </div>
@@ -349,20 +327,20 @@ defineExpose({
 
           <v-col cols="12">
             <div class="d-flex align-center">
-              <span><v-checkbox-btn v-model="preferenceStore.preferences!.torrent_files_finished_backup_dir_enabled" /></span>
+              <span><v-checkbox-btn v-model="pref!.torrent_files_finished_backup_dir_enabled" /></span>
               <ServerPathField
                 ref="torrentBackupFinishedDirField"
-                v-model="preferenceStore.preferences!.torrent_files_finished_backup_dir"
+                v-model="pref!.torrent_files_finished_backup_dir"
                 :history-key="HistoryKey.EXPORT_DIR"
                 :mode="PathSelectionMode.DIRECTORY"
-                :disabled="!preferenceStore.preferences!.torrent_files_finished_backup_dir_enabled"
+                :disabled="!pref!.torrent_files_finished_backup_dir_enabled"
                 hide-details
                 :title="t('settings.downloads.saveManagement.torrentFilesFinishedBackupDir')" />
             </div>
           </v-col>
 
           <v-col cols="12" class="py-0">
-            <v-checkbox v-model="preferenceStore.preferences!.remove_torrent_file_backup" hide-details :label="t('settings.downloads.saveManagement.removeTorrentFileBackup')" />
+            <v-checkbox v-model="pref!.remove_torrent_file_backup" hide-details :label="t('settings.downloads.saveManagement.removeTorrentFileBackup')" />
           </v-col>
         </v-row>
       </v-list-item>
@@ -463,12 +441,12 @@ defineExpose({
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.excluded_file_names_enabled" hide-details :label="t('settings.downloads.excludedFileNames.label')" />
+      <v-checkbox v-model="pref!.excluded_file_names_enabled" hide-details :label="t('settings.downloads.excludedFileNames.label')" />
     </v-list-item>
     <v-list-item>
       <v-textarea
-        v-model="preferenceStore.preferences!.excluded_file_names"
-        :disabled="!preferenceStore.preferences!.excluded_file_names_enabled"
+        v-model="pref!.excluded_file_names"
+        :disabled="!pref!.excluded_file_names_enabled"
         clearable
         auto-grow
         persistent-hint
@@ -478,59 +456,47 @@ defineExpose({
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.mail_notification_enabled" hide-details :label="t('settings.downloads.mailNotification.enabled')" />
+      <v-checkbox v-model="pref!.mail_notification_enabled" hide-details :label="t('settings.downloads.mailNotification.enabled')" />
     </v-list-item>
     <v-list-item>
-      <v-text-field
-        v-model="preferenceStore.preferences!.mail_notification_sender"
-        :disabled="!preferenceStore.preferences!.mail_notification_enabled"
-        hide-details
-        :label="t('settings.downloads.mailNotification.from')" />
+      <v-text-field v-model="pref!.mail_notification_sender" :disabled="!pref!.mail_notification_enabled" hide-details :label="t('settings.downloads.mailNotification.from')" />
     </v-list-item>
     <v-list-item>
-      <v-text-field
-        v-model="preferenceStore.preferences!.mail_notification_email"
-        :disabled="!preferenceStore.preferences!.mail_notification_enabled"
-        hide-details
-        :label="t('settings.downloads.mailNotification.to')" />
+      <v-text-field v-model="pref!.mail_notification_email" :disabled="!pref!.mail_notification_enabled" hide-details :label="t('settings.downloads.mailNotification.to')" />
     </v-list-item>
     <v-list-item>
-      <v-text-field
-        v-model="preferenceStore.preferences!.mail_notification_smtp"
-        :disabled="!preferenceStore.preferences!.mail_notification_enabled"
-        hide-details
-        :label="t('settings.downloads.mailNotification.smtpServer')" />
+      <v-text-field v-model="pref!.mail_notification_smtp" :disabled="!pref!.mail_notification_enabled" hide-details :label="t('settings.downloads.mailNotification.smtpServer')" />
     </v-list-item>
     <v-list-item>
       <v-checkbox
-        v-model="preferenceStore.preferences!.mail_notification_ssl_enabled"
-        :disabled="!preferenceStore.preferences!.mail_notification_enabled"
+        v-model="pref!.mail_notification_ssl_enabled"
+        :disabled="!pref!.mail_notification_enabled"
         hide-details
         :label="t('settings.downloads.mailNotification.sslEnabled')" />
     </v-list-item>
 
     <v-list-item>
       <v-checkbox
-        v-model="preferenceStore.preferences!.mail_notification_auth_enabled"
-        :disabled="!preferenceStore.preferences!.mail_notification_enabled"
+        v-model="pref!.mail_notification_auth_enabled"
+        :disabled="!pref!.mail_notification_enabled"
         hide-details
         :label="t('settings.downloads.mailNotification.authEnabled')" />
 
       <v-row>
         <v-col>
           <v-text-field
-            v-model="preferenceStore.preferences!.mail_notification_username"
-            :disabled="!preferenceStore.preferences!.mail_notification_enabled || !preferenceStore.preferences!.mail_notification_auth_enabled"
+            v-model="pref!.mail_notification_username"
+            :disabled="!pref!.mail_notification_enabled || !pref!.mail_notification_auth_enabled"
             hide-details
             :label="t('settings.downloads.mailNotification.username')" />
           <v-text-field
-            v-model="preferenceStore.preferences!.mail_notification_password"
-            :disabled="!preferenceStore.preferences!.mail_notification_enabled || !preferenceStore.preferences!.mail_notification_auth_enabled"
+            v-model="pref!.mail_notification_password"
+            :disabled="!pref!.mail_notification_enabled || !pref!.mail_notification_auth_enabled"
             hide-details
             :label="t('settings.downloads.mailNotification.password')"
             :type="showPassword ? 'text' : 'password'"
             :append-icon="
-              !preferenceStore.preferences!.mail_notification_enabled || !preferenceStore.preferences!.mail_notification_auth_enabled
+              !pref!.mail_notification_enabled || !pref!.mail_notification_auth_enabled
                 ? ''
                 : showPassword
                   ? 'mdi-eye'
@@ -553,18 +519,14 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="12" md="6">
-          <v-checkbox v-model="preferenceStore.preferences!.autorun_on_torrent_added_enabled" hide-details :label="t('settings.downloads.runExternalProgram.onAddedEnabled')" />
+          <v-checkbox v-model="pref!.autorun_on_torrent_added_enabled" hide-details :label="t('settings.downloads.runExternalProgram.onAddedEnabled')" />
           <v-text-field
-            v-model="preferenceStore.preferences!.autorun_on_torrent_added_program"
-            :disabled="!preferenceStore.preferences!.autorun_on_torrent_added_enabled"
+            v-model="pref!.autorun_on_torrent_added_program"
+            :disabled="!pref!.autorun_on_torrent_added_enabled"
             hide-details
             :label="t('settings.downloads.runExternalProgram.onAddedLabel')" />
-          <v-checkbox v-model="preferenceStore.preferences!.autorun_enabled" hide-details :label="t('settings.downloads.runExternalProgram.onFinishedEnabled')" />
-          <v-text-field
-            v-model="preferenceStore.preferences!.autorun_program"
-            :disabled="!preferenceStore.preferences!.autorun_enabled"
-            hide-details
-            :label="t('settings.downloads.runExternalProgram.onFinishedLabel')" />
+          <v-checkbox v-model="pref!.autorun_enabled" hide-details :label="t('settings.downloads.runExternalProgram.onFinishedEnabled')" />
+          <v-text-field v-model="pref!.autorun_program" :disabled="!pref!.autorun_enabled" hide-details :label="t('settings.downloads.runExternalProgram.onFinishedLabel')" />
         </v-col>
         <v-col cols="12" md="6">
           <v-card variant="outlined">

@@ -60,9 +60,8 @@ const innerTabV = ref('general')
 const isEnhancedEdition = computed(() => preferenceStore.preferences && Object.keys(preferenceStore.preferences).includes('public_trackers'))
 
 async function saveSettings() {
-  await preferenceStore.setPreferences()
+  await preferenceStore.saveDraft()
   toast.success(t('settings.saveSuccess'))
-  await preferenceStore.fetchPreferences()
 
   behaviorRef.value?.saveHistory()
   downloadsRef.value?.saveHistory()

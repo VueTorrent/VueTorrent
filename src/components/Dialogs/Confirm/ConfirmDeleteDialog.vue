@@ -29,8 +29,7 @@ async function saveDeleteState() {
   const newValue = deleteWithFiles.value
 
   if (appStore.usesQbit5) {
-    await preferenceStore.setPreferences({ delete_torrent_content_files: newValue })
-    await preferenceStore.fetchPreferences()
+    await preferenceStore.patchPreferences({ delete_torrent_content_files: newValue })
   } else {
     vuetorrentStore.deleteWithFiles = newValue
   }

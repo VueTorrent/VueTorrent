@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import ApiKeyGenerator from './ApiKeyGenerator.vue'
 import AutofillableField from '@/components/Core/AutofillableField.vue'
@@ -11,7 +12,7 @@ import { useAppStore, usePreferenceStore } from '@/stores'
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
-const preferenceStore = usePreferenceStore()
+const { draft: pref } = storeToRefs(usePreferenceStore())
 
 const dynDnsProviderOptions = [
   {
@@ -26,9 +27,9 @@ const dynDnsProviderOptions = [
 const dynDnsProviderLink = ref(dynDnsProviderOptions[0].value)
 
 const webUiPassword = computed({
-  get: () => preferenceStore.preferences!.web_ui_password || '',
+  get: () => pref.value!.web_ui_password || '',
   set: val => {
-    preferenceStore.preferences!.web_ui_password = val === '' ? undefined : val
+    pref.value!.web_ui_password = val === '' ? undefined : val
   },
 })
 
@@ -52,14 +53,14 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="9">
-          <v-text-field v-model="preferenceStore.preferences!.web_ui_address" hide-details :label="t('settings.webUI.interface.ipAddress')" />
+          <v-text-field v-model="pref!.web_ui_address" hide-details :label="t('settings.webUI.interface.ipAddress')" />
         </v-col>
         <v-col cols="3">
-          <v-text-field v-model="preferenceStore.preferences!.web_ui_port" hide-details :label="t('settings.webUI.interface.port')" />
+          <v-text-field v-model="pref!.web_ui_port" hide-details :label="t('settings.webUI.interface.port')" />
         </v-col>
 
         <v-col cols="12" class="pt-0">
-          <v-checkbox v-model="preferenceStore.preferences!.web_ui_upnp" hide-details :label="t('settings.webUI.interface.useUPnP')" />
+          <v-checkbox v-model="pref!.web_ui_upnp" hide-details :label="t('settings.webUI.interface.useUPnP')" />
         </v-col>
       </v-row>
     </v-list-item>
@@ -68,13 +69,13 @@ defineExpose({
       <v-row>
         <v-col cols="12">
           <div class="d-flex align-center">
-            <span><v-checkbox-btn v-model="preferenceStore.preferences!.alternative_webui_enabled" /></span>
+            <span><v-checkbox-btn v-model="pref!.alternative_webui_enabled" /></span>
             <ServerPathField
               ref="alternativeWebuiPathField"
-              v-model="preferenceStore.preferences!.alternative_webui_path"
+              v-model="pref!.alternative_webui_path"
               :history-key="HistoryKey.ALTERNATIVE_WEBUI_PATH"
               :mode="PathSelectionMode.DIRECTORY"
-              :disabled="!preferenceStore.preferences!.alternative_webui_enabled"
+              :disabled="!pref!.alternative_webui_enabled"
               hide-details
               :title="t('settings.webUI.interface.useAlternativeWebUI')" />
           </div>
@@ -90,7 +91,7 @@ defineExpose({
         <v-col cols="12" sm="6">
           <AutofillableField
             id="webui-username"
-            v-model="preferenceStore.preferences!.web_ui_username"
+            v-model="pref!.web_ui_username"
             :title="t('settings.webUI.authentication.username')"
             autocomplete="username"
             autofocus
@@ -112,13 +113,13 @@ defineExpose({
         </v-col>
 
         <v-col cols="12" class="py-0">
-          <v-checkbox v-model="preferenceStore.preferences!.bypass_local_auth" hide-details :label="t('settings.webUI.authentication.bypassLocalhost')" />
+          <v-checkbox v-model="pref!.bypass_local_auth" hide-details :label="t('settings.webUI.authentication.bypassLocalhost')" />
         </v-col>
         <v-col cols="12" class="pt-0">
-          <v-checkbox v-model="preferenceStore.preferences!.bypass_auth_subnet_whitelist_enabled" hide-details :label="t('settings.webUI.authentication.bypassWhitelist')" />
+          <v-checkbox v-model="pref!.bypass_auth_subnet_whitelist_enabled" hide-details :label="t('settings.webUI.authentication.bypassWhitelist')" />
           <v-textarea
-            v-model="preferenceStore.preferences!.bypass_auth_subnet_whitelist"
-            :disabled="!preferenceStore.preferences!.bypass_auth_subnet_whitelist_enabled"
+            v-model="pref!.bypass_auth_subnet_whitelist"
+            :disabled="!pref!.bypass_auth_subnet_whitelist_enabled"
             hide-details
             :placeholder="$t('settings.webUI.authentication.whitelistExamples')" />
         </v-col>
@@ -128,16 +129,12 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="12" sm="4">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.web_ui_max_auth_fail_count"
-            type="number"
-            hide-details
-            :label="t('settings.webUI.authentication.maxAttempts')" />
+          <v-text-field v-model.number="pref!.web_ui_max_auth_fail_count" type="number" hide-details :label="t('settings.webUI.authentication.maxAttempts')" />
         </v-col>
 
         <v-col cols="12" sm="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.web_ui_ban_duration"
+            v-model.number="pref!.web_ui_ban_duration"
             type="number"
             persistent-hint
             :hint="t('settings.webUI.authentication.banDurationHint')"
@@ -146,7 +143,7 @@ defineExpose({
 
         <v-col cols="12" sm="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.web_ui_session_timeout"
+            v-model.number="pref!.web_ui_session_timeout"
             type="number"
             persistent-hint
             :hint="t('settings.webUI.authentication.sessionTimeoutHint')"
@@ -160,25 +157,25 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="12" class="pb-0">
-          <v-checkbox v-model="preferenceStore.preferences!.use_https" hide-details :label="t('settings.webUI.https.subheader')" />
+          <v-checkbox v-model="pref!.use_https" hide-details :label="t('settings.webUI.https.subheader')" />
         </v-col>
         <v-col cols="12" class="pt-0">
           <ServerPathField
             ref="webUiHttpsCertPathField"
-            v-model="preferenceStore.preferences!.web_ui_https_cert_path"
+            v-model="pref!.web_ui_https_cert_path"
             :history-key="HistoryKey.WEBUI_HTTPS_PATH"
             :mode="PathSelectionMode.FILE"
-            :disabled="!preferenceStore.preferences!.use_https"
+            :disabled="!pref!.use_https"
             hide-details
             :title="t('settings.webUI.https.certificate')" />
         </v-col>
         <v-col cols="12">
           <ServerPathField
             ref="webUiHttpsKeyPathField"
-            v-model="preferenceStore.preferences!.web_ui_https_key_path"
+            v-model="pref!.web_ui_https_key_path"
             :history-key="HistoryKey.WEBUI_HTTPS_PATH"
             :mode="PathSelectionMode.FILE"
-            :disabled="!preferenceStore.preferences!.use_https"
+            :disabled="!pref!.use_https"
             hide-details
             :title="t('settings.webUI.https.key')" />
         </v-col>
@@ -195,34 +192,21 @@ defineExpose({
     <v-list-item>
       <v-row>
         <v-col cols="12" class="py-0">
-          <v-checkbox
-            v-model="preferenceStore.preferences!.web_ui_clickjacking_protection_enabled"
-            hide-details
-            density="compact"
-            :label="t('settings.webUI.security.clickjacking')" />
+          <v-checkbox v-model="pref!.web_ui_clickjacking_protection_enabled" hide-details density="compact" :label="t('settings.webUI.security.clickjacking')" />
         </v-col>
         <v-col cols="12" class="py-0">
-          <v-checkbox v-model="preferenceStore.preferences!.web_ui_csrf_protection_enabled" hide-details density="compact" :label="t('settings.webUI.security.csrf')" />
+          <v-checkbox v-model="pref!.web_ui_csrf_protection_enabled" hide-details density="compact" :label="t('settings.webUI.security.csrf')" />
         </v-col>
         <v-col cols="12" class="py-0">
-          <v-checkbox
-            v-model="preferenceStore.preferences!.web_ui_secure_cookie_enabled"
-            :disabled="!preferenceStore.preferences!.use_https"
-            hide-details
-            density="compact"
-            :label="t('settings.webUI.security.secureCookie')" />
+          <v-checkbox v-model="pref!.web_ui_secure_cookie_enabled" :disabled="!pref!.use_https" hide-details density="compact" :label="t('settings.webUI.security.secureCookie')" />
         </v-col>
         <v-col cols="12" class="py-0">
-          <v-checkbox
-            v-model="preferenceStore.preferences!.web_ui_host_header_validation_enabled"
-            hide-details
-            density="compact"
-            :label="t('settings.webUI.security.hostHeaderValidation')" />
+          <v-checkbox v-model="pref!.web_ui_host_header_validation_enabled" hide-details density="compact" :label="t('settings.webUI.security.hostHeaderValidation')" />
         </v-col>
         <v-col cols="12">
           <v-textarea
-            v-model="preferenceStore.preferences!.web_ui_domain_list"
-            :disabled="!preferenceStore.preferences!.web_ui_host_header_validation_enabled"
+            v-model="pref!.web_ui_domain_list"
+            :disabled="!pref!.web_ui_host_header_validation_enabled"
             auto-grow
             clearable
             persistent-hint
@@ -234,12 +218,12 @@ defineExpose({
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.web_ui_use_custom_http_headers_enabled" hide-details :label="t('settings.webUI.customHeaders')" />
+      <v-checkbox v-model="pref!.web_ui_use_custom_http_headers_enabled" hide-details :label="t('settings.webUI.customHeaders')" />
     </v-list-item>
     <v-list-item>
       <v-textarea
-        v-model="preferenceStore.preferences!.web_ui_custom_http_headers"
-        :disabled="!preferenceStore.preferences!.web_ui_use_custom_http_headers_enabled"
+        v-model="pref!.web_ui_custom_http_headers"
+        :disabled="!pref!.web_ui_use_custom_http_headers_enabled"
         auto-grow
         clearable
         persistent-hint
@@ -250,12 +234,12 @@ defineExpose({
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.web_ui_reverse_proxy_enabled" hide-details :label="t('settings.webUI.reverseProxySupport')" />
+      <v-checkbox v-model="pref!.web_ui_reverse_proxy_enabled" hide-details :label="t('settings.webUI.reverseProxySupport')" />
     </v-list-item>
     <v-list-item>
       <v-text-field
-        v-model="preferenceStore.preferences!.web_ui_reverse_proxies_list"
-        :disabled="!preferenceStore.preferences!.web_ui_reverse_proxy_enabled"
+        v-model="pref!.web_ui_reverse_proxies_list"
+        :disabled="!pref!.web_ui_reverse_proxy_enabled"
         clearable
         persistent-hint
         :hint="t('settings.webUI.proxiesListHint')"
@@ -265,25 +249,21 @@ defineExpose({
     <v-divider />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.dyndns_enabled" hide-details :label="t('settings.webUI.dynDns.subheader')" />
+      <v-checkbox v-model="pref!.dyndns_enabled" hide-details :label="t('settings.webUI.dynDns.subheader')" />
     </v-list-item>
     <v-list-item>
       <v-row>
         <v-col cols="8">
-          <v-select v-model="dynDnsProviderLink" :disabled="!preferenceStore.preferences!.dyndns_enabled" density="compact" hide-details :items="dynDnsProviderOptions" />
+          <v-select v-model="dynDnsProviderLink" :disabled="!pref!.dyndns_enabled" density="compact" hide-details :items="dynDnsProviderOptions" />
         </v-col>
         <v-col cols="4">
-          <ButtonLink :link="dynDnsProviderLink" :disabled="!preferenceStore.preferences!.dyndns_enabled" :text="t('settings.webUI.dynDns.registerBtn')" />
+          <ButtonLink :link="dynDnsProviderLink" :disabled="!pref!.dyndns_enabled" :text="t('settings.webUI.dynDns.registerBtn')" />
         </v-col>
       </v-row>
     </v-list-item>
 
     <v-list-item>
-      <v-text-field
-        v-model="preferenceStore.preferences!.dyndns_domain"
-        :disabled="!preferenceStore.preferences!.dyndns_enabled"
-        hide-details
-        :label="t('settings.webUI.dynDns.domainName')" />
+      <v-text-field v-model="pref!.dyndns_domain" :disabled="!pref!.dyndns_enabled" hide-details :label="t('settings.webUI.dynDns.domainName')" />
     </v-list-item>
 
     <v-list-item>
@@ -291,8 +271,8 @@ defineExpose({
         <v-col cols="12" sm="6" class="pb-0">
           <AutofillableField
             id="webui-dyndns-username"
-            v-model="preferenceStore.preferences!.dyndns_username"
-            :disabled="!preferenceStore.preferences!.dyndns_enabled"
+            v-model="pref!.dyndns_username"
+            :disabled="!pref!.dyndns_enabled"
             :title="t('settings.webUI.dynDns.username')"
             autocomplete="username"
             autofocus
@@ -301,9 +281,9 @@ defineExpose({
         <v-col cols="12" sm="6">
           <PasswordField
             id="webui-dyndns-password"
-            v-model="preferenceStore.preferences!.dyndns_password"
-            :disabled="!preferenceStore.preferences!.dyndns_enabled"
-            :hide-icon="!preferenceStore.preferences!.dyndns_enabled"
+            v-model="pref!.dyndns_password"
+            :disabled="!pref!.dyndns_enabled"
+            :hide-icon="!pref!.dyndns_enabled"
             :title="t('settings.webUI.dynDns.password')"
             autocapitalize="off"
             autocomplete="current-password"
