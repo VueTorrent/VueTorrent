@@ -2,6 +2,7 @@
 import { useSorted } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, mergeProps } from 'vue'
+import { useDisplay } from 'vuetify'
 import QuickFilters from './QuickFilters.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { useI18nUtils } from '@/composables'
@@ -19,6 +20,7 @@ const { isDrawerOpen } = storeToRefs(useNavbarStore())
 const torrentStore = useTorrentStore()
 const { sortCriterias } = storeToRefs(torrentStore)
 const vuetorrentStore = useVueTorrentStore()
+const { xs: isPhone } = useDisplay()
 
 type SortOption = { title: string; value: keyof Torrent; isPinned: boolean }
 
@@ -144,7 +146,7 @@ function toggleSelectMode() {
         <v-btn :icon="sortOption.reverse ? 'mdi-sort-descending' : 'mdi-sort-ascending'" v-bind="props" variant="plain" @click="inverseSort()" />
       </template>
     </v-tooltip>
-    <div class="d-flex align-center pl-2">
+    <div class="d-flex align-center pl-2" :class="{ 'sort-select-fluid': isPhone }">
       <v-select
         :model-value="sortOption.value"
         :items="torrentSortOptions"
@@ -152,7 +154,7 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
-        :style="`width: ${$vuetify.display.xs || ($vuetify.display.sm && isDrawerOpen) ? 140 : 260}px`"
+        :style="isPhone ? undefined : `width: ${$vuetify.display.sm && isDrawerOpen ? 140 : 260}px`"
         @update:model-value="setSortOption">
         <template #item="{ item, props: itemProps }">
           <v-list-item v-bind="itemProps" :title="item.title">
@@ -177,11 +179,14 @@ function toggleSelectMode() {
     </v-tooltip>
     <QuickFilters v-if="$vuetify.display.lgAndUp" class="mx-3" />
 
-    <v-spacer />
+    <v-spacer v-if="!isPhone" />
 
-    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select text-no-wrap ml-auto mr-2">
+    <div v-if="!isPhone" class="d-flex justify-end align-center text-uppercase text-body-medium text-select text-no-wrap ml-auto mr-2">
       {{ torrentCountString }}
     </div>
+  </div>
+  <div v-if="isPhone" class="torrent-count text-uppercase text-body-medium text-medium-emphasis text-select">
+    {{ torrentCountString }}
   </div>
   <QuickFilters v-if="!$vuetify.display.lgAndUp" class="mb-2" />
 </template>
@@ -190,5 +195,15 @@ function toggleSelectMode() {
 /* When the controls and the torrent count don't fit side by side the count wraps to its own line, instead of overflowing the page */
 .toolbar-row {
   row-gap: 4px;
+}
+
+/* On phones the sort select takes the room left by the buttons, instead of a fixed width that truncates its label */
+.sort-select-fluid {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.torrent-count {
+  margin: -4px 8px 8px;
 }
 </style>
