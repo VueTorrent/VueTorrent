@@ -100,7 +100,9 @@ const sortOption = computed({
 //   it sweep sideways. Mounting it ahead of time avoids that, but it holds about fifty options, so wait until the toolbar has rendered
 //   rather than slowing down the first paint.
 // - Its default transition scales the menu up from the select. On a tall list that squashes the options to a third of their height and
-//   slides them into place, so fade it in instead.
+//   slides them into place, so use a reveal instead (see the `sort-menu` classes below), which animates how much of the menu is shown
+//   without ever scaling the options themselves.
+const sortMenuTransition = computed(() => (vuetorrentStore.keepDefaultTransitions ? 'sort-menu' : 'fade-transition'))
 const isSortMenuPrepared = shallowRef(false)
 const { start: prepareSortMenu } = useTimeoutFn(() => (isSortMenuPrepared.value = true), 300, { immediate: false })
 onMounted(prepareSortMenu)
@@ -164,7 +166,7 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
-        :menu-props="{ eager: isSortMenuPrepared, transition: 'fade-transition' }"
+        :menu-props="{ eager: isSortMenuPrepared, transition: sortMenuTransition }"
         :style="isPhone ? undefined : `width: ${$vuetify.display.sm && isDrawerOpen ? 140 : 260}px`"
         @update:model-value="setSortOption">
         <template #item="{ item, props: itemProps }">
@@ -216,5 +218,56 @@ function toggleSelectMode() {
 
 .torrent-count {
   margin: -4px 8px 8px;
+}
+</style>
+
+<style>
+/*
+ * Opening animation of the sort menu: it is revealed from the top, as if growing out of the select, with a short fade and a few pixels of
+ * travel. This is not a scale: Vuetify's default scales a menu from the size of the select, which squashes a list this tall.
+ * The end state reaches past the menu so that its shadow isn't clipped while it animates. Timings and curves are Vuetify's own.
+ */
+.sort-menu-enter-active,
+.sort-menu-leave-active {
+  transition:
+    opacity 225ms cubic-bezier(0, 0, 0.2, 1),
+    transform 225ms cubic-bezier(0, 0, 0.2, 1),
+    -webkit-clip-path 225ms cubic-bezier(0, 0, 0.2, 1),
+    clip-path 225ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sort-menu-leave-active {
+  transition-duration: 125ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.sort-menu-enter-from,
+.sort-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+  -webkit-clip-path: inset(0 0 100% 0);
+  clip-path: inset(0 0 100% 0);
+}
+
+.sort-menu-enter-to,
+.sort-menu-leave-from {
+  opacity: 1;
+  transform: none;
+  -webkit-clip-path: inset(-10% -10% -10% -10%);
+  clip-path: inset(-10% -10% -10% -10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-menu-enter-active,
+  .sort-menu-leave-active {
+    transition-property: opacity;
+  }
+
+  .sort-menu-enter-from,
+  .sort-menu-leave-to {
+    transform: none;
+    -webkit-clip-path: none;
+    clip-path: none;
+  }
 }
 </style>
