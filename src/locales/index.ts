@@ -77,27 +77,45 @@ export async function loadLocaleMessages(locale: string) {
   return loader ? (await loader()).default : undefined
 }
 
+type LocaleComposer = Pick<Composer, 'messages' | 'setLocaleMessage' | 'locale'>
+
+/** The number of the latest language switch requested on each composer, to tell which load is still wanted when several overlap */
+const latestRequest = new WeakMap<object, number>()
+
 /**
  * Switch a composer to another language, fetching its messages first if they aren't loaded yet.
  * The previous language stays active until the new one is ready, so the UI never flashes untranslated keys.
+ *
+ * Switches can overlap, as loading a language takes a network request: when a later switch was requested in the meantime, this one is
+ * dropped instead of overwriting it. That includes switching to a language that is already loaded, which applies right away.
+ *
+ * @param load how to fetch the messages of a language, replaceable to control when they arrive
+ * @returns `true` when the language was applied, or when it was superseded by a more recent request; `false` when it could not be loaded
  */
-export async function applyLocale(composer: Pick<Composer, 'messages' | 'setLocaleMessage' | 'locale'>, locale: string) {
+export async function applyLocale(composer: LocaleComposer, locale: string, load: typeof loadLocaleMessages = loadLocaleMessages): Promise<boolean> {
+  const request = (latestRequest.get(composer) ?? 0) + 1
+  latestRequest.set(composer, request)
+
   // Read `messages` (a live ref) rather than `availableLocales`: the latter is a getter, so spreading a composer freezes it
   if (!(locale in composer.messages.value)) {
     try {
-      const localeMessages = await loadLocaleMessages(locale)
+      const localeMessages = await load(locale)
       if (localeMessages) {
+        // Keep the messages even if they are no longer wanted: they are free to reuse the next time this language is chosen
         composer.setLocaleMessage(locale, localeMessages)
       }
     } catch (error) {
       console.error(`Failed to load locale "${locale}", staying on "${composer.locale.value}"`, error)
-      return
+      return latestRequest.get(composer) !== request
     }
+
+    if (latestRequest.get(composer) !== request) return true
   }
 
   composer.locale.value = locale
   // Keep the document language in sync for screen readers and the browser's translate prompt
   if (typeof document !== 'undefined') document.documentElement.lang = locale
+  return true
 }
 
 export const defaultLocale = Locales.EN

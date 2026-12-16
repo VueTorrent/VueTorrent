@@ -11,7 +11,9 @@ import ViteFonts from 'unplugin-fonts/vite'
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd())
   const qBittorrentTarget = env.VITE_QBITTORRENT_TARGET ?? 'http://localhost:8080'
-  // Must stay in sync with the condition in src/services/qbit/index.ts that selects the mock provider at runtime
+  // The mock provider is used by the demo build, and by the dev server when it is asked for. This single decision is what leaves it out of the
+  // bundle (see the alias below) and what selects it at runtime (see src/services/qbit/index.ts, through `import.meta.env.VITE_MOCK_PROVIDER`),
+  // so the two cannot disagree. `import.meta.env.DEV` follows NODE_ENV rather than the Vite command, so it can't be used to decide either.
   const useMockProvider = mode === 'demo' || (command === 'serve' && env.VITE_USE_MOCK_PROVIDER === 'true')
 
   return {
@@ -40,6 +42,7 @@ export default defineConfig(({ mode, command }) => {
     },
     define: {
       'import.meta.env.VITE_PACKAGE_VERSION': JSON.stringify(process.env.npm_package_version),
+      'import.meta.env.VITE_MOCK_PROVIDER': JSON.stringify(String(useMockProvider)),
       'process.env': {},
     },
     plugins: [

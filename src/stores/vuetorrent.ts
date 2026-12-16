@@ -2,6 +2,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { toast } from 'vue3-toastify'
 import { useTheme } from 'vuetify'
 import { useI18nUtils } from '@/composables'
 import {
@@ -151,8 +152,16 @@ export const useVueTorrentStore = defineStore(
     const mediaQueryPreferDark = useMediaQuery('(prefers-color-scheme: dark)')
     watch(mediaQueryPreferDark, updateTheme)
 
-    function setLanguage(newLang: string) {
-      return applyLocale(i18n, newLang)
+    async function setLanguage(newLang: string) {
+      const applied = await applyLocale(i18n, newLang)
+      if (applied) return
+
+      // The language could not be loaded, so the previous one is still active: put the selection back instead of showing one that isn't used.
+      // Do it once the latest request is the one that failed, so that an older failure can't undo a more recent choice.
+      if (language.value === newLang) {
+        language.value = i18n.locale.value
+        toast.error(i18n.t('toast.locale.load_error'))
+      }
     }
 
     function updateTheme() {

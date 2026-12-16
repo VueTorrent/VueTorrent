@@ -73,6 +73,12 @@ export const useDashboardStore = defineStore(
       if (index >= 0) {
         selectedTorrents.value.splice(index, 1)
       }
+
+      // The watcher below only sees the array being replaced, not removing an item in place, so an emptied selection has to clear the anchor
+      // itself. Otherwise a shift-click would select a range starting from a torrent that is no longer selected.
+      if (selectedTorrents.value.length === 0) {
+        latestSelectedTorrent.value = undefined
+      }
     }
 
     function toggleSelect(hash: string) {

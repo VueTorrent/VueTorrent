@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { createApp, defineComponent, h, nextTick } from 'vue'
+import { createApp, defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import { useRelativeTime } from './RelativeTime'
 
 function mountWithRelativeTime(timestamp: number) {
@@ -55,5 +55,20 @@ describe('composables/RelativeTime', () => {
     second.unmount()
     await nextTick()
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('does not describe a just-arrived timestamp as being in the future', () => {
+    const timestamp = ref(Date.now() / 1000 - 60)
+    const scope = effectScope()
+    const text = scope.run(() => useRelativeTime(timestamp))!
+    expect(text.value).toBe('a minute ago')
+
+    // 3 s pass, which is less than the refresh interval, so the shared clock has not ticked yet
+    vi.setSystemTime(new Date('2026-01-01T12:00:03Z'))
+    // a poll reports activity that happened 1 s ago
+    timestamp.value = Date.now() / 1000 - 1
+
+    expect(text.value).toBe('a few seconds ago')
+    scope.stop()
   })
 })

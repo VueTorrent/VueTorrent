@@ -20,5 +20,10 @@ const useSharedNow = createSharedComposable(() => {
  */
 export function useRelativeTime(timestamp: MaybeRefOrGetter<number>) {
   const now = useSharedNow()
-  return computed(() => dayjs(toValue(timestamp) * 1000).from(now.value))
+  return computed(() => {
+    // The shared clock only decides when to recompute. The text itself is formatted against the current time, because the clock can be up to
+    // a refresh interval old: a timestamp that arrived after its last tick would otherwise be in the future and read as "in 2 seconds".
+    void now.value
+    return dayjs(toValue(timestamp) * 1000).from(Date.now())
+  })
 }

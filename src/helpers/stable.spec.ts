@@ -14,9 +14,16 @@ describe('helpers/stable/reuseIfSame', () => {
     const a = { id: 'a' }
     const b = { id: 'b' }
 
-    expect(reuseIfSame([a, b], [b, a])).toEqual([b, a])
-    expect(reuseIfSame([a, b], [a, { id: 'b' }])).not.toBe(undefined)
-    expect(reuseIfSame([a], [a, b])).toEqual([a, b])
+    // The helper compares items by reference and must hand back the new array itself, not the stale one or a copy
+    const reordered = [b, a]
+    expect(reuseIfSame([a, b], reordered)).toBe(reordered)
+
+    // Same shape and content, but `b` was replaced by a different object
+    const replaced = [a, { id: 'b' }]
+    expect(reuseIfSame([a, b], replaced)).toBe(replaced)
+
+    const longer = [a, b]
+    expect(reuseIfSame([a], longer)).toBe(longer)
   })
 
   test('returns the new array when there is no previous one', () => {
