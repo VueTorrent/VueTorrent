@@ -57,13 +57,18 @@ describe('stores/preferences', () => {
     expect(mocks.setPreferences).not.toHaveBeenCalled()
   })
 
-  test('saveDraft resyncs the snapshot and draft with the server afterwards', async () => {
+  test('saveDraft does not refetch, a following fetchPreferences resyncs the snapshot and draft', async () => {
     const store = usePreferenceStore()
     await store.fetchPreferences()
     store.draft!.up_limit = 2048
 
     mocks.getPreferences.mockResolvedValue({ ...serverPrefs(), up_limit: 4096 })
     await store.saveDraft()
+
+    expect(mocks.getPreferences).toHaveBeenCalledTimes(1)
+    expect(store.preferences!.up_limit).toBe(1024)
+
+    await store.fetchPreferences()
 
     expect(mocks.getPreferences).toHaveBeenCalledTimes(2)
     expect(store.preferences!.up_limit).toBe(4096)

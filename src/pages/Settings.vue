@@ -62,6 +62,7 @@ const isEnhancedEdition = computed(() => preferenceStore.preferences && Object.k
 async function saveSettings() {
   await preferenceStore.saveDraft()
   toast.success(t('settings.saveSuccess'))
+  await preferenceStore.fetchPreferences()
 
   behaviorRef.value?.saveHistory()
   downloadsRef.value?.saveHistory()

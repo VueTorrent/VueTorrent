@@ -59,12 +59,11 @@ export const usePreferenceStore = defineStore(
       if (draft.value) Object.assign(draft.value, payload)
     }
 
-    /** Sends only the edited values. */
+    /** Sends only the edited values and does not refetch. */
     async function saveDraft() {
       if (Object.keys(diff.value).length > 0) {
         await setPreferences(diff.value)
       }
-      await fetchPreferences()
     }
 
     return {
