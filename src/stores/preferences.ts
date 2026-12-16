@@ -38,9 +38,10 @@ export const usePreferenceStore = defineStore(
      * @param overwrite keys the server just changed: they take the server value even if edited in the draft.
      */
     async function refreshPreferences(overwrite: (keyof AppPreferences)[] = []) {
+      const fresh = await qbit.getPreferences()
       const pendingEdits: AppPreferencesPayload = { ...diff.value }
       for (const key of overwrite) delete pendingEdits[key]
-      preferences.value = await qbit.getPreferences()
+      preferences.value = fresh
       resetDraft()
       if (draft.value) Object.assign(draft.value, pendingEdits)
     }
