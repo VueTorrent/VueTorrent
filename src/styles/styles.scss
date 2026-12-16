@@ -1,3 +1,11 @@
+/*
+ * Paint the root with the theme background: anything the app doesn't cover (overscroll, a viewport that is briefly larger than the app
+ * when a standalone iOS PWA launches) would otherwise show the webview's default black.
+ */
+html {
+  background-color: rgb(var(--v-theme-background));
+}
+
 ul.no-bullet {
   list-style-type: none;
 }

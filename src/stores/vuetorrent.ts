@@ -53,7 +53,9 @@ export const useVueTorrentStore = defineStore(
     const displayGraphLimits = ref(true)
     const useEmojiState = ref(true)
     const fetchExternalIpInfo = ref(false)
-    const reduceMotion = ref(false)
+    // Default to the OS-level preference; a value saved by the user takes precedence once the persisted state is restored
+    const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+    const reduceMotion = ref(prefersReducedMotion.value)
     const keepDefaultTransitions = computed(() => !reduceMotion.value)
     const enableRawValueTooltips = ref(true)
     const thousandSeparator = ref(' ')
@@ -366,7 +368,7 @@ export const useVueTorrentStore = defineStore(
         useEmojiState.value = true
         fetchExternalIpInfo.value = false
         expandContent.value = true
-        reduceMotion.value = false
+        reduceMotion.value = prefersReducedMotion.value
         defaultTorrentDetailTab.value = TorrentDetailTab.LAST_OPENED
         searchEngineSortBy.value = []
         searchPresets.value = []
