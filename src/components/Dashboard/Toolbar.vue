@@ -95,9 +95,12 @@ const sortOption = computed({
   },
 })
 
-// Vuetify mounts a menu at the moment it is opened and starts animating it in the same frame, before it has been measured and positioned.
-// On a phone, where the menu is wider than the select, that makes it sweep sideways as it opens. Mounting it ahead of time avoids that,
-// but it holds about fifty options, so wait until the toolbar has rendered rather than slowing down the first paint.
+// Two things make the sort menu glitch when it opens, and they need separate fixes:
+// - Vuetify mounts a menu when it is opened and starts animating it in the same frame, before it has been measured and positioned, which makes
+//   it sweep sideways. Mounting it ahead of time avoids that, but it holds about fifty options, so wait until the toolbar has rendered
+//   rather than slowing down the first paint.
+// - Its default transition scales the menu up from the select. On a tall list that squashes the options to a third of their height and
+//   slides them into place, so fade it in instead.
 const isSortMenuPrepared = shallowRef(false)
 const { start: prepareSortMenu } = useTimeoutFn(() => (isSortMenuPrepared.value = true), 300, { immediate: false })
 onMounted(prepareSortMenu)
@@ -161,7 +164,7 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
-        :menu-props="{ eager: isSortMenuPrepared }"
+        :menu-props="{ eager: isSortMenuPrepared, transition: 'fade-transition' }"
         :style="isPhone ? undefined : `width: ${$vuetify.display.sm && isDrawerOpen ? 140 : 260}px`"
         @update:model-value="setSortOption">
         <template #item="{ item, props: itemProps }">
