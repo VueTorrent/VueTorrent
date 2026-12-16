@@ -84,12 +84,18 @@ const torrentBackupFinishedDirField = ref<InstanceType<typeof ServerPathField>>(
 const monitoredFolderPathField = ref<InstanceType<typeof ServerPathField>>()
 const monitoredFolderOtherPathField = ref<InstanceType<typeof ServerPathField>>()
 
+/** @since WebAPI >= v2.11.0 (qBittorrent 5.0.0) */
+const usesAddStopped = computed(() => appStore.isWebApiVersionAtLeast('2.11.0'))
+
 const addStoppedEnabled = computed({
-  get: () => pref.value!.add_stopped_enabled ?? pref.value!.start_paused_enabled,
+  get: () => (usesAddStopped.value ? !!pref.value!.add_stopped_enabled : pref.value!.start_paused_enabled),
   set(v) {
     if (!pref.value) return
-    pref.value.add_stopped_enabled = v
-    pref.value.start_paused_enabled = v
+    if (usesAddStopped.value) {
+      pref.value.add_stopped_enabled = v
+    } else {
+      pref.value.start_paused_enabled = v
+    }
   },
 })
 
