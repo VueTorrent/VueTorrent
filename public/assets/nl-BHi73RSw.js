@@ -1,0 +1,1 @@
+var e={cancel:`Annuleren`,close:`Sluiten`,delete:`Verwijderen`,disable:`Uitschakelen`,emptyList:`Niets te zien hier!`,none:`(Geen)`,save:`Opslaan`,selectAll:`Alles selecteren`},t={bittorrentProtocols:{tcp_utp:`TCP en μTP`},connectionStatus:{connected:`Verbonden`}},n={common:e,constants:t};export{e as common,t as constants,n as default};
