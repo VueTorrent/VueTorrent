@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useSorted } from '@vueuse/core'
+import { useSorted, useTimeoutFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, mergeProps } from 'vue'
+import { computed, defineAsyncComponent, mergeProps, onMounted, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import QuickFilters from './QuickFilters.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
@@ -95,6 +95,13 @@ const sortOption = computed({
   },
 })
 
+// Vuetify mounts a menu at the moment it is opened and starts animating it in the same frame, before it has been measured and positioned.
+// On a phone, where the menu is wider than the select, that makes it sweep sideways as it opens. Mounting it ahead of time avoids that,
+// but it holds about fifty options, so wait until the toolbar has rendered rather than slowing down the first paint.
+const isSortMenuPrepared = shallowRef(false)
+const { start: prepareSortMenu } = useTimeoutFn(() => (isSortMenuPrepared.value = true), 300, { immediate: false })
+onMounted(prepareSortMenu)
+
 function inverseSort() {
   sortOption.value = { value: sortOption.value.value, reverse: !sortOption.value.reverse }
 }
@@ -154,6 +161,7 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
+        :menu-props="{ eager: isSortMenuPrepared }"
         :style="isPhone ? undefined : `width: ${$vuetify.display.sm && isDrawerOpen ? 140 : 260}px`"
         @update:model-value="setSortOption">
         <template #item="{ item, props: itemProps }">
