@@ -1643,6 +1643,13 @@
     }
   },
   "torrent": {
+    "error": {
+      "a_piece_layer_is_invalid": "a piece layer is invalid",
+      "invalid_metadata_received_from_swarm": "invalid metadata received from swarm",
+      "out_of_memory": "out of memory",
+      "torrent_already_exists_in_session": "torrent already exists in session",
+      "v1_and_v2_hashes_do_not_describe_the_same_data": "v1 and v2 hashes do not describe the same data"
+    },
     "properties": {
       "added_on": "Added On",
       "amount_left": "Amount Left",

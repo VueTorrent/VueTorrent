@@ -1,6 +1,6 @@
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { emojiStateMap, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { emojiStateMap, TorrentState, TrackerSpecialFilter, translateTorrentError } from '@/constants/vuetorrent'
 import { getTorrentStateValue } from '@/helpers'
 import { useVueTorrentStore } from '@/stores'
 
@@ -19,7 +19,8 @@ export function useI18nUtils() {
 
   /** @since WebAPI >= v2.17.0 */
   function getTorrentErrorString(error?: string) {
-    return error ?? ''
+    if (!error) return ''
+    return translateTorrentError(error, key => i18n.t(key))
   }
 
   function getTrackerFilterLabel(tracker: string | TrackerSpecialFilter) {
