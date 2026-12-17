@@ -14,7 +14,6 @@ import { PathSelectionMode } from './PathSelectionMode'
 import { ThemeMode } from './ThemeMode'
 import { TitleOptions } from './TitleOptions'
 import { TorrentDetailTab } from './TorrentDetailTab'
-import { translateTorrentError } from './TorrentErrors'
 import { emojiStateMap, stateQbitToVt, stateVtToQbit, TorrentState } from './TorrentState'
 import { TrackerSpecialFilter } from './TrackerSpecialFilter'
 import { defaultDateFormat, defaultDurationFormat, QBIT_MAX_ETA, INFINITY_SYMBOL, MAX_TORRENT_FILE_SIZE } from './values'
@@ -41,7 +40,6 @@ export {
   ThemeMode,
   TitleOptions,
   TorrentDetailTab,
-  translateTorrentError,
   TorrentState,
   emojiStateMap,
   stateQbitToVt,

@@ -1,8 +1,17 @@
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { emojiStateMap, TorrentState, TrackerSpecialFilter, translateTorrentError } from '@/constants/vuetorrent'
+import { emojiStateMap, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
 import { getTorrentStateValue } from '@/helpers'
 import { useVueTorrentStore } from '@/stores'
+
+/** Selected error messages thrown by libtorrent. They are never localized by libtorrent. */
+const LIBTORRENT_ERROR_KEYS: Record<string, string> = {
+  'invalid metadata received from swarm': 'torrent.error.invalid_metadata_received_from_swarm',
+  'torrent already exists in session': 'torrent.error.torrent_already_exists_in_session',
+  'out of memory': 'torrent.error.out_of_memory',
+  'a piece layer is invalid': 'torrent.error.a_piece_layer_is_invalid',
+  'v1 and v2 hashes do not describe the same data': 'torrent.error.v1_and_v2_hashes_do_not_describe_the_same_data',
+}
 
 export function useI18nUtils() {
   const i18n = useI18n()
@@ -20,7 +29,8 @@ export function useI18nUtils() {
   /** @since WebAPI >= v2.17.0 */
   function getTorrentErrorString(error?: string) {
     if (!error) return ''
-    return translateTorrentError(error, key => i18n.t(key))
+    // Only libtorrent's errors are translated. OS and qBittorrent already translate on their own.
+    return Object.hasOwn(LIBTORRENT_ERROR_KEYS, error) ? i18n.t(LIBTORRENT_ERROR_KEYS[error]) : error
   }
 
   function getTrackerFilterLabel(tracker: string | TrackerSpecialFilter) {
