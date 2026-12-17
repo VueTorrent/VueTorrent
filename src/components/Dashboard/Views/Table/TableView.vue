@@ -24,7 +24,7 @@ defineEmits<{
   endPress: []
 }>()
 
-const { t, getTorrentStateString } = useI18nUtils()
+const { t, getTorrentErrorString, getTorrentStateString } = useI18nUtils()
 const appStore = useAppStore()
 const dashboardStore = useDashboardStore()
 const { sortCriterias } = storeToRefs(useTorrentStore())
@@ -100,7 +100,8 @@ function getTorrentRowColorClass(torrent: TorrentType) {
           <template #activator="{ props }">
             <td v-bind="props" :class="`pa-0 bg-torrent-${TorrentState[torrent.state].toLowerCase()}`" />
           </template>
-          {{ getTorrentStateString(torrent.state) }}
+          <div>{{ getTorrentStateString(torrent.state) }}</div>
+          <div v-if="getTorrentErrorString(torrent.error)" class="text-caption">{{ getTorrentErrorString(torrent.error) }}</div>
         </v-tooltip>
 
         <td v-if="dashboardStore.isSelectionMultiple">

@@ -17,6 +17,11 @@ export function useI18nUtils() {
     }
   }
 
+  /** @since WebAPI >= v2.17.0 */
+  function getTorrentErrorString(error?: string) {
+    return error ?? ''
+  }
+
   function getTrackerFilterLabel(tracker: string | TrackerSpecialFilter) {
     switch (tracker) {
       case TrackerSpecialFilter.UNTRACKED:
@@ -36,6 +41,7 @@ export function useI18nUtils() {
 
   return {
     ...i18n,
+    getTorrentErrorString,
     getTorrentStateString,
     getTrackerFilterLabel,
   }

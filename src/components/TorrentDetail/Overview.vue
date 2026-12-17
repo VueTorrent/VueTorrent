@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import PieceCanvas from './PieceCanvas.vue'
 import ColoredChip from '@/components/Core/ColoredChip.vue'
+import TorrentErrorIcon from '@/components/Core/TorrentErrorIcon.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import { TorrentState } from '@/constants/vuetorrent'
@@ -220,7 +221,11 @@ onUnmounted(() => {
           <v-row>
             <v-col cols="6">
               <div>{{ $t('torrent.properties.state') }}:</div>
-              <ColoredChip :disabled="true" :default-color="torrentStateColor" :value="getTorrentStateString(torrent.state)" />
+              <ColoredChip :disabled="true" :default-color="torrentStateColor" :value="getTorrentStateString(torrent.state)">
+                <template #append>
+                  <TorrentErrorIcon :error="torrent.error" />
+                </template>
+              </ColoredChip>
             </v-col>
             <v-col cols="6">
               <div>{{ $t('torrent.properties.category') }}:</div>

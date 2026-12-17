@@ -1670,6 +1670,7 @@
       "empty_category": "(no category)",
       "empty_tags": "(no tags)",
       "empty_tracker": "(no working trackers)",
+      "error": "Error",
       "eta": "ETA",
       "f_l_piece_prio": "First / Last Piece Priority",
       "forced": "Forced State",

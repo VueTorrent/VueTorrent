@@ -67,6 +67,7 @@ export function useTorrentBuilder() {
       downloaded: data.downloaded,
       downloaded_session: data.downloaded_session,
       eta: data.eta,
+      error: data.error?.trim() || undefined,
       f_l_piece_prio: data.f_l_piece_prio,
       forced: data.force_start,
       hasMetadata: data.has_metadata ?? [TorrentState.META_DL, TorrentState.FORCED_META_DL].includes(data.state),

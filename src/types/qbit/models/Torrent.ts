@@ -35,6 +35,11 @@ export interface RawTorrent {
   downloaded_session: number
   /** Torrent ETA (seconds) */
   eta: number
+  /**
+   * Reason why the torrent is in error state
+   * @since WebAPI >= v2.17.0
+   */
+  error?: string
   /** True if first last piece are prioritized */
   f_l_piece_prio: boolean
   /** True if force start is enabled for this torrent */

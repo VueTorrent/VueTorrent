@@ -25,6 +25,8 @@ export default interface Torrent {
   downloaded: number
   downloaded_session: number
   eta: number
+  /** @since WebAPI >= v2.17.0 */
+  error?: string
   f_l_piece_prio: boolean
   forced: boolean
   get globalSpeed(): number

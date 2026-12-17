@@ -16,7 +16,7 @@ export type pptMetadataAmount = { type: DashboardPropertyType.AMOUNT; props: ppt
 type pptMetadataBoolean = { type: DashboardPropertyType.BOOLEAN; props: pptMetadataBase<boolean> }
 export type pptMetadataChip = {
   type: DashboardPropertyType.CHIP
-  props: pptMetadataBase<string[]> & { emptyValueKey: string; color: (t: Torrent) => string; enableHashColor?: boolean }
+  props: pptMetadataBase<string[]> & { emptyValueKey: string; color: (t: Torrent) => string; error?: (t: Torrent) => string | undefined; enableHashColor?: boolean }
 }
 type pptMetadataData = { type: DashboardPropertyType.DATA; props: pptMetadataBase<number> }
 type pptMetadataDatetime = { type: DashboardPropertyType.DATETIME; props: pptMetadataBase<number> }
@@ -587,7 +587,8 @@ export const propsMetadata: PropertyMetadata = {
         const { getTorrentStateString } = useI18nUtils()
         return [getTorrentStateString(torrent.state)]
       },
-      color: t => getTorrentStateColor(t.state)
+      color: t => getTorrentStateColor(t.state),
+      error: t => t.error
     },
     sortKey: 'state',
     type: DashboardPropertyType.CHIP

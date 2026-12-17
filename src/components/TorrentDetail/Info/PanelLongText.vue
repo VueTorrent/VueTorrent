@@ -2,16 +2,19 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import ColoredChip from '@/components/Core/ColoredChip.vue'
+import { useI18nUtils } from '@/composables'
 import { useTorrentDetailStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
 const props = defineProps<{ torrent: Torrent }>()
 
+const { getTorrentErrorString } = useI18nUtils()
 const { properties } = storeToRefs(useTorrentDetailStore())
 
 const values = computed(() => [
   { title: 'content_path', value: props.torrent.content_path },
   { title: 'download_path', value: props.torrent.download_path },
+  { title: 'error', value: getTorrentErrorString(props.torrent.error) },
   { title: 'hash', value: props.torrent.hash },
   { title: 'infohash_v1', value: props.torrent.infohash_v1 },
   { title: 'infohash_v2', value: props.torrent.infohash_v2 },
