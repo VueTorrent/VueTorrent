@@ -14,6 +14,7 @@
     "NA": "N/A",
     "no": "No",
     "none": "(None)",
+    "noSuggestions": "No suggestions available",
     "ok": "OK",
     "pause": "Pause",
     "refresh": "Refresh",
@@ -329,17 +330,6 @@
       "use_filename": "Rename torrent with filename",
       "use_filename_warning": "Warning: Adding multiple torrents at once with this option enabled may cause instability if you upload a very large number of files simultaneously."
     },
-    "preview": {
-      "add_all": "Add all",
-      "add_error": "Failed to add {n} torrent | Failed to add {n} torrents",
-      "add_success": "{n} torrent added | {n} torrents added",
-      "error": "Failed to fetch metadata",
-      "fetching": "Fetching metadata...",
-      "input": "Input {n}",
-      "select_all": "Select all",
-      "select_input": "Select input",
-      "title": "Preview Torrent Content"
-    },
     "bulkEditTrackers": {
       "add": "Trackers to add",
       "edit": {
@@ -480,6 +470,17 @@
       "title": "Plugin Manager",
       "update": "Update plugins"
     },
+    "preview": {
+      "add_all": "Add all",
+      "add_error": "Failed to add {n} torrent | Failed to add {n} torrents",
+      "add_success": "{n} torrent added | {n} torrents added",
+      "error": "Failed to fetch metadata",
+      "fetching": "Fetching metadata...",
+      "input": "Input {n}",
+      "select_all": "Select all",
+      "select_input": "Select input",
+      "title": "Preview Torrent Content"
+    },
     "renameTorrent": {
       "newName": "New name",
       "oldName": "Old name",
@@ -536,6 +537,28 @@
       "name": "Name",
       "required": "Name is required",
       "title": "Save as quick filter"
+    },
+    "serverPathExplorer": {
+      "column": {
+        "accessed": "Accessed",
+        "created": "Created",
+        "modified": "Modified",
+        "name": "Name",
+        "size": "Size"
+      },
+      "error": {
+        "notFound": "This directory could not be found.",
+        "unknown": "Something went wrong while listing this directory.",
+        "unsupportedVersion": "Browsing requires qBittorrent 5.0.0 or newer."
+      },
+      "navigation": {
+        "back": "Back",
+        "forward": "Forward",
+        "root": "Root",
+        "up": "Up"
+      },
+      "selectedPath": "Selected path",
+      "typedPath": "Path"
     },
     "share_limit": {
       "disabled": "Set no share limit",
@@ -612,28 +635,6 @@
       "trackers": "Tracker URLs",
       "trackersHint": "You can separate tracker tiers / groups with an empty line",
       "urlSeeds": "Web seed URLs"
-    },
-    "serverPathExplorer": {
-      "column": {
-        "accessed": "Accessed",
-        "created": "Created",
-        "modified": "Modified",
-        "name": "Name",
-        "size": "Size"
-      },
-      "error": {
-        "notFound": "This directory could not be found.",
-        "unknown": "Something went wrong while listing this directory.",
-        "unsupportedVersion": "Browsing requires qBittorrent 5.0.0 or newer."
-      },
-      "navigation": {
-        "back": "Back",
-        "forward": "Forward",
-        "root": "Root",
-        "up": "Up"
-      },
-      "selectedPath": "Selected path",
-      "typedPath": "Path"
     }
   },
   "login": {
@@ -662,7 +663,7 @@
       "bottom_actions": {
         "alt_speed": "Toggle alternative speed",
         "conn_status": "Connection status: {status}",
-        "dark_mode": " Light mode | Dark mode | Follow system settings",
+        "dark_mode": "Light mode | Dark mode | Follow system settings",
         "dark_mode.dark": "Dark mode",
         "dark_mode.light": "Light mode",
         "dark_mode.system": "Follow system settings",
@@ -697,9 +698,12 @@
           "title": "Tag Filter"
         },
         "tracker": {
+          "announce_error": "(Other error)",
           "empty": "(Untracked)",
           "not_working": "(Not working)",
-          "title": "Tracker Filter"
+          "title": "Tracker Filter",
+          "tracker_error": "(Tracker error)",
+          "tracker_warning": "(Warning)"
         }
       },
       "free_space": {
