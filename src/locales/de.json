@@ -426,7 +426,7 @@
     "delete": {
       "deleteWithFiles": "Dateien mit Torrent löschen",
       "title": "{n} Torrent löschen | {n} Torrents löschen",
-      "warnDelete": "Durch Aktivieren dieses Kontrollkästchens wird alles gelöscht, was diese Torrents enthalten."
+      "warnDelete": "Durch Aktivieren dieses Kontrollkästchens wird alles gelöscht, was diese Torrents enthalten"
     },
     "importSettings": {
       "required": "Einstellungen sind erforderlich",
@@ -627,7 +627,7 @@
     "side": {
       "bottom_actions": {
         "alt_speed": "Alternative Geschwindigkeit umschalten",
-        "conn_status": "Verbindungsstatus",
+        "conn_status": "Verbindungsstatus: {status}",
         "dark_mode": "Heller Modus | Dunkler Modus | Systemeinstellungen folgen",
         "dark_mode.dark": "Dunkler Modus",
         "dark_mode.light": "Heller Modus",
@@ -791,6 +791,18 @@
         "enabled": "Aktiviert",
         "label": "Plugin suchen"
       },
+      "rangeFilters": {
+        "max": "Max",
+        "min": "Min",
+        "precision": "Genauen Bereich festlegen",
+        "resetToAutomatic": "Auf automatischen Bereich zurücksetzen"
+      },
+      "seeds": {
+        "label": "Seeder:"
+      },
+      "size": {
+        "label": "Dateigröße:"
+      },
       "title": {
         "label": "Nach Titel filtern"
       }
@@ -807,10 +819,14 @@
     "presets": {
       "captureCategoryPlugin": "Kategorie & Plugin",
       "captureRows": "Zeilen pro Seite",
+      "captureSeedsFilter": "Seeder-Bereich-Filter",
+      "captureSeedsFilterHint": "Standardmäßig deaktiviert",
+      "captureSizeFilter": "Filter für den Dateigrößen-Bereich",
+      "captureSizeFilterHint": "Standardmäßig deaktiviert",
       "captureSort": "Sortierreihenfolge",
       "captureTitle": "Mit dieser Voreinstellung speichern",
       "captureTitleFilter": "Text-Filter",
-      "captureTitleFilterHint": "Standardmäßig deaktiviert: Der Textfilter gilt in der Regel nur für eine bestimmte Abfrage.",
+      "captureTitleFilterHint": "Standardmäßig deaktiviert: Der Textfilter gilt in der Regel nur für eine bestimmte Abfrage",
       "clearDefault": "Voreinstellung nicht mehr auf neue Tabs anwenden",
       "delete": "Voreinstellung löschen",
       "empty": "Noch keine Voreinstellungen gespeichert",

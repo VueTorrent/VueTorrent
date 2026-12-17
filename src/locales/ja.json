@@ -294,7 +294,7 @@
     "delete": {
       "deleteWithFiles": "Torrentと一緒にファイルも削除する",
       "title": "{n}個のTorrentを削除する | {n}個のTorrentを削除する",
-      "warnDelete": "このチェックボックスをオンにすると、Torrentに含まれるすべてのコンテンツが削除されます。"
+      "warnDelete": "このチェックボックスをオンにすると、Torrentに含まれるすべてのコンテンツが削除されます"
     },
     "importSettings": {
       "required": "設定を提供する必要があります",

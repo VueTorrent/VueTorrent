@@ -14,6 +14,7 @@
     "NA": "N/A",
     "no": "Non",
     "none": "(Aucun)",
+    "noSuggestions": "Aucune suggestion disponible",
     "ok": "OK",
     "pause": "Pause",
     "refresh": "Rafraîchir",
@@ -422,7 +423,7 @@
     "delete": {
       "deleteWithFiles": "Supprimer le torrent et son contenu",
       "title": "Supprimer {n} torrent | Supprimer {n} torrents",
-      "warnDelete": "En cochant cette case, tout ce qui est contenu dans ces torrents sera supprimé."
+      "warnDelete": "En cochant cette case, tout ce qui est contenu dans ces torrents sera supprimé"
     },
     "importSettings": {
       "required": "Le champ est requis",
@@ -520,6 +521,28 @@
       "name": "Nom",
       "required": "Nom requis ",
       "title": "Enregistrer le filtre "
+    },
+    "serverPathExplorer": {
+      "column": {
+        "accessed": "Consulté le",
+        "created": "Créé",
+        "modified": "Modifié",
+        "name": "Nom",
+        "size": "Taille"
+      },
+      "error": {
+        "notFound": "Ce dossier n'a pas pu être trouvé.",
+        "unknown": "Une erreur s’est produite lors de l’affichage du contenu de ce répertoire.",
+        "unsupportedVersion": "La navigation nécessite qBittorrent 5.0.0 ou ultérieure."
+      },
+      "navigation": {
+        "back": "Retour",
+        "forward": "Suivant",
+        "root": "Racine",
+        "up": "Haut"
+      },
+      "selectedPath": "Chemin sélectionné",
+      "typedPath": "Chemin"
     },
     "share_limit": {
       "disabled": "Ne pas fixer de limite de partage",
@@ -659,9 +682,12 @@
           "title": "Filtrer par tags"
         },
         "tracker": {
+          "announce_error": "(Autre erreur)",
           "empty": "(Non-tracké)",
           "not_working": "(Ne fonctionne pas)",
-          "title": "Filtrer par tracker"
+          "title": "Filtrer par tracker",
+          "tracker_error": "(Erreur de tracker)",
+          "tracker_warning": "(Avertissement)"
         }
       },
       "free_space": {
@@ -1123,9 +1149,13 @@
           "relocateTorrent": "Déplacer le torrent",
           "switchToManual": "Passer le torrent en mode manuel"
         },
+        "removeTorrentFileBackup": "Supprimer la sauvegarde lors de la suppression du torrent",
         "savePathChangedTMM": "Lorsque le répertoire de destination par défaut est modifié",
         "subheader": "Gestion de la sauvegarde",
         "torrentChangedTMM": "Lorsque la catégorie des torrents a changé",
+        "torrentFilesBackup": "Stocker une copie de sauvegarde du fichier .torrent",
+        "torrentFilesBackupDir": "Stocker la sauvegarde dans",
+        "torrentFilesFinishedBackupDir": "Lorsque le torrent est terminé, déplacer la sauvegarde vers",
         "useCategoryPathInManualMode": "Utiliser les chemins de catégorie en mode manuel",
         "useCategoryPathInManualModeHint": "Résoudre le chemin de sauvegarde relatif par rapport au chemin de la catégorie appropriée plutôt qu'au chemin par défaut"
       },
