@@ -3,7 +3,7 @@ import { useI18nUtils } from './i18n'
 import { useSearchQuery } from './SearchQuery'
 import { useTreeBuilder } from './TreeBuilder'
 import { FilePriority } from '@/constants/qbit'
-import { doesCommand } from '@/helpers'
+import { doesCommand, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 import { FileTreeSource, RightClickMenuEntryType, RightClickProperties, TreeNode } from '@/types/vuetorrent'
 
 export interface UseFileTreeOptions {
@@ -11,6 +11,10 @@ export interface UseFileTreeOptions {
 }
 
 export type FileTreeKeyboardResult = { handled: false } | { handled: true; cursor: number; moved: boolean }
+
+function parentPath(fullName: string) {
+  return stripTrailingSeparator(nearestDirectory(fullName))
+}
 
 export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: UseFileTreeOptions) {
   const filter = shallowRef('')
@@ -76,7 +80,7 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
   function openNode(e: Event, node: TreeNode) {
     e.stopPropagation()
 
-    const dirName = node.type === 'file' ? node.fullName.slice(0, node.fullName.lastIndexOf('/')) : node.fullName
+    const dirName = node.type === 'file' ? parentPath(node.fullName) : node.fullName
 
     if (!openedItems.value.has(dirName)) {
       openedItems.value.add(dirName)
@@ -87,7 +91,7 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
   function closeNode(e: Event, node: TreeNode) {
     e.stopPropagation()
 
-    const dirName = node.type === 'file' || !openedItems.value.has(node.fullName) ? node.fullName.slice(0, node.fullName.lastIndexOf('/')) : node.fullName
+    const dirName = node.type === 'file' || !openedItems.value.has(node.fullName) ? parentPath(node.fullName) : node.fullName
 
     if (openedItems.value.has(dirName)) {
       openedItems.value.delete(dirName)
