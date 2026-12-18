@@ -1,11 +1,15 @@
 <script lang="ts" setup>
-import { computed, onBeforeMount, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
+import { computed, markRaw, onBeforeMount, onUnmounted, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { toast } from 'vue3-toastify'
-import { useDialog, useI18nUtils, useNumberFormatter } from '@/composables'
-import { FilePriority } from '@/constants/qbit'
+import FileTree from '@/components/Core/FileTree'
+import RightClickMenu from '@/components/Core/RightClickMenu'
+import { useDialog, useFileTree, useFileTreeMenu, useI18nUtils, UseFileTreeReturn } from '@/composables'
+import { buildFilePriorities, metadataToFileTreeSources, withFilePriority } from '@/helpers'
 import qbit from '@/services/qbit'
-import { useAddTorrentStore, useTorrentStore } from '@/stores'
-import { TorrentFile, TorrentMetadata } from '@/types/qbit/models'
+import { useAddTorrentStore, useTorrentStore, useVueTorrentStore } from '@/stores'
+import { TorrentMetadata } from '@/types/qbit/models'
+import { FileTreeSource, RightClickMenuEntryType } from '@/types/vuetorrent'
 
 const props = defineProps<{
   guid: string
@@ -14,24 +18,25 @@ const props = defineProps<{
 
 const { isOpened } = useDialog(props.guid)
 const { t } = useI18nUtils()
-const { formatData } = useNumberFormatter()
 const addTorrentStore = useAddTorrentStore()
 const torrentStore = useTorrentStore()
+const { expandContent } = storeToRefs(useVueTorrentStore())
 
 type PreviewStatus = 'idle' | 'fetching' | 'ready' | 'error'
 
 interface PreviewInput {
   source: string
   metadata?: TorrentMetadata
-  files: TorrentFile[]
-  selected: Set<number>
+  files: FileTreeSource[]
+  tree: UseFileTreeReturn
+  menuData: () => RightClickMenuEntryType[]
   status: PreviewStatus
   submitted: boolean
 }
 
 const MAX_FETCH_RETRIES = 60
 
-const inputs = ref<PreviewInput[]>([])
+const inputs = shallowRef<PreviewInput[]>([])
 const activeTab = ref(0)
 let disposed = false
 
@@ -41,49 +46,24 @@ const selectItems = computed(() => inputs.value.map((input, index) => ({ title: 
 
 const canAddAll = computed(() => inputs.value.some(input => input.status === 'ready'))
 
-const allSelected = computed({
-  get: () => {
-    const input = activeInput.value
-    return !!input && input.files.length > 0 && input.files.every(file => input.selected.has(file.index))
-  },
-  set: (value: boolean) => {
-    const input = activeInput.value
-    if (!input) return
-    if (value) {
-      input.files.forEach(file => input.selected.add(file.index))
-    } else {
-      input.selected.clear()
-    }
-  },
-})
+function createInput(source: string): PreviewInput {
+  const state = shallowReactive<Pick<PreviewInput, 'source' | 'metadata' | 'files' | 'status' | 'submitted'>>({
+    source,
+    files: [],
+    status: 'idle',
+    submitted: false,
+  })
 
-function metadataToTorrentFiles(metadata: TorrentMetadata): TorrentFile[] {
-  if (metadata.info.files && metadata.info.files.length > 0) {
-    return metadata.info.files.map((file, index) => ({
-      availability: 1,
-      index,
-      name: file.path,
-      piece_range: [0, 0],
-      priority: FilePriority.NORMAL,
-      progress: 1,
-      size: file.length,
-    }))
-  }
-  return [
-    {
-      availability: 1,
-      index: 0,
-      name: metadata.info.name,
-      piece_range: [0, 0],
-      priority: FilePriority.NORMAL,
-      progress: 1,
-      size: metadata.info.length ?? 0,
-    },
-  ]
-}
+  const tree = markRaw(
+    useFileTree(() => state.files, {
+      onSetPriority: (ids, priority) => {
+        state.files = withFilePriority(state.files, ids, priority)
+      },
+    })
+  )
+  const { priorityEntries, expansionEntries } = useFileTreeMenu(tree)
 
-function computeFilePriorities(files: TorrentFile[], selected: Set<number>): string {
-  return files.map(file => (selected.has(file.index) ? FilePriority.NORMAL : FilePriority.DO_NOT_DOWNLOAD)).join(',')
+  return Object.assign(state, { tree, menuData: () => [...priorityEntries.value, ...expansionEntries.value] })
 }
 
 async function fetchInput(input: PreviewInput) {
@@ -103,8 +83,8 @@ async function fetchInput(input: PreviewInput) {
       return
     }
     input.metadata = metadata
-    input.files = metadataToTorrentFiles(metadata)
-    input.selected = new Set(input.files.map(file => file.index))
+    input.files = metadataToFileTreeSources(metadata)
+    if (expandContent.value) input.tree.expandAll()
     input.status = 'ready'
   } catch {
     input.status = 'error'
@@ -116,7 +96,10 @@ async function addAll() {
   const pendingInputs = inputs.value.filter(input => input.status === 'ready' && !input.submitted)
   const errored = inputs.value.filter(input => input.status === 'error').length
   const results = await Promise.allSettled(
-    pendingInputs.map(input => torrentStore.addTorrents([], input.source, { ...payload, filePriorities: computeFilePriorities(input.files, input.selected) }))
+    pendingInputs.map(input => {
+      const withPriorities = { ...payload, filePriorities: buildFilePriorities(input.files) }
+      return torrentStore.addTorrents([], input.source, withPriorities)
+    })
   )
 
   const addedSources: string[] = []
@@ -154,24 +137,13 @@ function tabLabel(input: PreviewInput, index: number): string {
   return t('dialogs.preview.input', { n: index + 1 })
 }
 
-function isSelected(input: PreviewInput, index: number): boolean {
-  return input.selected.has(index)
-}
-
-function setSelected(input: PreviewInput, index: number, value: boolean | null) {
-  if (value) {
-    input.selected.add(index)
-  } else {
-    input.selected.delete(index)
-  }
-}
-
 function close() {
   isOpened.value = false
 }
 
+inputs.value = props.sources.map(createInput)
+
 onBeforeMount(() => {
-  inputs.value = props.sources.map(source => ({ source, files: [], selected: new Set(), status: 'idle', submitted: false }))
   if (inputs.value.length > 0) {
     void fetchInput(inputs.value[0])
   }
@@ -199,36 +171,32 @@ onUnmounted(() => {
         </v-toolbar>
       </v-card-title>
 
-      <v-card-text>
-        <v-select v-model="activeTab" :items="selectItems" :label="t('dialogs.preview.select_input')" variant="outlined" density="compact" hide-details class="mb-4" />
+      <v-card-text class="preview-card-text">
+        <v-select
+          v-model="activeTab"
+          :items="selectItems"
+          :label="t('dialogs.preview.select_input')"
+          variant="outlined"
+          density="compact"
+          hide-details
+          class="mb-4 preview-select" />
 
         <div v-if="activeInput?.status === 'fetching'" class="d-flex align-center justify-center py-8">
           <v-progress-circular indeterminate color="accent" />
           <span class="ml-3">{{ t('dialogs.preview.fetching') }}</span>
         </div>
         <v-alert v-else-if="activeInput?.status === 'error'" type="error">{{ t('dialogs.preview.error') }}</v-alert>
-        <template v-else-if="activeInput?.status === 'ready'">
-          <div class="d-flex align-center mb-2">
-            <v-checkbox v-model="allSelected" :label="t('dialogs.preview.select_all')" color="accent" density="compact" hide-details />
-          </div>
-          <div class="preview-files-scroll">
-            <v-list class="preview-files-list">
-              <v-list-item v-for="file in activeInput.files" :key="file.index">
-                <template #prepend>
-                  <v-checkbox
-                    :model-value="isSelected(activeInput, file.index)"
-                    color="accent"
-                    density="compact"
-                    hide-details
-                    @update:model-value="value => setSelected(activeInput, file.index, value)" />
-                </template>
-                <v-list-item-title class="preview-file-name">{{ file.name }}</v-list-item-title>
-                <v-list-item-subtitle>{{ formatData({ data: file.size }) }}</v-list-item-subtitle>
-              </v-list-item>
-            </v-list>
-          </div>
-        </template>
+        <div v-else-if="activeInput?.status === 'ready'" class="preview-tree">
+          <FileTree :key="activeTab" :tree="activeInput.tree" :show-progress="false" />
+        </div>
       </v-card-text>
+
+      <div
+        v-if="activeInput"
+        class="preview-context-menu"
+        :style="{ left: `${activeInput.tree.rightClickProperties.offset[0]}px`, top: `${activeInput.tree.rightClickProperties.offset[1]}px` }">
+        <RightClickMenu v-model="activeInput.tree.rightClickProperties.isVisible" :menu-data="activeInput.menuData()" />
+      </div>
 
       <v-card-actions class="mb-2">
         <v-spacer />
@@ -240,27 +208,22 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="scss">
-.preview-files-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
+.preview-card-text {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.preview-files-scroll :deep(.v-list) {
-  min-width: 100%;
-  width: max-content;
+.preview-select {
+  flex: none;
 }
 
-.preview-files-scroll :deep(.v-list-item) {
-  max-width: none;
+.preview-tree {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
-.preview-files-scroll :deep(.v-list-item__content),
-.preview-files-scroll :deep(.v-list-item-title) {
-  overflow: visible;
-}
-
-.preview-file-name {
-  white-space: nowrap;
-  text-overflow: clip;
+.preview-context-menu {
+  position: fixed;
 }
 </style>
