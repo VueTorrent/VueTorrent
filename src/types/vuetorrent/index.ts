@@ -16,7 +16,7 @@ import type { ShareLimitsModeString } from './ShareLimitsMode'
 import type SidebarWidget from './SidebarWidget'
 import type Torrent from './Torrent'
 import { TreeFile, TreeFolder, isNodeFile, isNodeFolder } from './TreeObjects'
-import type { TreeNode } from './TreeObjects'
+import type { FileTreeSource, TreeNode } from './TreeObjects'
 
 export {
   Cookie,
@@ -32,6 +32,7 @@ export {
   isNodeFolder,
 }
 export type {
+  FileTreeSource,
   FilterPreset,
   RssArticle,
   RssFeed,

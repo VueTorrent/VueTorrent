@@ -6,9 +6,7 @@ const file_unwanted = new TreeFile(
   {
     availability: 1,
     index: 0,
-    is_seed: true,
     name: 'test/test1.txt',
-    piece_range: [0, 0],
     priority: FilePriority.DO_NOT_DOWNLOAD,
     progress: 0,
     size: 1000
@@ -21,7 +19,6 @@ const file_normal = new TreeFile(
     availability: 1,
     index: 1,
     name: 'test/test2.txt',
-    piece_range: [0, 0],
     priority: FilePriority.NORMAL,
     progress: 1,
     size: 1000
@@ -34,7 +31,6 @@ const file_high = new TreeFile(
     availability: 1,
     index: 2,
     name: 'test/test3.txt',
-    piece_range: [0, 0],
     priority: FilePriority.HIGH,
     progress: 1,
     size: 1000
@@ -47,7 +43,6 @@ const file_maximal = new TreeFile(
     availability: 1,
     index: 3,
     name: 'test/test4.txt',
-    piece_range: [0, 0],
     priority: FilePriority.MAXIMAL,
     progress: 1,
     size: 1000

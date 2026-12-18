@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { vOnLongPress } from '@vueuse/components'
-import { storeToRefs } from 'pinia'
-import { computed, triggerRef } from 'vue'
+import { computed, inject, toValue } from 'vue'
 import { useDisplay } from 'vuetify'
+import { fileTreeKey } from './context'
 import RawNumberTooltip from '@/components/Core/RawNumberTooltip.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
-import { doesCommand, formatPercent, getFileIcon } from '@/helpers'
-import { useContentStore } from '@/stores'
+import { formatPercent, getFileIcon } from '@/helpers'
 import { TreeNode } from '@/types/vuetorrent'
 
 const props = defineProps<{
@@ -24,8 +23,12 @@ const { mobile } = useDisplay()
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
 
-const contentStore = useContentStore()
-const { internalSelection, lastSelected, openedItems } = storeToRefs(contentStore)
+const context = inject(fileTreeKey)
+if (!context) throw new Error('FileTreeNode must be used inside a FileTree')
+const { tree } = context
+const { internalSelection, openedItems } = tree
+
+const showProgress = computed(() => toValue(context.showProgress))
 
 const depth = computed(() => {
   if (props.node.fullName === '') return 0
@@ -35,27 +38,12 @@ const depth = computed(() => {
   return effectiveDepth * depthStep
 })
 
-function toggleInternalSelection(e: { metaKey: boolean; ctrlKey: boolean }, node: TreeNode) {
-  if (doesCommand(e)) {
-    if (internalSelection.value.has(node.fullName)) {
-      internalSelection.value.delete(node.fullName)
-    } else {
-      internalSelection.value.add(node.fullName)
-    }
-    triggerRef(internalSelection)
-  } else {
-    internalSelection.value = new Set([node.fullName])
-  }
-  lastSelected.value = node.fullName
-}
-
 function getNodeColor(node: TreeNode) {
   if (!node.wanted) {
     return 'grey'
   }
 
-  const progress = node.progress
-  return progress === 1 ? 'green' : ''
+  return showProgress.value && node.progress === 1 ? 'green' : ''
 }
 
 function getNodeDeepCount(node: TreeNode) {
@@ -79,23 +67,20 @@ function getNodeDeepCount(node: TreeNode) {
     data-custom-context-menu
     :class="['d-flex flex-column py-2 pr-3', node.isSelected(internalSelection) ? 'selected' : '']"
     :style="`padding-left: ${depth}px`"
-    :title="`${formatPercent(node.progress)} / ${formatPercent(node.availability)}`"
-    @click.stop="toggleInternalSelection($event, node)"
+    :title="showProgress ? `${formatPercent(node.progress)} / ${formatPercent(node.availability)}` : undefined"
+    @click.stop="tree.select($event, node)"
     @contextmenu="$emit('rightClick', $event, node)"
-    @dblclick.stop="contentStore.toggleFileSelection(node)">
+    @dblclick.stop="tree.toggleSelection(node)">
     <div class="d-flex">
       <!-- Selection checkbox -->
-      <div class="d-flex align-center cursor-pointer" @click.stop="contentStore.toggleFileSelection(node)">
+      <div class="d-flex align-center cursor-pointer" @click.stop="tree.toggleSelection(node)">
         <v-icon v-if="node.allWanted" :color="getNodeColor(node)" icon="mdi-checkbox-marked" />
         <v-icon v-else-if="node.wanted" :color="getNodeColor(node)" icon="mdi-checkbox-intermediate-variant" />
         <v-icon v-else :color="getNodeColor(node)" icon="mdi-checkbox-blank-outline" />
       </div>
 
       <!-- Node icon -->
-      <div
-        v-if="node.type === 'folder'"
-        class="d-flex align-center spacer cursor-pointer"
-        @click="openedItems.has(node.fullName) ? contentStore.closeNode($event, node) : contentStore.openNode($event, node)">
+      <div v-if="node.type === 'folder'" class="d-flex align-center spacer cursor-pointer" @click="tree.toggleNode($event, node)">
         <v-icon>{{ openedItems.has(node.fullName) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
 
         <v-icon v-if="node.fullName === ''" icon="mdi-file-tree" />
@@ -140,7 +125,15 @@ function getNodeDeepCount(node: TreeNode) {
       </div>
     </div>
 
-    <v-progress-linear :model-value="node.progress" max="1" :color="getNodeColor(node)" rounded="sm" :buffer-value="node.availability" buffer-color="accent" buffer-opacity=".5" />
+    <v-progress-linear
+      v-if="showProgress"
+      :model-value="node.progress"
+      max="1"
+      :color="getNodeColor(node)"
+      rounded="sm"
+      :buffer-value="node.availability"
+      buffer-color="accent"
+      buffer-opacity=".5" />
   </div>
 </template>
 

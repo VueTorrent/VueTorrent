@@ -4,26 +4,26 @@ import { useDialog, useI18nUtils, useNumberFormatter } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import { FileType } from '@/constants/vuetorrent'
 import { comparators, getExtType, getTypeIcon, splitExt } from '@/helpers'
-import { useContentStore } from '@/stores'
+import { FileTreeSource } from '@/types/vuetorrent'
 
 const props = defineProps<{
   guid: string
+  files: () => FileTreeSource[]
+  setPriority: (ids: number[], priority: FilePriority) => void | Promise<void>
 }>()
 
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
 const { isOpened } = useDialog(props.guid)
 
-const contentStore = useContentStore()
+const currentFiles = computed(() => props.files())
 
 const sizeBoundaries = computed<[number, number]>(() =>
-  contentStore.cachedFiles
-    .map(file => file.size)
-    .reduce((prev, curr) => [prev[0] === -1 || curr < prev[0] ? curr : prev[0], prev[1] === -1 || curr > prev[1] ? curr : prev[1]], [-1, -1])
+  currentFiles.value.map(file => file.size).reduce((prev, curr) => [prev[0] === -1 || curr < prev[0] ? curr : prev[0], prev[1] === -1 || curr > prev[1] ? curr : prev[1]], [-1, -1])
 )
 
 const fileExtensionsByType = computed(() =>
-  new Set<string>(contentStore.cachedFiles.map(file => splitExt(file.name)[1])).values().reduce(
+  new Set<string>(currentFiles.value.map(file => splitExt(file.name)[1])).values().reduce(
     (prev, ext) => {
       const type = getExtType(ext)
       if (Object.keys(prev).includes(type)) {
@@ -77,7 +77,7 @@ const filters = reactive<{ extensions: string[]; priority: FilePriority[]; size:
 })
 
 const filterPreview = computed(() =>
-  contentStore.cachedFiles.filter(
+  currentFiles.value.filter(
     file =>
       (!filters.extensions.length || filters.extensions.includes(splitExt(file.name)[1])) &&
       (!filters.priority.length || filters.priority.includes(file.priority)) &&
@@ -88,18 +88,18 @@ const filterPreview = computed(() =>
 const filterPreviewSize = computed(() => filterPreview.value.reduce((prev, curr) => prev + curr.size, 0))
 
 function exclude() {
-  void contentStore
-    .setFilePriority(
+  void Promise.resolve(
+    props.setPriority(
       filterPreview.value.map(value => value.index),
       FilePriority.DO_NOT_DOWNLOAD
     )
-    .then(close)
+  ).then(close)
 }
 
 function include() {
   // Don't change already selected files' priority
   const fileIdx = filterPreview.value.filter(file => file.priority === FilePriority.DO_NOT_DOWNLOAD).map(file => file.index)
-  void contentStore.setFilePriority(fileIdx, FilePriority.NORMAL).then(close)
+  void Promise.resolve(props.setPriority(fileIdx, FilePriority.NORMAL)).then(close)
 }
 
 function close() {
@@ -177,7 +177,7 @@ function close() {
             {{
               t('torrentDetail.content.filter.preview', {
                 count: filterPreview.length,
-                total: contentStore.cachedFiles.length,
+                total: currentFiles.length,
                 size: formatData({ data: filterPreviewSize }),
               })
             }}
