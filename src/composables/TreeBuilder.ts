@@ -1,14 +1,13 @@
 import toSorted from 'array.prototype.tosorted'
 import { computed, MaybeRefOrGetter, shallowRef, toValue, watchEffect } from 'vue'
 import { comparators } from '@/helpers'
-import { TorrentFile } from '@/types/qbit/models'
-import { TreeFile, TreeFolder, TreeNode } from '@/types/vuetorrent'
+import { FileTreeSource, TreeFile, TreeFolder, TreeNode } from '@/types/vuetorrent'
 
 function getEmptyRoot() {
   return new TreeFolder('(root)', '')
 }
 
-export function useTreeBuilder(items: MaybeRefOrGetter<TorrentFile[]>, openedItems: MaybeRefOrGetter<Set<string>>) {
+export function useTreeBuilder(items: MaybeRefOrGetter<FileTreeSource[]>, openedItems: MaybeRefOrGetter<Set<string>>) {
   const tree = shallowRef(getEmptyRoot())
 
   const flatTree = computed(() => {

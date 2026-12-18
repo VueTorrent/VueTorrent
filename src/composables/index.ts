@@ -2,6 +2,8 @@ import { useArrayPagination } from './ArrayPagination'
 import { useBackendSync } from './BackendSync'
 import { useClipboard } from './Clipboard'
 import { useDialog } from './Dialog'
+import { useFileTree, useFileTreeMenu } from './FileTree'
+import type { FileTreeKeyboardResult, UseFileTreeOptions, UseFileTreeReturn } from './FileTree'
 import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
 import { useRelativeTime } from './RelativeTime'
@@ -16,7 +18,7 @@ import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeBuilder } from './TreeBuilder'
 
-export type { ServerDirectoryFetcher, UseServerPathTextBrowserReturn }
+export type { FileTreeKeyboardResult, ServerDirectoryFetcher, UseFileTreeOptions, UseFileTreeReturn, UseServerPathTextBrowserReturn }
 export {
   APP_BAR_CONTENT_HEIGHT,
   sortPathSuggestions,
@@ -24,6 +26,8 @@ export {
   useBackendSync,
   useClipboard,
   useDialog,
+  useFileTree,
+  useFileTreeMenu,
   useServerDirectoryFetcher,
   useI18nUtils,
   useNumberFormatter,

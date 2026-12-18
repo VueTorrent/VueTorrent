@@ -2,6 +2,10 @@ import { FilePriority } from '@/constants/qbit'
 import { safeDiv } from '@/helpers'
 import { TorrentFile } from '@/types/qbit/models'
 
+type FileTreeSourceRequired = Pick<TorrentFile, 'index' | 'name' | 'size' | 'priority'>
+type FileTreeSourceOptional = Partial<Pick<TorrentFile, 'availability' | 'progress'>>
+export type FileTreeSource = FileTreeSourceRequired & FileTreeSourceOptional
+
 export type TreeNode = TreeFile | TreeFolder
 
 export class TreeFile {
@@ -36,15 +40,15 @@ export class TreeFile {
   }
   deepCount: [number, number] = [0, 1]
 
-  constructor(file: TorrentFile, filename: string) {
+  constructor(file: FileTreeSource, filename: string) {
     this.type = 'file'
     this.name = filename
 
     this.id = file.index
     this.fullName = file.name
-    this.availability = file.availability
+    this.availability = file.availability ?? 0
     this.priority = file.priority
-    this.progress = file.progress
+    this.progress = file.progress ?? 0
     this.size = file.size
   }
 

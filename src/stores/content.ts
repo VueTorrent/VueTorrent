@@ -1,15 +1,15 @@
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, nextTick, reactive, shallowRef, toRaw, triggerRef } from 'vue'
+import { computed, defineAsyncComponent, markRaw, nextTick, shallowRef, toRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAppStore } from './app'
 import { useDialogStore } from './dialog'
 import { useVueTorrentStore } from './vuetorrent'
-import { useI18nUtils, useSearchQuery, useTimer, useTreeBuilder } from '@/composables'
+import { useFileTree, useFileTreeMenu, useI18nUtils, useTimer } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import { downloadFromUrl } from '@/helpers'
 import qbit from '@/services/qbit'
 import { TorrentFile } from '@/types/qbit/models'
-import { isNodeFile, RightClickMenuEntryType, RightClickProperties, TreeFolder, TreeNode } from '@/types/vuetorrent'
+import { isNodeFile, RightClickMenuEntryType, TreeFolder, TreeNode } from '@/types/vuetorrent'
 
 export const useContentStore = defineStore('content', () => {
   const { t } = useI18nUtils()
@@ -20,28 +20,19 @@ export const useContentStore = defineStore('content', () => {
 
   const hash = computed(() => route.params.hash as string)
 
-  const rightClickProperties = reactive<RightClickProperties>({
-    target: '',
-    isVisible: false,
-    offset: [0, 0],
-  })
   const isFirstRun = shallowRef(true)
   const cachedFiles = shallowRef<TorrentFile[]>([])
-  const filenameFilter = shallowRef('')
-  const { results: filteredFiles } = useSearchQuery(cachedFiles, filenameFilter, item => item.name)
-  const openedItems = shallowRef(new Set(['']))
-  const { flatTree } = useTreeBuilder(filteredFiles, openedItems)
-  const internalSelection = shallowRef<Set<string>>(new Set())
-  const lastSelected = shallowRef<string>('')
 
-  const selectedNodes = computed<TreeNode[]>(() => (internalSelection.value.size === 0 ? [] : flatTree.value.filter(node => internalSelection.value.has(node.fullName))))
-  const selectedNode = computed<TreeNode | null>(() => (selectedNodes.value.length > 0 ? selectedNodes.value[0] : null))
-  const selectedIds = computed<number[]>(() =>
-    selectedNodes.value
-      .map(node => node.childrenIds)
-      .flat()
-      .filter((v, i, a) => a.indexOf(v) === i)
+  const tree = markRaw(
+    useFileTree(cachedFiles, {
+      onSetPriority: async (ids, priority) => {
+        await qbit.setTorrentFilePriority(hash.value, ids, priority)
+        syncFileTree()
+      },
+    })
   )
+  const { rightClickProperties, internalSelection, selectedNode } = tree
+  const { priorityEntries, expansionEntries } = useFileTreeMenu(tree)
 
   const menuData = computed<RightClickMenuEntryType[]>(() => [
     {
@@ -56,47 +47,8 @@ export const useContentStore = defineStore('content', () => {
       hidden: internalSelection.value.size !== 1 || (selectedNode.value?.type || 'file') === 'file',
       action: () => void bulkRename(toRaw(selectedNode.value!) as TreeFolder),
     },
-    {
-      text: t('torrentDetail.content.invert_priority'),
-      icon: 'mdi-checkbox-intermediate-variant',
-      action: () => void invertPrioritySelection(),
-    },
-    {
-      text: t('torrentDetail.content.priority'),
-      icon: 'mdi-trending-up',
-      children: [
-        {
-          text: t('constants.file_priority.max'),
-          icon: 'mdi-arrow-up',
-          action: () => void setFilePriority(selectedIds.value, FilePriority.MAXIMAL),
-        },
-        {
-          text: t('constants.file_priority.high'),
-          icon: 'mdi-arrow-top-right',
-          action: () => void setFilePriority(selectedIds.value, FilePriority.HIGH),
-        },
-        {
-          text: t('constants.file_priority.normal'),
-          icon: 'mdi-minus',
-          action: () => void setFilePriority(selectedIds.value, FilePriority.NORMAL),
-        },
-        {
-          text: t('constants.file_priority.unwanted'),
-          icon: 'mdi-cancel',
-          action: () => void setFilePriority(selectedIds.value, FilePriority.DO_NOT_DOWNLOAD),
-        },
-      ],
-    },
-    {
-      text: 'Collapse All',
-      icon: 'mdi-unfold-less-horizontal',
-      action: collapseAll,
-    },
-    {
-      text: 'Expand All',
-      icon: 'mdi-unfold-more-horizontal',
-      action: expandAll,
-    },
+    ...priorityEntries.value,
+    ...expansionEntries.value,
     {
       text: 'Download',
       icon: 'mdi-download',
@@ -119,7 +71,7 @@ export const useContentStore = defineStore('content', () => {
       const currentGeneration = generation.value
       let prom: Promise<any> = updateFileTree()
       if (isFirstRun.value) {
-        prom = prom.then(() => void (currentGeneration === generation.value && expandContent.value && expandAll()))
+        prom = prom.then(() => void (currentGeneration === generation.value && expandContent.value && tree.expandAll()))
         isFirstRun.value = false
       }
       return prom
@@ -162,16 +114,6 @@ export const useContentStore = defineStore('content', () => {
     )
   }
 
-  async function invertPrioritySelection() {
-    const selection = selectedNodes.value.flatMap(n => n.childrenIds)
-    const files = cachedFiles.value.filter(file => selection.includes(file.index))
-
-    const selectedFileIds = files.filter(file => file.priority !== FilePriority.DO_NOT_DOWNLOAD).map(file => file.index)
-    const unwantedFileIds = files.filter(file => file.priority === FilePriority.DO_NOT_DOWNLOAD).map(file => file.index)
-
-    await Promise.all([setFilePriority(unwantedFileIds, FilePriority.NORMAL), setFilePriority(selectedFileIds, FilePriority.DO_NOT_DOWNLOAD)])
-  }
-
   async function renameTorrentFile(hash: string, oldPath: string, newPath: string) {
     await qbit.renameFile(hash, oldPath, newPath)
   }
@@ -180,70 +122,12 @@ export const useContentStore = defineStore('content', () => {
     await qbit.renameFolder(hash, oldPath, newPath)
   }
 
-  async function setFilePriority(fileIdx: number[], priority: FilePriority) {
-    await qbit.setTorrentFilePriority(hash.value, fileIdx, priority)
-    syncFileTree()
-  }
-
   async function fetchFiles(hash: string, indexes?: number[]) {
     return await qbit.getTorrentFiles(hash, indexes)
   }
 
   async function fetchPieceState(hash: string) {
     return await qbit.getTorrentPieceStates(hash)
-  }
-
-  function openNode(e: Event, node: TreeNode) {
-    e.stopPropagation()
-
-    const dirName = node.type === 'file' ? node.fullName.slice(0, node.fullName.lastIndexOf('/')) : node.fullName
-
-    if (!openedItems.value.has(dirName)) {
-      openedItems.value.add(dirName)
-      triggerRef(openedItems)
-    }
-  }
-
-  function closeNode(e: Event, node: TreeNode) {
-    e.stopPropagation()
-
-    const dirName = node.type === 'file' || !openedItems.value.has(node.fullName) ? node.fullName.slice(0, node.fullName.lastIndexOf('/')) : node.fullName
-
-    if (openedItems.value.has(dirName)) {
-      openedItems.value.delete(dirName)
-      if (internalSelection.value.has(node.fullName)) {
-        internalSelection.value.delete(node.fullName)
-        internalSelection.value.add(dirName)
-        lastSelected.value = dirName
-      }
-      triggerRef(openedItems)
-    }
-  }
-
-  function collapseAll() {
-    openedItems.value = new Set([''])
-  }
-
-  function expandAll() {
-    openedItems.value = cachedFiles.value
-      .flatMap(file =>
-        file.name
-          .replaceAll('\\', '/')
-          .split('/')
-          .reduce((prev, curr, i, arr) => [...prev, ...(i < arr.length - 1 ? [[...prev, curr].join('/')] : [])], [] as string[])
-      )
-      .reduce((prev, curr) => prev.add(curr), new Set(['']))
-  }
-
-  async function toggleFileSelection(...nodes: TreeNode[]) {
-    const wanted = nodes.some(node => node.wanted)
-    const ids = nodes.flatMap(node => node.childrenIds)
-
-    if (!wanted) {
-      await setFilePriority(ids, FilePriority.NORMAL)
-    } else {
-      await setFilePriority(ids, FilePriority.DO_NOT_DOWNLOAD)
-    }
   }
 
   function downloadFile() {
@@ -255,17 +139,11 @@ export const useContentStore = defineStore('content', () => {
   }
 
   return {
+    tree,
     rightClickProperties,
     isFirstRun,
-    internalSelection,
-    lastSelected,
-    selectedNodes,
     menuData,
-    filenameFilter,
     cachedFiles,
-    openedItems,
-    filteredFiles,
-    flatTree,
     timerForcedPause,
     isTimerActive,
     syncFileTree,
@@ -273,24 +151,14 @@ export const useContentStore = defineStore('content', () => {
     resumeFileTreeTimer,
     renameTorrentFile,
     renameTorrentFolder,
-    setFilePriority,
     fetchPieceState,
-    openNode,
-    closeNode,
-    toggleFileSelection,
     $reset: () => {
       generation.value++
       pauseFileTreeTimer()
       clearFileTreeTask()
-      internalSelection.value = new Set()
-      lastSelected.value = ''
-      filenameFilter.value = ''
+      tree.reset()
       cachedFiles.value = []
-      openedItems.value = new Set([''])
       isFirstRun.value = true
-      rightClickProperties.target = ''
-      rightClickProperties.isVisible = false
-      rightClickProperties.offset = [0, 0]
     },
   }
 })
