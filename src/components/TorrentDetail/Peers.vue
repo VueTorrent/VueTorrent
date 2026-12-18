@@ -109,7 +109,8 @@ function banPeer(peer: PeerType) {
     yesColor: 'error',
     onConfirm: async () => {
       await maindataStore.banPeers([peer.host])
-      await preferenceStore.fetchPreferences()
+      // Banning appends the peer to the server's banned_IPs list.
+      await preferenceStore.refreshPreferences(['banned_IPs'])
       resume()
     },
   })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { useI18nUtils } from '@/composables'
 import { Encryption } from '@/constants/qbit/AppPreferences'
@@ -8,7 +9,7 @@ import type { ShareLimitsModeString } from '@/types/vuetorrent'
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
-const preferenceStore = usePreferenceStore()
+const { draft: pref } = storeToRefs(usePreferenceStore())
 
 const encyptionModeOptions = ref([
   { title: t('constants.encryption.preferEncryption'), value: Encryption.PREFER_ENCRYPTION },
@@ -27,8 +28,8 @@ const shareLimitsModes: { title: string; value: ShareLimitsModeString }[] = [
 ]
 
 const trackerUrlListItems = computed<string[]>(() => {
-  if (preferenceStore.preferences?.add_trackers_url_list) {
-    return preferenceStore.preferences.add_trackers_url_list
+  if (pref.value?.add_trackers_url_list) {
+    return pref.value.add_trackers_url_list
       .split('\n')
       .map(tracker => tracker.trim())
       .filter(tracker => tracker !== '')
@@ -36,9 +37,7 @@ const trackerUrlListItems = computed<string[]>(() => {
   return []
 })
 
-const shareLimitsDisabled = computed<boolean>(
-  () => !preferenceStore.preferences!.max_ratio_enabled && !preferenceStore.preferences!.max_seeding_time_enabled && !preferenceStore.preferences!.max_inactive_seeding_time_enabled
-)
+const shareLimitsDisabled = computed<boolean>(() => !pref.value!.max_ratio_enabled && !pref.value!.max_seeding_time_enabled && !pref.value!.max_inactive_seeding_time_enabled)
 </script>
 
 <template>
@@ -46,23 +45,23 @@ const shareLimitsDisabled = computed<boolean>(
     <v-list-subheader>{{ t('settings.bittorrent.privacy.subheader') }}</v-list-subheader>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.dht" hide-details :label="t('settings.bittorrent.privacy.enableDHT')" />
+      <v-checkbox v-model="pref!.dht" hide-details :label="t('settings.bittorrent.privacy.enableDHT')" />
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.pex" hide-details :label="t('settings.bittorrent.privacy.enablePeX')" />
+      <v-checkbox v-model="pref!.pex" hide-details :label="t('settings.bittorrent.privacy.enablePeX')" />
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.lsd" hide-details :label="t('settings.bittorrent.privacy.enableLPD')" />
+      <v-checkbox v-model="pref!.lsd" hide-details :label="t('settings.bittorrent.privacy.enableLPD')" />
     </v-list-item>
 
     <v-list-item>
-      <v-select v-model="preferenceStore.preferences!.encryption" hide-details :items="encyptionModeOptions" :label="t('settings.bittorrent.privacy.encryptionMode')" />
+      <v-select v-model="pref!.encryption" hide-details :items="encyptionModeOptions" :label="t('settings.bittorrent.privacy.encryptionMode')" />
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.anonymous_mode" hide-details :label="t('settings.bittorrent.privacy.enableAnonymous')" />
+      <v-checkbox v-model="pref!.anonymous_mode" hide-details :label="t('settings.bittorrent.privacy.enableAnonymous')" />
       <a href="https://github.com/qbittorrent/qBittorrent/wiki/Anonymous-Mode" target="_blank" rel="noopener noreferrer">
         {{ t('settings.bittorrent.privacy.moreInfo') }}
       </a>
@@ -71,11 +70,7 @@ const shareLimitsDisabled = computed<boolean>(
     <v-divider />
 
     <v-list-item class="my-3">
-      <v-text-field
-        v-model.number="preferenceStore.preferences!.max_active_checking_torrents"
-        type="number"
-        hide-details
-        :label="t('settings.bittorrent.maxActiveCheckingTorrents')" />
+      <v-text-field v-model.number="pref!.max_active_checking_torrents" type="number" hide-details :label="t('settings.bittorrent.maxActiveCheckingTorrents')" />
     </v-list-item>
 
     <v-divider />
@@ -83,29 +78,29 @@ const shareLimitsDisabled = computed<boolean>(
     <v-list-item>
       <v-row>
         <v-col cols="12" class="pb-0">
-          <v-checkbox v-model="preferenceStore.preferences!.queueing_enabled" hide-details :label="t('settings.bittorrent.torrentQueueing.subheader')" />
+          <v-checkbox v-model="pref!.queueing_enabled" hide-details :label="t('settings.bittorrent.torrentQueueing.subheader')" />
         </v-col>
 
         <v-col cols="12" sm="6" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.max_active_downloads"
-            :disabled="!preferenceStore.preferences!.queueing_enabled"
+            v-model.number="pref!.max_active_downloads"
+            :disabled="!pref!.queueing_enabled"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.maxActiveDownload')" />
         </v-col>
         <v-col cols="12" sm="6" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.max_active_uploads"
-            :disabled="!preferenceStore.preferences!.queueing_enabled"
+            v-model.number="pref!.max_active_uploads"
+            :disabled="!pref!.queueing_enabled"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.maxActiveUpload')" />
         </v-col>
         <v-col cols="12" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.max_active_torrents"
-            :disabled="!preferenceStore.preferences!.queueing_enabled"
+            v-model.number="pref!.max_active_torrents"
+            :disabled="!pref!.queueing_enabled"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.maxActiveTorrent')" />
@@ -114,19 +109,15 @@ const shareLimitsDisabled = computed<boolean>(
     </v-list-item>
 
     <v-list-item>
-      <v-checkbox
-        v-model="preferenceStore.preferences!.dont_count_slow_torrents"
-        :disabled="!preferenceStore.preferences!.queueing_enabled"
-        hide-details
-        :label="t('settings.bittorrent.torrentQueueing.excludeSlowTorrent')" />
+      <v-checkbox v-model="pref!.dont_count_slow_torrents" :disabled="!pref!.queueing_enabled" hide-details :label="t('settings.bittorrent.torrentQueueing.excludeSlowTorrent')" />
     </v-list-item>
 
     <v-list-item>
       <v-row class="mb-2">
         <v-col cols="12" sm="6" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.slow_torrent_dl_rate_threshold"
-            :disabled="!preferenceStore.preferences!.queueing_enabled || !preferenceStore.preferences!.dont_count_slow_torrents"
+            v-model.number="pref!.slow_torrent_dl_rate_threshold"
+            :disabled="!pref!.queueing_enabled || !pref!.dont_count_slow_torrents"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.downloadRateLimit')"
@@ -134,8 +125,8 @@ const shareLimitsDisabled = computed<boolean>(
         </v-col>
         <v-col cols="12" sm="6" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.slow_torrent_ul_rate_threshold"
-            :disabled="!preferenceStore.preferences!.queueing_enabled || !preferenceStore.preferences!.dont_count_slow_torrents"
+            v-model.number="pref!.slow_torrent_ul_rate_threshold"
+            :disabled="!pref!.queueing_enabled || !pref!.dont_count_slow_torrents"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.uploadRateLimit')"
@@ -143,12 +134,12 @@ const shareLimitsDisabled = computed<boolean>(
         </v-col>
         <v-col cols="12" md="4">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.slow_torrent_inactive_timer"
-            :disabled="!preferenceStore.preferences!.queueing_enabled || !preferenceStore.preferences!.dont_count_slow_torrents"
+            v-model.number="pref!.slow_torrent_inactive_timer"
+            :disabled="!pref!.queueing_enabled || !pref!.dont_count_slow_torrents"
             type="number"
             hide-details
             :label="t('settings.bittorrent.torrentQueueing.torrentInactivityTimer')"
-            :suffix="t('units.seconds', preferenceStore.preferences!.slow_torrent_inactive_timer)" />
+            :suffix="t('units.seconds', pref!.slow_torrent_inactive_timer)" />
         </v-col>
       </v-row>
     </v-list-item>
@@ -159,26 +150,10 @@ const shareLimitsDisabled = computed<boolean>(
     <v-list-item>
       <v-row>
         <v-col cols="6">
-          <v-checkbox v-model="preferenceStore.preferences!.max_ratio_enabled" hide-details :label="t('settings.bittorrent.seedLimits.whenRatioReaches')" />
+          <v-checkbox v-model="pref!.max_ratio_enabled" hide-details :label="t('settings.bittorrent.seedLimits.whenRatioReaches')" />
         </v-col>
         <v-col cols="6">
-          <v-text-field v-model.number="preferenceStore.preferences!.max_ratio" :disabled="!preferenceStore.preferences!.max_ratio_enabled" type="number" hide-details />
-        </v-col>
-      </v-row>
-    </v-list-item>
-
-    <v-list-item>
-      <v-row>
-        <v-col cols="6">
-          <v-checkbox v-model="preferenceStore.preferences!.max_seeding_time_enabled" hide-details :label="t('settings.bittorrent.seedLimits.whenSeedingTimeReaches')" />
-        </v-col>
-        <v-col cols="6">
-          <v-text-field
-            v-model.number="preferenceStore.preferences!.max_seeding_time"
-            :disabled="!preferenceStore.preferences!.max_seeding_time_enabled"
-            type="number"
-            hide-details
-            :suffix="t('units.minutes', preferenceStore.preferences!.max_seeding_time)" />
+          <v-text-field v-model.number="pref!.max_ratio" :disabled="!pref!.max_ratio_enabled" type="number" hide-details />
         </v-col>
       </v-row>
     </v-list-item>
@@ -186,17 +161,30 @@ const shareLimitsDisabled = computed<boolean>(
     <v-list-item>
       <v-row>
         <v-col cols="6">
-          <v-checkbox
-            v-model="preferenceStore.preferences!.max_inactive_seeding_time_enabled"
-            hide-details
-            :label="t('settings.bittorrent.seedLimits.whenInactiveSeedingTimeReaches')" />
+          <v-checkbox v-model="pref!.max_seeding_time_enabled" hide-details :label="t('settings.bittorrent.seedLimits.whenSeedingTimeReaches')" />
         </v-col>
         <v-col cols="6">
           <v-text-field
-            v-model.number="preferenceStore.preferences!.max_inactive_seeding_time"
-            :disabled="!preferenceStore.preferences!.max_inactive_seeding_time_enabled"
+            v-model.number="pref!.max_seeding_time"
+            :disabled="!pref!.max_seeding_time_enabled"
             type="number"
-            :suffix="t('units.minutes', preferenceStore.preferences!.max_inactive_seeding_time)" />
+            hide-details
+            :suffix="t('units.minutes', pref!.max_seeding_time)" />
+        </v-col>
+      </v-row>
+    </v-list-item>
+
+    <v-list-item>
+      <v-row>
+        <v-col cols="6">
+          <v-checkbox v-model="pref!.max_inactive_seeding_time_enabled" hide-details :label="t('settings.bittorrent.seedLimits.whenInactiveSeedingTimeReaches')" />
+        </v-col>
+        <v-col cols="6">
+          <v-text-field
+            v-model.number="pref!.max_inactive_seeding_time"
+            :disabled="!pref!.max_inactive_seeding_time_enabled"
+            type="number"
+            :suffix="t('units.minutes', pref!.max_inactive_seeding_time)" />
         </v-col>
       </v-row>
     </v-list-item>
@@ -207,7 +195,7 @@ const shareLimitsDisabled = computed<boolean>(
           <v-list-subheader>{{ t('settings.bittorrent.seedLimits.then') }}</v-list-subheader>
         </v-col>
         <v-col>
-          <v-select v-model="preferenceStore.preferences!.max_ratio_act" :disabled="shareLimitsDisabled" hide-details :items="thenTypes" />
+          <v-select v-model="pref!.max_ratio_act" :disabled="shareLimitsDisabled" hide-details :items="thenTypes" />
         </v-col>
       </v-row>
     </v-list-item>
@@ -218,7 +206,7 @@ const shareLimitsDisabled = computed<boolean>(
           <v-list-subheader>{{ t('settings.bittorrent.seedLimits.mode') }}</v-list-subheader>
         </v-col>
         <v-col>
-          <v-select v-model="preferenceStore.preferences!.share_limits_mode" :disabled="shareLimitsDisabled" hide-details :items="shareLimitsModes" />
+          <v-select v-model="pref!.share_limits_mode" :disabled="shareLimitsDisabled" hide-details :items="shareLimitsModes" />
         </v-col>
       </v-row>
     </v-list-item>
@@ -226,26 +214,20 @@ const shareLimitsDisabled = computed<boolean>(
     <v-divider class="mt-3" />
 
     <v-list-item>
-      <v-checkbox v-model="preferenceStore.preferences!.add_trackers_enabled" hide-details :label="t('settings.bittorrent.autoAddTrackers')" />
+      <v-checkbox v-model="pref!.add_trackers_enabled" hide-details :label="t('settings.bittorrent.autoAddTrackers')" />
     </v-list-item>
     <v-list-item>
-      <v-textarea
-        v-model="preferenceStore.preferences!.add_trackers"
-        :disabled="!preferenceStore.preferences!.add_trackers_enabled"
-        auto-grow
-        clearable
-        persistent-hint
-        :hint="t('settings.bittorrent.autoAddTrackersHint')" />
+      <v-textarea v-model="pref!.add_trackers" :disabled="!pref!.add_trackers_enabled" auto-grow clearable persistent-hint :hint="t('settings.bittorrent.autoAddTrackersHint')" />
     </v-list-item>
 
     <template v-if="appStore.isFeatureAvailable('5.1.0')">
       <v-list-item>
-        <v-checkbox v-model="preferenceStore.preferences!.add_trackers_from_url_enabled" hide-details :label="t('settings.bittorrent.autoAddTrackersFromUrl')" />
+        <v-checkbox v-model="pref!.add_trackers_from_url_enabled" hide-details :label="t('settings.bittorrent.autoAddTrackersFromUrl')" />
       </v-list-item>
       <v-list-item>
-        <v-text-field v-model="preferenceStore.preferences!.add_trackers_url" :disabled="!preferenceStore.preferences!.add_trackers_from_url_enabled" />
+        <v-text-field v-model="pref!.add_trackers_url" :disabled="!pref!.add_trackers_from_url_enabled" />
       </v-list-item>
-      <v-list-item v-if="preferenceStore.preferences!.add_trackers_from_url_enabled && trackerUrlListItems.length > 0" width="100%">
+      <v-list-item v-if="pref!.add_trackers_from_url_enabled && trackerUrlListItems.length > 0" width="100%">
         <v-list-subheader>{{ t('settings.bittorrent.trackersFetchedFromUrl') }}</v-list-subheader>
         <v-card outlined>
           <v-virtual-scroll :items="trackerUrlListItems" height="180" item-height="36">

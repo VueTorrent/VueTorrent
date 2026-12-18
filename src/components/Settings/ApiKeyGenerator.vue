@@ -27,9 +27,9 @@ async function copyKey() {
 async function regenerateKey() {
   try {
     const newKey = await qbit.rotateAPIKey()
-    if (preferenceStore.preferences) {
-      preferenceStore.preferences.web_ui_api_key = newKey
-    }
+    // Applied server-side immediately: not part of the diff
+    if (preferenceStore.preferences) preferenceStore.preferences.web_ui_api_key = newKey
+    if (preferenceStore.draft) preferenceStore.draft.web_ui_api_key = newKey
     toast.success(t('settings.webUI.apiKey.regenerated'))
   } catch {
     toast.error(t('settings.webUI.apiKey.regenerateError'))
@@ -39,9 +39,9 @@ async function regenerateKey() {
 async function deleteKey() {
   try {
     await qbit.deleteAPIKey()
-    if (preferenceStore.preferences) {
-      preferenceStore.preferences.web_ui_api_key = ''
-    }
+    // Applied server-side immediately: not part of the diff
+    if (preferenceStore.preferences) preferenceStore.preferences.web_ui_api_key = ''
+    if (preferenceStore.draft) preferenceStore.draft.web_ui_api_key = ''
     toast.success(t('settings.webUI.apiKey.deleted'))
   } catch {
     toast.error(t('settings.webUI.apiKey.deleteError'))
