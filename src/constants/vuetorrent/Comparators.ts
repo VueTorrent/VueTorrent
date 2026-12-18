@@ -23,6 +23,7 @@ const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boole
   download_path: (a, b, isAsc) => comparators.textWithNumbers.compare(a.download_path, b.download_path, isAsc),
   downloaded: (a, b, isAsc) => comparators.numeric.compare(a.downloaded, b.downloaded, isAsc),
   downloaded_session: (a, b, isAsc) => comparators.numeric.compare(a.downloaded_session, b.downloaded_session, isAsc),
+  error: (a, b, isAsc) => comparators.text.compare(a.error ?? '', b.error ?? '', isAsc),
   eta: (a, b, isAsc) => comparators.numeric.compare(a.eta === 0 && a.forced ? QBIT_MAX_ETA : a.eta, b.eta === 0 && b.forced ? QBIT_MAX_ETA : b.eta, isAsc),
   f_l_piece_prio: (a, b, isAsc) => comparators.boolean.compare(a.f_l_piece_prio, b.f_l_piece_prio, isAsc),
   forced: (a, b, isAsc) => comparators.boolean.compare(a.forced, b.forced, isAsc),

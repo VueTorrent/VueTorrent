@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import ColoredChip from '@/components/Core/ColoredChip.vue'
+import TorrentErrorIcon from '@/components/Core/TorrentErrorIcon.vue'
 import { useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -12,6 +13,7 @@ const props = withDefaults(
     value: (t: Torrent) => string[]
     emptyValueKey: string
     color: (t: Torrent) => string
+    error?: (t: Torrent) => string | undefined
     enableHashColor?: boolean
   }>(),
   {
@@ -33,7 +35,11 @@ const shouldShowChip = computed(() => !(hideChipIfUnset.value && emptyValue.valu
     </div>
     <div class="d-flex flex-row flex-gap-column-small">
       <ColoredChip v-if="emptyValue" :disabled="true" :default-color="color(torrent)" :value="$t(emptyValueKey)" size="small" />
-      <ColoredChip v-for="v in val" v-else :key="v" :disabled="!enableHashColor" :default-color="color(torrent)" :value="v" size="small" />
+      <ColoredChip v-for="v in val" v-else :key="v" :disabled="!enableHashColor" :default-color="color(torrent)" :value="v" size="small">
+        <template v-if="error" #append>
+          <TorrentErrorIcon :error="error(torrent)" />
+        </template>
+      </ColoredChip>
     </div>
   </div>
 </template>

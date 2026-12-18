@@ -64,6 +64,22 @@ function makeQbitTorrent(overrides: Partial<QbitTorrent> = {}): QbitTorrent {
   } as QbitTorrent
 }
 
+describe('composables/TorrentBuilder/error', () => {
+  const { buildFromQbit } = useTorrentBuilder()
+
+  it.each([
+    ['No space left on device', 'No space left on device'],
+    ['  Permission denied  ', 'Permission denied'],
+    ['', undefined],
+    ['   ', undefined],
+    [undefined, undefined],
+  ])('maps error %j to %j', (raw, expected) => {
+    const torrent = buildFromQbit(makeQbitTorrent({ error: raw }))
+
+    expect(torrent.error).toBe(expected)
+  })
+})
+
 describe('composables/TorrentBuilder/share_limits_mode', () => {
   const { buildFromQbit } = useTorrentBuilder()
 

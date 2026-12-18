@@ -44,8 +44,12 @@ const shouldShowColoredChips = computed(() => !hideColoredChip.value)
 <template>
   <v-chip v-if="shouldShowColoredChips" :color="chipColor" variant="flat">
     {{ chipValue }}
+    <template v-if="$slots.append" #append>
+      <slot name="append" />
+    </template>
   </v-chip>
   <div v-else class="text-no-wrap" :style="`color: ${rawChipColor}`">
     {{ chipValue }}
+    <slot name="append" />
   </div>
 </template>
