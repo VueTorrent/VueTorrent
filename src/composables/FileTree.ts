@@ -114,12 +114,10 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
 
   function expandAll() {
     openedItems.value = toValue(files)
-      .flatMap(file =>
-        file.name
-          .replaceAll('\\', '/')
-          .split('/')
-          .reduce((prev, curr, i, arr) => [...prev, ...(i < arr.length - 1 ? [[...prev, curr].join('/')] : [])], [] as string[])
-      )
+      .flatMap(file => {
+        const segments = file.name.replaceAll('\\', '/').split('/')
+        return segments.slice(0, -1).map((_, i) => segments.slice(0, i + 1).join('/'))
+      })
       .reduce((prev, curr) => prev.add(curr), new Set(['']))
   }
 
