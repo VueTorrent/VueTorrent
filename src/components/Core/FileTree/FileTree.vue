@@ -71,8 +71,8 @@ defineExpose({ root })
 
 <template>
   <div ref="root" class="vt-file-tree" tabindex="-1" @keydown="!globalKeyboard && onKeydown($event)">
-    <div class="mt-2 mx-3 d-flex flex-gap align-center vt-file-tree-toolbar">
-      <v-text-field v-model="filter" hide-details clearable :placeholder="$t('torrentDetail.content.filter_placeholder')" @keydown.stop />
+    <div class="mt-2 mx-3 d-flex flex-gap align-center vt-file-tree-toolbar" @keydown.stop>
+      <v-text-field v-model="filter" hide-details clearable :placeholder="$t('torrentDetail.content.filter_placeholder')" />
 
       <v-tooltip :text="$t('torrentDetail.content.filter.activator')" location="bottom">
         <template #activator="{ props: tooltipProps }">
