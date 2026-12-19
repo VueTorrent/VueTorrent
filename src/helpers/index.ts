@@ -1,5 +1,6 @@
 export { getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
 export { default as comparators, type Comparator, isObjectEqual } from './comparators'
+export { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant } from './categories'
 export { formatData, formatDataUnit, formatDataValue } from './data'
 export { formatDuration, formatEta, formatTimeMs, formatTimeSec } from './datetime'
 export { jsonDeserialize, jsonSerialize } from './json'

@@ -1,0 +1,116 @@
+import { describe, expect, test } from 'vitest'
+import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant } from './categories'
+import type { Category } from '@/types/qbit/models'
+
+function cats(...names: string[]): Category[] {
+  return names.map(name => ({ name, savePath: `/save/${name}` }))
+}
+
+function summary(tree: ReturnType<typeof buildCategoryTree>) {
+  return flattenCategoryTree(tree).map(n => [n.name, n.shortName, n.parent, n.ownCount, n.count])
+}
+
+describe('helpers/categories isCategoryOrDescendant', () => {
+  test.each([
+    ['Movies', 'Movies', true],
+    ['Movies/Action', 'Movies', true],
+    ['Movies/Action/Marvel', 'Movies', true],
+    ['Movies2', 'Movies', false],
+    ['Movies2/Action', 'Movies', false],
+    ['Movie', 'Movies', false],
+    ['Movies', 'Movies/Action', false],
+  ])('isCategoryOrDescendant(%s, %s) -> %s', (category, ancestor, expected) => {
+    expect(isCategoryOrDescendant(category, ancestor)).toBe(expected)
+  })
+})
+
+describe('helpers/categories buildCategoryTree', () => {
+  test('nests categories and aggregates counts', () => {
+    const tree = buildCategoryTree(
+      cats('Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Music'),
+      { 'Movies/Action': 2, 'Movies/Action/Marvel': 3, Music: 1, Movies: 1 },
+      true
+    )
+
+    expect(tree.map(n => n.name)).toEqual(['Movies', 'Music'])
+    expect(summary(tree)).toEqual([
+      ['Movies', 'Movies', undefined, 1, 6],
+      ['Movies/Action', 'Action', 'Movies', 2, 5],
+      ['Movies/Action/Marvel', 'Marvel', 'Movies/Action', 3, 3],
+      ['Movies/Drama', 'Drama', 'Movies', 0, 0],
+      ['Music', 'Music', undefined, 1, 1],
+    ])
+    expect(tree[0].children.map(n => n.name)).toEqual(['Movies/Action', 'Movies/Drama'])
+  })
+
+  test('parent without direct torrents still counts its descendants', () => {
+    const tree = buildCategoryTree(cats('A', 'A/B'), { 'A/B': 4 }, true)
+    expect(tree[0]).toMatchObject({ ownCount: 0, count: 4 })
+  })
+
+  test('keeps original category fields on nodes', () => {
+    const [node] = buildCategoryTree([{ name: 'A', savePath: '/x', downloadPathEnabled: true, downloadPath: '/dl' }], {}, true)
+    expect(node).toMatchObject({ name: 'A', savePath: '/x', downloadPathEnabled: true, downloadPath: '/dl' })
+  })
+
+  test('segment-wise ordering keeps children right after their parent', () => {
+    const tree = buildCategoryTree(cats('A/b', 'A-b', 'A', 'A B', 'A/a/x', 'A/a'), {}, true)
+    const names = flattenCategoryTree(tree).map(n => n.name)
+    const parentIndex = names.indexOf('A')
+    expect(names.slice(parentIndex, parentIndex + 4)).toEqual(['A', 'A/a', 'A/a/x', 'A/b'])
+    expect(tree.find(n => n.name === 'A')!.children.map(n => n.name)).toEqual(['A/a', 'A/b'])
+  })
+
+  test('similar names are not treated as descendants', () => {
+    const tree = buildCategoryTree(cats('Movies', 'Movies2', 'Movies-old', 'Movies/Action'), { Movies2: 5 }, true)
+    expect(tree.map(n => n.name).sort()).toEqual(['Movies', 'Movies-old', 'Movies2'])
+    expect(tree.find(n => n.name === 'Movies')!.children.map(n => n.name)).toEqual(['Movies/Action'])
+    expect(tree.find(n => n.name === 'Movies')!.count).toBe(0)
+  })
+
+  test('attaches an orphan to its nearest existing ancestor', () => {
+    const tree = buildCategoryTree(cats('A', 'A/B/C', 'A/B/C/D'), { 'A/B/C/D': 2 }, true)
+    expect(summary(tree)).toEqual([
+      ['A', 'A', undefined, 0, 2],
+      ['A/B/C', 'B/C', 'A', 0, 2],
+      ['A/B/C/D', 'D', 'A/B/C', 2, 2],
+    ])
+  })
+
+  test('orphan without any ancestor becomes a root with its full name', () => {
+    const tree = buildCategoryTree(cats('A/B', 'A/B/C', 'Z'), { 'A/B/C': 1 }, true)
+    expect(summary(tree)).toEqual([
+      ['A/B', 'A/B', undefined, 0, 1],
+      ['A/B/C', 'C', 'A/B', 1, 1],
+      ['Z', 'Z', undefined, 0, 0],
+    ])
+  })
+
+  test('flat mode: every category is a root with its own count, in the given order', () => {
+    const tree = buildCategoryTree(cats('Movies', 'Movies/Action', 'Music'), { Movies: 1, 'Movies/Action': 2 }, false)
+    expect(summary(tree)).toEqual([
+      ['Movies', 'Movies', undefined, 1, 1],
+      ['Movies/Action', 'Movies/Action', undefined, 2, 2],
+      ['Music', 'Music', undefined, 0, 0],
+    ])
+    expect(tree.every(n => n.children.length === 0)).toBe(true)
+  })
+
+  test('does not mutate its input', () => {
+    const input = cats('B', 'A')
+    buildCategoryTree(input, {}, true)
+    expect(input.map(c => c.name)).toEqual(['B', 'A'])
+  })
+
+  test('empty input', () => {
+    expect(buildCategoryTree([], {}, true)).toEqual([])
+    expect(flattenCategoryTree([])).toEqual([])
+  })
+})
+
+describe('helpers/categories flattenCategoryTree', () => {
+  test('returns nodes in pre-order', () => {
+    const tree = buildCategoryTree(cats('B', 'A', 'A/2', 'A/1', 'A/1/x'), {}, true)
+    expect(flattenCategoryTree(tree).map(n => n.name)).toEqual(['A', 'A/1', 'A/1/x', 'A/2', 'B'])
+  })
+})

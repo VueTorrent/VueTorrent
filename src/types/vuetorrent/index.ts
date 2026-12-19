@@ -1,3 +1,4 @@
+import type CategoryNode from './CategoryNode'
 import Cookie from './Cookie'
 import type FilterPreset from './FilterPreset'
 import type { RightClickMenuEntryType } from './RightClickMenuEntryType'
@@ -32,6 +33,7 @@ export {
   isNodeFolder,
 }
 export type {
+  CategoryNode,
   FileTreeSource,
   FilterPreset,
   RssArticle,

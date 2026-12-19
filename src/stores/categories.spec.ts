@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { useAppStore } from './app'
 import { useCategoryStore } from './categories'
 import { useMaindataStore } from './maindata'
+import { useTorrentStore } from './torrents'
+import { TorrentState } from '@/constants/qbit'
 
 const mocks = vi.hoisted(() => ({ getMaindata: vi.fn() }))
 
@@ -142,5 +144,116 @@ describe('stores/maindata -> categories use_subcategories feed', () => {
     mocks.getMaindata.mockResolvedValueOnce({ rid: 1, full_update: true, server_state: { dl_info_speed: 1 } })
     await maindata.syncMaindata()
     expect(store.serverUseSubcategories).toBeUndefined()
+  })
+})
+
+function seed(names: string[], torrentCategories: string[]) {
+  const store = useCategoryStore()
+  const torrentStore = useTorrentStore()
+  store.syncFromMaindata(
+    true,
+    names.map(name => [name, { name, savePath: '' }])
+  )
+  torrentStore.syncFromMaindata(
+    true,
+    torrentCategories.map((category, i) => [`hash${i}`, { name: `t${i}`, category, state: TorrentState.UPLOADING, tags: '' }])
+  )
+  return store
+}
+
+describe('stores/categories tree', () => {
+  const names = ['Music', 'Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama']
+  const torrentCategories = ['Movies/Action', 'Movies/Action', 'Movies/Action/Marvel', 'Music', '']
+
+  test('enabled: tree order, short names and aggregate counts', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(names, torrentCategories)
+
+    expect(store.categoryTree.map(n => n.name)).toEqual(['Movies', 'Music'])
+    expect(store.categoryNodes.map(n => [n.name, n.shortName, n.ownCount, n.count])).toEqual([
+      ['Movies', 'Movies', 0, 3],
+      ['Movies/Action', 'Action', 2, 3],
+      ['Movies/Action/Marvel', 'Marvel', 1, 1],
+      ['Movies/Drama', 'Drama', 0, 0],
+      ['Music', 'Music', 1, 1],
+    ])
+  })
+
+  test('disabled: flat list with exact counts, same as the sorted category list', () => {
+    useAppStore().webApiVersion = '2.9.2'
+    const store = seed(names, torrentCategories)
+    store.serverUseSubcategories = false
+
+    expect(store.categoryNodes.map(n => n.name)).toEqual(store.categories.map(c => c.name))
+    expect(store.categoryNodes.every(n => n.parent === undefined && n.shortName === n.name && n.count === n.ownCount)).toBe(true)
+    expect(store.categoryNodes.find(n => n.name === 'Movies')!.count).toBe(0)
+    expect(store.categoryNodes.find(n => n.name === 'Movies/Action')!.count).toBe(2)
+  })
+
+  test('reacts to the server flag and the WebAPI version', () => {
+    const appStore = useAppStore()
+    appStore.webApiVersion = '2.9.2'
+    const store = seed(names, torrentCategories)
+
+    store.serverUseSubcategories = false
+    expect(store.categoryTree).toHaveLength(5)
+    store.serverUseSubcategories = true
+    expect(store.categoryTree).toHaveLength(2)
+    appStore.webApiVersion = '2.8.0'
+    expect(store.categoryTree).toHaveLength(5)
+  })
+
+  test('picks up category and torrent updates', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(['A'], [])
+    expect(store.categoryNodes.map(n => n.name)).toEqual(['A'])
+
+    store.syncFromMaindata(false, [['A/B', { name: 'A/B', savePath: '' }]])
+    useTorrentStore().syncFromMaindata(false, [['h', { name: 't', category: 'A/B', state: TorrentState.UPLOADING, tags: '' }]])
+    expect(store.categoryNodes.map(n => [n.name, n.count])).toEqual([
+      ['A', 1],
+      ['A/B', 1],
+    ])
+
+    store.syncFromMaindata(false, [], ['A/B'])
+    expect(store.categoryNodes.map(n => n.name)).toEqual(['A'])
+  })
+})
+
+describe('stores/categories unusedCategories', () => {
+  const names = ['Movies', 'Movies/Action', 'Movies/Drama', 'Music', 'Empty']
+  const torrentCategories = ['Movies/Action']
+
+  test('enabled: a parent with used descendants is not unused', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(names, torrentCategories)
+    expect(store.unusedCategories).toEqual(['Empty', 'Movies/Drama', 'Music'])
+  })
+
+  test('disabled: exact counts, so the parent is unused', () => {
+    useAppStore().webApiVersion = '2.9.2'
+    const store = seed(names, torrentCategories)
+    store.serverUseSubcategories = false
+    expect(store.unusedCategories).toEqual(['Empty', 'Movies', 'Movies/Drama', 'Music'])
+  })
+})
+
+describe('stores/categories getDescendantNames', () => {
+  const names = ['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies2', 'Music']
+
+  test('enabled: returns all descendants but not similar names or itself', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(names, [])
+    expect(store.getDescendantNames('Movies')).toEqual(['Movies/Action', 'Movies/Action/Marvel'])
+    expect(store.getDescendantNames('Movies/Action')).toEqual(['Movies/Action/Marvel'])
+    expect(store.getDescendantNames('Music')).toEqual([])
+    expect(store.getDescendantNames('Unknown')).toEqual([])
+  })
+
+  test('disabled: always empty', () => {
+    useAppStore().webApiVersion = '2.9.2'
+    const store = seed(names, [])
+    store.serverUseSubcategories = false
+    expect(store.getDescendantNames('Movies')).toEqual([])
   })
 })

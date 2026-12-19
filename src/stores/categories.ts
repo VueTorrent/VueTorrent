@@ -3,7 +3,7 @@ import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, ref, shallowRef, triggerRef } from 'vue'
 import { useAppStore } from './app'
 import { useTorrentStore } from './torrents'
-import { comparators, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameRecord } from '@/helpers'
+import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
 
@@ -42,10 +42,15 @@ export const useCategoryStore = defineStore('categories', () => {
       )
     )
   )
-  const unusedCategories = computed(() => {
-    const usedCategories = Object.keys(torrentsByCategory.value)
-    return categories.value.filter(c => !usedCategories.includes(c.name)).map(c => c.name)
-  })
+  const categoryTree = computed(() => buildCategoryTree(categories.value, torrentsByCategory.value, subcategoriesEnabled.value))
+  const categoryNodes = computed(() => flattenCategoryTree(categoryTree.value))
+
+  const unusedCategories = computed(() => categoryNodes.value.filter(c => c.count === 0).map(c => c.name))
+
+  function getDescendantNames(name: string) {
+    if (!subcategoriesEnabled.value) return []
+    return categories.value.filter(c => c.name !== name && isCategoryOrDescendant(c.name, name)).map(c => c.name)
+  }
 
   function normalizeCategory(catName: string, qbitCat: Partial<Category>, oldCat?: Category): Category {
     return {
@@ -124,7 +129,10 @@ export const useCategoryStore = defineStore('categories', () => {
     subcategoriesEnabled,
     categories,
     torrentsByCategory,
+    categoryTree,
+    categoryNodes,
     unusedCategories,
+    getDescendantNames,
     syncFromMaindata,
     getCategoryFromName,
     createCategory,
