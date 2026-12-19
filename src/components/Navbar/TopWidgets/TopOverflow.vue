@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { useAppStore } from '@/stores'
+import { storeToRefs } from 'pinia'
+import { useAppStore, usePreferenceStore } from '@/stores'
 
 defineEmits(['resumeTorrents', 'pauseTorrents', 'deleteTorrents', 'openSearchEngine', 'openRssArticles', 'openTorrentCreator', 'openCookiesManager', 'openLogs', 'openSettings'])
 
 const appStore = useAppStore()
+const { isDirty } = storeToRefs(usePreferenceStore())
 </script>
 
 <template>
@@ -62,13 +64,22 @@ const appStore = useAppStore()
         </template>
       </v-list-item>
 
-      <v-list-item :title="$t('topbar.overflow.settings')" @click="$emit('openSettings')">
+      <v-list-item
+        :title="$t('topbar.overflow.settings')"
+        :aria-label="isDirty ? $t('topbar.overflow.settingsUnsaved') : $t('topbar.overflow.settings')"
+        @click="$emit('openSettings')">
         <template #prepend>
-          <v-icon>mdi-cog</v-icon>
+          <v-badge dot color="warning" :model-value="isDirty">
+            <v-icon>mdi-cog</v-icon>
+          </v-badge>
         </template>
       </v-list-item>
     </v-list>
   </v-menu>
 </template>
 
-<style scoped></style>
+<style scoped>
+:deep(.v-badge__badge) {
+  pointer-events: none;
+}
+</style>

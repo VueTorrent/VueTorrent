@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
 import EnhancedEdition from '@/components/Settings/addons/EnhancedEdition.vue'
 import Advanced from '@/components/Settings/Advanced.vue'
@@ -19,10 +19,11 @@ import VTorrentCardList from '@/components/Settings/VueTorrent/TorrentCard/List.
 import VTorrentCardTable from '@/components/Settings/VueTorrent/TorrentCard/Table.vue'
 import WebUI from '@/components/Settings/WebUI.vue'
 import { useI18nUtils } from '@/composables'
-import { useDialogStore, usePreferenceStore, useVueTorrentStore } from '@/stores'
+import { useAppStore, useDialogStore, usePreferenceStore, useVueTorrentStore } from '@/stores'
 
 const router = useRouter()
 const { t } = useI18nUtils()
+const appStore = useAppStore()
 const dialogStore = useDialogStore()
 const preferenceStore = usePreferenceStore()
 const { keepDefaultTransitions } = storeToRefs(useVueTorrentStore())
@@ -60,9 +61,14 @@ const innerTabV = ref('general')
 const isEnhancedEdition = computed(() => preferenceStore.preferences && Object.keys(preferenceStore.preferences).includes('public_trackers'))
 
 async function saveSettings() {
-  await preferenceStore.saveDraft()
+  try {
+    await preferenceStore.saveDraft()
+  } catch (err) {
+    toast.error(t('settings.saveError', { message: err instanceof Error ? err.message : String(err) }))
+    return false
+  }
   toast.success(t('settings.saveSuccess'))
-  await preferenceStore.fetchPreferences()
+  await preferenceStore.fetchPreferences().catch(() => {})
 
   behaviorRef.value?.saveHistory()
   downloadsRef.value?.saveHistory()
@@ -80,7 +86,43 @@ async function saveSettings() {
     location.hash = ''
     location.reload()
   }
+
+  return true
 }
+
+type UnsavedChoice = 'leave' | 'save' | 'discard' | 'cancel'
+
+let pendingUnsavedPrompt: Promise<UnsavedChoice> | undefined
+
+function askUnsaved() {
+  pendingUnsavedPrompt = new Promise<UnsavedChoice>(resolve => {
+    dialogStore.createDialog(
+      defineAsyncComponent(() => import('@/components/Dialogs/Confirm/UnsavedChangesDialog.vue')),
+      {
+        count: Object.keys(preferenceStore.diff).length,
+        onLeave: () => resolve('leave'),
+        onSave: () => resolve('save'),
+        onDiscard: () => resolve('discard'),
+        onCancel: () => resolve('cancel'),
+      },
+      () => resolve('cancel')
+    )
+  }).finally(() => {
+    pendingUnsavedPrompt = undefined
+  })
+  return pendingUnsavedPrompt
+}
+
+onBeforeRouteLeave(async () => {
+  if (!appStore.isAuthenticated || !preferenceStore.isDirty) return true
+  if (pendingUnsavedPrompt) return false
+
+  const choice = await askUnsaved()
+  if (choice === 'cancel') return false
+  if (choice === 'discard') preferenceStore.resetDraft()
+  if (choice === 'save') return await saveSettings()
+  return true
+})
 
 function goHome() {
   void router.push({ name: 'dashboard' })

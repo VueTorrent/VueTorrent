@@ -24,6 +24,8 @@ export const usePreferenceStore = defineStore(
       return getPreferencesDiff(preferences.value, draft.value)
     })
 
+    const isDirty = computed(() => Object.keys(diff.value).length > 0)
+
     function resetDraft() {
       draft.value = preferences.value ? structuredClone(toRaw(preferences.value)) : undefined
     }
@@ -71,6 +73,8 @@ export const usePreferenceStore = defineStore(
       preferences,
       draft,
       diff,
+      isDirty,
+      resetDraft,
       fetchPreferences: task.perform,
       refreshPreferences,
       patchPreferences,

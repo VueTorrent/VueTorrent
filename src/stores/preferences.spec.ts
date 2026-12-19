@@ -42,6 +42,17 @@ describe('stores/preferences', () => {
     expect(store.diff).toEqual({ save_path: '/b' })
   })
 
+  test('isDirty follows the diff and resetDraft clears it', async () => {
+    const store = usePreferenceStore()
+    await store.fetchPreferences()
+    expect(store.isDirty).toBe(false)
+    store.draft!.save_path = '/b'
+    expect(store.isDirty).toBe(true)
+    store.resetDraft()
+    expect(store.isDirty).toBe(false)
+    expect(store.draft!.save_path).toBe('/a')
+  })
+
   test('saveDraft sends only the diff', async () => {
     const store = usePreferenceStore()
     await store.fetchPreferences()

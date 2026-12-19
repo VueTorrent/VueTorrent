@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { useAppStore } from '@/stores'
+import { storeToRefs } from 'pinia'
+import { useAppStore, usePreferenceStore } from '@/stores'
 
 defineEmits(['resumeTorrents', 'pauseTorrents', 'deleteTorrents', 'openSearchEngine', 'openRssArticles', 'openTorrentCreator', 'openCookiesManager', 'openLogs', 'openSettings'])
 
 const appStore = useAppStore()
+const { isDirty } = storeToRefs(usePreferenceStore())
 </script>
 
 <template>
@@ -57,11 +59,17 @@ const appStore = useAppStore()
     </template>
   </v-tooltip>
 
-  <v-tooltip :text="$t('topbar.actions.settings')" location="bottom">
+  <v-tooltip :text="isDirty ? $t('topbar.actions.settingsUnsaved') : $t('topbar.actions.settings')" location="bottom">
     <template #activator="{ props }">
-      <v-btn icon="mdi-cog" v-bind="props" @click="$emit('openSettings')" />
+      <v-badge dot color="warning" offset-x="10" offset-y="10" :model-value="isDirty">
+        <v-btn icon="mdi-cog" :aria-label="isDirty ? $t('topbar.actions.settingsUnsaved') : $t('topbar.actions.settings')" v-bind="props" @click="$emit('openSettings')" />
+      </v-badge>
     </template>
   </v-tooltip>
 </template>
 
-<style scoped></style>
+<style scoped>
+:deep(.v-badge__badge) {
+  pointer-events: none;
+}
+</style>
