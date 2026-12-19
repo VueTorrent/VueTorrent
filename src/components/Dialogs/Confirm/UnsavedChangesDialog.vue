@@ -43,7 +43,7 @@ onUnmounted(() => {
 
       <v-card-text>{{ t('settings.unsavedChanges.text', count) }}</v-card-text>
 
-      <v-card-actions>
+      <v-card-actions class="flex-wrap">
         <v-btn color="error" variant="flat" @click="choose('discard')">
           {{ t('settings.unsavedChanges.discard') }}
         </v-btn>
