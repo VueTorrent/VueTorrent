@@ -128,7 +128,21 @@ onMounted(() => {
   void checkAuthentication()
 })
 
+function warnUnsavedPreferences(e: BeforeUnloadEvent) {
+  e.preventDefault()
+}
+
+watch(
+  () => preferencesStore.isDirty,
+  dirty => {
+    if (dirty) window.addEventListener('beforeunload', warnUnsavedPreferences)
+    else window.removeEventListener('beforeunload', warnUnsavedPreferences)
+  },
+  { immediate: true }
+)
+
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', warnUnsavedPreferences)
   window.removeEventListener('vuetorrent:network-unknown-error', handleNetworkError)
   document.removeEventListener('contextmenu', blockContextMenu)
 })
