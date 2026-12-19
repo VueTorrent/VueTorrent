@@ -1223,6 +1223,7 @@
       },
       "useIdForRssLinks": "Use ID for RSS article link"
     },
+    "saveError": "Failed to save settings\n{message}",
     "saveSuccess": "Settings saved!",
     "speed": {
       "download": "Download",
@@ -1281,6 +1282,13 @@
       "tagsSubheader": "Available Tags:"
     },
     "title": "Settings",
+    "unsavedChanges": {
+      "discard": "Discard changes",
+      "leaveUnsaved": "Leave unsaved",
+      "save": "Save",
+      "text": "You have {n} unsaved change to the qBittorrent preferences. | You have {n} unsaved changes to the qBittorrent preferences.",
+      "title": "Unsaved changes"
+    },
     "vuetorrent": {
       "general": {
         "check_new": "Check for new version",
@@ -1469,6 +1477,7 @@
       "rssArticles": "Open RSS Articles",
       "searchEngine": "Open Search Engine",
       "settings": "Open Settings",
+      "settingsUnsaved": "Open Settings (unsaved changes)",
       "torrentCreator": "Open Torrent Creator"
     },
     "addTorrents": "Add Torrents",
@@ -1481,6 +1490,7 @@
       "rssArticles": "RSS Articles",
       "searchEngine": "Search Engine",
       "settings": "Settings",
+      "settingsUnsaved": "Settings (unsaved changes)",
       "torrentCreator": "Torrent Creator"
     },
     "searchTorrents": "Search torrents"
