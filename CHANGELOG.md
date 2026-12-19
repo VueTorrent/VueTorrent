@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.40.0](https://github.com/VueTorrent/VueTorrent/compare/v2.39.0...v2.40.0) (2026-12-19)
+
+
+### Features
+
+* torrent error detail ([#3075](https://github.com/VueTorrent/VueTorrent/issues/3075)) ([a011dcb](https://github.com/VueTorrent/VueTorrent/commit/a011dcbb149a1d67e30e0dfb119ba4971f38801e))
+
+
+### Bug Fixes
+
+* ignore benign ResizeObserver loop notifications in the global error handler ([#3070](https://github.com/VueTorrent/VueTorrent/issues/3070)) ([e3b6bed](https://github.com/VueTorrent/VueTorrent/commit/e3b6bed413187867bbcb0039d9aa9e12a6f9ff41))
+
+
+### Improvements
+
+* torrent preview reuses file tree from torrent content ([#3077](https://github.com/VueTorrent/VueTorrent/issues/3077)) ([9e7a0bb](https://github.com/VueTorrent/VueTorrent/commit/9e7a0bb035f39d96e8b3e9200e6bad6bc2503755))
+
 ## [2.39.0](https://github.com/VueTorrent/VueTorrent/compare/v2.38.0...v2.39.0) (2026-12-16)
 
 
