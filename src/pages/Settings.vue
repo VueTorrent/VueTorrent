@@ -68,7 +68,7 @@ async function saveSettings() {
     return false
   }
   toast.success(t('settings.saveSuccess'))
-  await preferenceStore.fetchPreferences().catch(() => {})
+  await preferenceStore.fetchPreferences().catch((err: unknown) => console.error('Failed to refetch preferences after saving', err))
 
   behaviorRef.value?.saveHistory()
   downloadsRef.value?.saveHistory()
