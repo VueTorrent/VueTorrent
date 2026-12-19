@@ -92,10 +92,10 @@ async function saveSettings() {
 
 type UnsavedChoice = 'leave' | 'save' | 'discard' | 'cancel'
 
-let pendingUnsavedPrompt: Promise<UnsavedChoice> | undefined
+let pendingLeaveDecision: Promise<boolean> | undefined
 
 function askUnsaved() {
-  pendingUnsavedPrompt = new Promise<UnsavedChoice>(resolve => {
+  return new Promise<UnsavedChoice>(resolve => {
     dialogStore.createDialog(
       defineAsyncComponent(() => import('@/components/Dialogs/Confirm/UnsavedChangesDialog.vue')),
       {
@@ -107,21 +107,25 @@ function askUnsaved() {
       },
       () => resolve('cancel')
     )
-  }).finally(() => {
-    pendingUnsavedPrompt = undefined
   })
-  return pendingUnsavedPrompt
 }
 
-onBeforeRouteLeave(async () => {
-  if (!appStore.isAuthenticated || !preferenceStore.isDirty) return true
-  if (pendingUnsavedPrompt) return false
-
+async function decideLeave() {
   const choice = await askUnsaved()
   if (choice === 'cancel') return false
   if (choice === 'discard') preferenceStore.resetDraft()
   if (choice === 'save') return await saveSettings()
   return true
+}
+
+onBeforeRouteLeave(() => {
+  if (!appStore.isAuthenticated || !preferenceStore.isDirty) return true
+
+  // A newer navigation (e.g. browser Back) supersedes the pending one, so it shares the same decision.
+  pendingLeaveDecision ??= decideLeave().finally(() => {
+    pendingLeaveDecision = undefined
+  })
+  return pendingLeaveDecision
 })
 
 function goHome() {
