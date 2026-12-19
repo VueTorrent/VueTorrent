@@ -1,8 +1,9 @@
 import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
-import { computed, shallowRef, triggerRef } from 'vue'
+import { computed, ref, shallowRef, triggerRef } from 'vue'
+import { useAppStore } from './app'
 import { useTorrentStore } from './torrents'
-import { comparators, reuseIfSameRecord } from '@/helpers'
+import { comparators, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
 
@@ -15,6 +16,16 @@ export const useCategoryStore = defineStore('categories', () => {
   )
 
   const { torrents } = storeToRefs(useTorrentStore())
+  const appStore = useAppStore()
+
+  /**
+   * Raw `use_subcategories` from `server_state`, fed by the maindata store.
+   * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0), removed in WebAPI >= v2.15.0 (qBittorrent 5.2.0)
+   */
+  const serverUseSubcategories = ref<boolean>()
+
+  const subcategoriesMode = computed(() => resolveSubcategoriesMode(appStore.isWebApiVersionAtLeast))
+  const subcategoriesEnabled = computed(() => isSubcategoriesEnabled(subcategoriesMode.value, serverUseSubcategories.value))
 
   const torrentsByCategory = computed<Record<string, number>>(previous =>
     reuseIfSameRecord(
@@ -108,6 +119,9 @@ export const useCategoryStore = defineStore('categories', () => {
   }
 
   return {
+    serverUseSubcategories,
+    subcategoriesMode,
+    subcategoriesEnabled,
     categories,
     torrentsByCategory,
     unusedCategories,
@@ -118,6 +132,7 @@ export const useCategoryStore = defineStore('categories', () => {
     deleteCategories,
     deleteUnusedCategories,
     $reset: () => {
+      serverUseSubcategories.value = undefined
       _categoryMap.value.clear()
       triggerRef(_categoryMap)
     },

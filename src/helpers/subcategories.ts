@@ -1,0 +1,25 @@
+/**
+ * First WebAPI version exposing `use_subcategories`.
+ * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0)
+ */
+export const SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION = '2.9.0'
+
+/**
+ * First WebAPI version where subcategories are always enabled and `use_subcategories` no longer exists.
+ * @since WebAPI >= v2.15.0 (qBittorrent 5.2.0)
+ */
+export const SUBCATEGORIES_ALWAYS_WEBAPI_VERSION = '2.15.0'
+
+export type SubcategoriesMode = 'unsupported' | 'optional' | 'always'
+
+export function resolveSubcategoriesMode(isWebApiVersionAtLeast: (version: string) => boolean): SubcategoriesMode {
+  if (isWebApiVersionAtLeast(SUBCATEGORIES_ALWAYS_WEBAPI_VERSION)) return 'always'
+  if (isWebApiVersionAtLeast(SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION)) return 'optional'
+  return 'unsupported'
+}
+
+export function isSubcategoriesEnabled(mode: SubcategoriesMode, useSubcategories?: boolean) {
+  if (mode === 'always') return true
+  if (mode === 'optional') return useSubcategories === true
+  return false
+}

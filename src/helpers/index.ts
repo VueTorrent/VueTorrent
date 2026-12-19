@@ -20,6 +20,13 @@ export {
 } from './path'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
 export { sortFromPrevious } from './sort'
+export {
+  isSubcategoriesEnabled,
+  resolveSubcategoriesMode,
+  SUBCATEGORIES_ALWAYS_WEBAPI_VERSION,
+  SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION,
+  type SubcategoriesMode,
+} from './subcategories'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
 export { reuseIfSame, reuseIfSameRecord } from './stable'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
