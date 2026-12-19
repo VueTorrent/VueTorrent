@@ -22,22 +22,31 @@ export interface TorrentMetadataInfo {
   private?: boolean
 }
 
+export interface TorrentMetadataTracker {
+  /** Tracker URL */
+  url: string
+  /** Tracker tier */
+  tier: number
+}
+
 export default interface TorrentMetadata {
-  /** v1 infohash */
+  /** v1 infohash (empty for v2-only torrents) */
   infohash_v1?: string
-  /** v2 infohash */
+  /** v2 infohash (empty for v1-only torrents) */
   infohash_v2?: string
+  /** Torrent hash, as returned by qBittorrent */
+  hash?: string
   /** Torrent id (infohash) */
   id?: string
   /** Torrent info */
   info: TorrentMetadataInfo
   /** Trackers */
-  trackers?: string[]
+  trackers?: TorrentMetadataTracker[]
   /** Web seeds */
   webseeds?: string[]
   /** Created by */
   created_by?: string
-  /** Creation date (unix timestamp) */
+  /** Creation date (unix timestamp), -1 when the torrent has none */
   creation_date?: number
   /** Comment */
   comment?: string

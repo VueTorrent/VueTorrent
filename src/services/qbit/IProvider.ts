@@ -398,6 +398,13 @@ export default interface IProvider {
   fetchMetadata(source: string, downloader?: string): Promise<TorrentMetadata | undefined>
 
   /**
+   * Parse a `.torrent` file without adding it. The server keeps the parsed metadata, so it can then be added by its infohash.
+   * @param file Torrent file
+   * @since WebAPI >= v2.11.9 (qBittorrent 5.2.0)
+   */
+  parseMetadata(file: File): Promise<TorrentMetadata>
+
+  /**
    * Set the torrent file priority
    * @param hash Torrent hash
    * @param idList File IDs

@@ -6,6 +6,8 @@ import { useFileTree, useFileTreeMenu } from './FileTree'
 import type { FileTreeKeyboardResult, UseFileTreeOptions, UseFileTreeReturn } from './FileTree'
 import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
+import { createFileInput, createLinkInput } from './PreviewInput'
+import type { TorrentPreviewFileInput, TorrentPreviewInput, TorrentPreviewLinkInput, TorrentPreviewStatus } from './PreviewInput'
 import { useRelativeTime } from './RelativeTime'
 import { APP_BAR_CONTENT_HEIGHT, useSafeArea } from './SafeArea'
 import { useSearchQuery } from './SearchQuery'
@@ -18,9 +20,21 @@ import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeBuilder } from './TreeBuilder'
 
-export type { FileTreeKeyboardResult, ServerDirectoryFetcher, UseFileTreeOptions, UseFileTreeReturn, UseServerPathTextBrowserReturn }
+export type {
+  FileTreeKeyboardResult,
+  ServerDirectoryFetcher,
+  TorrentPreviewFileInput,
+  TorrentPreviewInput,
+  TorrentPreviewLinkInput,
+  TorrentPreviewStatus,
+  UseFileTreeOptions,
+  UseFileTreeReturn,
+  UseServerPathTextBrowserReturn,
+}
 export {
   APP_BAR_CONTENT_HEIGHT,
+  createFileInput,
+  createLinkInput,
   sortPathSuggestions,
   useArrayPagination,
   useBackendSync,

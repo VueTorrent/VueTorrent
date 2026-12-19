@@ -7,7 +7,7 @@ import { UseFileTreeReturn } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useDialogStore, useVueTorrentStore } from '@/stores'
+import { useAddTorrentStore, useDialogStore, useVueTorrentStore } from '@/stores'
 import { TorrentMetadata } from '@/types/qbit/models'
 import { FileTreeSource } from '@/types/vuetorrent'
 
@@ -16,14 +16,18 @@ interface FilterDialogProps {
   setPriority: (ids: number[], priority: FilePriority) => void | Promise<void>
 }
 
-const { fetchMetadata, addTorrents } = vi.hoisted(() => ({
+const { fetchMetadata, parseMetadata, addTorrents, toast } = vi.hoisted(() => ({
   fetchMetadata: vi.fn<(source: string) => Promise<TorrentMetadata | undefined>>(),
+  parseMetadata: vi.fn<(file: File) => Promise<TorrentMetadata>>(),
   addTorrents: vi.fn<(torrents: File[], urls: string, params?: Record<string, unknown>) => Promise<void>>(),
+  toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 vi.mock('@/services/qbit', () => ({
-  default: { fetchMetadata, addTorrents },
+  default: { fetchMetadata, parseMetadata, addTorrents },
 }))
+
+vi.mock('vue3-toastify', () => ({ toast }))
 
 const SOURCE_A = 'magnet:?xt=urn:btih:' + 'a'.repeat(40)
 const SOURCE_B = 'magnet:?xt=urn:btih:' + 'b'.repeat(40)
@@ -45,9 +49,9 @@ const metadataB: TorrentMetadata = {
 
 let wrapper: VueWrapper
 
-function mountPreview(sources: string[]) {
+function mountPreview(sources: string[], files: File[] = []) {
   wrapper = mount(AddTorrentContentPreview, {
-    props: { guid: 'preview-guid', sources },
+    props: { guid: 'preview-guid', sources, files },
     global: { plugins: [i18n, vuetify] },
     attachTo: document.body,
   })
@@ -72,7 +76,9 @@ describe('AddTorrentContentPreview.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     fetchMetadata.mockReset()
+    parseMetadata.mockReset()
     addTorrents.mockReset()
+    Object.values(toast).forEach(fn => fn.mockReset())
     addTorrents.mockResolvedValue()
     fetchMetadata.mockImplementation(source => Promise.resolve(source === SOURCE_A ? metadataA : metadataB))
     // jsdom has no ResizeObserver/visualViewport, which VOverlay/FileTree need.
@@ -126,7 +132,7 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(document.body.textContent).toContain(i18n.global.t('dialogs.preview.error'))
   })
 
-  test('adds every file with the normal priority by default', async () => {
+  test('does not send any priorities when they were left unchanged', async () => {
     mountPreview([SOURCE_A])
     await flushPromises()
 
@@ -135,7 +141,7 @@ describe('AddTorrentContentPreview.vue', () => {
 
     expect(addTorrents).toHaveBeenCalledTimes(1)
     expect(addTorrents.mock.calls[0][1]).toBe(SOURCE_A)
-    expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.NORMAL},${FilePriority.NORMAL},${FilePriority.NORMAL}` })
+    expect(addTorrents.mock.calls[0][2]).not.toHaveProperty('filePriorities')
   })
 
   test('sends the priorities chosen in the tree, in file index order', async () => {
@@ -197,7 +203,7 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(addTorrents).toHaveBeenCalledTimes(2)
     const bySource = Object.fromEntries(addTorrents.mock.calls.map(call => [call[1], call[2]?.filePriorities]))
     expect(bySource[SOURCE_A]).toBe(`${FilePriority.DO_NOT_DOWNLOAD},${FilePriority.NORMAL},${FilePriority.NORMAL}`)
-    expect(bySource[SOURCE_B]).toBe(`${FilePriority.NORMAL}`)
+    expect(bySource[SOURCE_B]).toBeUndefined()
   })
 
   test.each([
@@ -212,7 +218,7 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(activeTree().openedItems.value.has('Show')).toBe(expanded)
   })
 
-  test('starts with the priorities sent by the server and adds them back', async () => {
+  test('starts with the priorities sent by the server and sends them back once changed', async () => {
     fetchMetadata.mockResolvedValue({
       info: {
         name: 'Show',
@@ -227,10 +233,11 @@ describe('AddTorrentContentPreview.vue', () => {
 
     expect(activeTree().filteredFiles.value.map(file => file.priority)).toEqual([FilePriority.DO_NOT_DOWNLOAD, FilePriority.NORMAL])
 
+    await activeTree().setPriority([1], FilePriority.MAXIMAL)
     addAllButton().click()
     await flushPromises()
 
-    expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.DO_NOT_DOWNLOAD},${FilePriority.NORMAL}` })
+    expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.DO_NOT_DOWNLOAD},${FilePriority.MAXIMAL}` })
   })
 
   describe('bulk select', () => {
@@ -269,6 +276,105 @@ describe('AddTorrentContentPreview.vue', () => {
       await flushPromises()
 
       expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.NORMAL},${FilePriority.DO_NOT_DOWNLOAD},${FilePriority.DO_NOT_DOWNLOAD}` })
+    })
+  })
+
+  describe('local .torrent files', () => {
+    const HASH_V1 = '1'.repeat(40)
+
+    const fileMetadata: TorrentMetadata = {
+      infohash_v1: HASH_V1,
+      infohash_v2: '',
+      info: {
+        name: 'Sample',
+        files: [
+          { path: 'Sample/ep1.mkv', length: 100 },
+          { path: 'Sample/ep2.mkv', length: 200 },
+        ],
+      },
+    }
+
+    function torrentFile(name: string) {
+      return new File(['d4:infod4:name1:aee'], name, { type: 'application/x-bittorrent' })
+    }
+
+    beforeEach(() => {
+      parseMetadata.mockResolvedValue(fileMetadata)
+    })
+
+    test('parses the file without fetching it as a link, and shows its files in the tree', async () => {
+      mountPreview([], [torrentFile('sample.torrent')])
+      await flushPromises()
+
+      expect(parseMetadata).toHaveBeenCalledTimes(1)
+      expect(parseMetadata.mock.calls[0][0].name).toBe('sample.torrent')
+      expect(fetchMetadata).not.toHaveBeenCalled()
+      expect(activeTree().filteredFiles.value.map(file => file.name)).toEqual(['Sample/ep1.mkv', 'Sample/ep2.mkv'])
+    })
+
+    test('adds the file by its infohash with the chosen priorities, never as an upload', async () => {
+      mountPreview([], [torrentFile('sample.torrent')])
+      await flushPromises()
+      await activeTree().setPriority([1], FilePriority.DO_NOT_DOWNLOAD)
+
+      addAllButton().click()
+      await flushPromises()
+
+      expect(addTorrents).toHaveBeenCalledTimes(1)
+      expect(addTorrents.mock.calls[0][0]).toEqual([])
+      expect(addTorrents.mock.calls[0][1]).toBe(HASH_V1)
+      expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.NORMAL},${FilePriority.DO_NOT_DOWNLOAD}` })
+      expect(toast.success).toHaveBeenCalled()
+    })
+
+    test('uploads the file when its priorities were left unchanged', async () => {
+      mountPreview([], [torrentFile('sample.torrent')])
+      await flushPromises()
+
+      addAllButton().click()
+      await flushPromises()
+
+      expect(addTorrents).toHaveBeenCalledTimes(1)
+      const [uploaded, urls, params] = addTorrents.mock.calls[0]
+      expect(uploaded.map(f => f.name)).toEqual(['sample.torrent'])
+      expect(urls).toBe('')
+      expect(params).not.toHaveProperty('filePriorities')
+    })
+
+    test('reports a failure, without uploading, when the server lost the parsed metadata of a file with changed priorities', async () => {
+      const file = torrentFile('sample.torrent')
+      addTorrents.mockRejectedValue(new Error('metadata is gone'))
+      const addTorrentStore = useAddTorrentStore()
+      addTorrentStore.files = [file]
+      mountPreview([], [file])
+      await flushPromises()
+      await activeTree().setPriority([0], FilePriority.DO_NOT_DOWNLOAD)
+
+      addAllButton().click()
+      await flushPromises()
+
+      expect(addTorrents).toHaveBeenCalledTimes(1)
+      expect(addTorrents.mock.calls[0][0]).toEqual([])
+      expect(toast.error).toHaveBeenCalledTimes(1)
+      expect(addTorrentStore.files).toEqual([file])
+    })
+
+    test('removes only the added files from the Add dialog', async () => {
+      const added = torrentFile('added.torrent')
+      const failed = torrentFile('failed.torrent')
+      const untouched = torrentFile('untouched.torrent')
+      const addTorrentStore = useAddTorrentStore()
+      addTorrentStore.files = [added, failed, untouched]
+      parseMetadata.mockImplementation(file => Promise.resolve({ ...fileMetadata, infohash_v1: file.name === 'added.torrent' ? HASH_V1 : '3'.repeat(40) }))
+      addTorrents.mockImplementation(files => (files[0].name === 'added.torrent' ? Promise.resolve() : Promise.reject(new Error('nope'))))
+      mountPreview([], [added, failed])
+      await flushPromises()
+      await selectInput(1)
+
+      addAllButton().click()
+      await flushPromises()
+
+      expect(addTorrentStore.files).toEqual([failed, untouched])
     })
   })
 })

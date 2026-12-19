@@ -1585,6 +1585,30 @@ export default class MockProvider implements IProvider {
     return this.generateResponse({ result: undefined })
   }
 
+  async parseMetadata(file: File): Promise<TorrentMetadata> {
+    return this.generateResponse({
+      result: {
+        infohash_v1: '97eba4b7d0854ef04e33da704ab85a081d075e94',
+        infohash_v2: '',
+        info: {
+          name: file.name.replace(/\.torrent$/i, ''),
+          length: 90100,
+          piece_length: 16384,
+          pieces_num: 6,
+          private: false,
+          files: [
+            { path: 'Sample/Season 1/ep1.mkv', length: 40000 },
+            { path: 'Sample/Season 1/ep2.mkv', length: 30000 },
+            { path: 'Sample/readme.txt', length: 100 },
+          ],
+        },
+        trackers: [{ url: 'http://tracker.example/announce', tier: 0 }],
+        webseeds: [],
+      },
+      delay: 50,
+    })
+  }
+
   async setTorrentFilePriority(_0: string, _1: number[], _2: FilePriority): Promise<void> {
     return this.generateResponse()
   }
