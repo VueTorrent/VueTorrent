@@ -137,18 +137,6 @@ function openNewCategoryFormDialog() {
   )
 }
 
-function deleteUnusedCategories() {
-  dialogStore.confirmListAction({
-    title: t('dialogs.confirm.deleteUnusedCategories'),
-    items: categoryStore.unusedCategories,
-    yesColor: 'error',
-    onConfirm: async () => {
-      await categoryStore.deleteUnusedCategories()
-      maindataStore.syncMaindata()
-    },
-  })
-}
-
 async function clearCategory() {
   await torrentStore.setTorrentCategory(hashes.value, '').then(maindataStore.syncMaindata)
 }
@@ -338,12 +326,6 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
           text: t('settings.tagsAndCategories.createNewCategory'),
           icon: 'mdi-plus',
           action: openNewCategoryFormDialog,
-        },
-        {
-          text: t('settings.tagsAndCategories.deleteUnusedCategories'),
-          icon: 'mdi-delete',
-          hidden: categoryStore.deleteUnusedCategories.length === 0,
-          action: deleteUnusedCategories,
         },
         {
           text: t('dashboard.right_click.category.clear'),
