@@ -22,6 +22,11 @@ export function metadataToFileTreeSources(metadata: TorrentMetadata): FileTreeSo
   ]
 }
 
+/** Returns the infohash that makes the server reuse the metadata it already holds (the v2 one first, like the qBittorrent WebUI does). */
+export function getMetadataInfohash(metadata: TorrentMetadata): string {
+  return metadata.infohash_v2 || metadata.infohash_v1 || metadata.hash || metadata.id || ''
+}
+
 /** Builds the index-aligned `filePriorities` value expected by `torrents/add`. */
 export function buildFilePriorities(files: FileTreeSource[]): string {
   return [...files]

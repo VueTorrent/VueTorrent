@@ -41,7 +41,7 @@ const torrentSources = computed(() =>
     .map(url => url.trim())
     .filter(isTorrentSource)
 )
-const canPreview = computed(() => torrentSources.value.length > 0 && appStore.isFeatureAvailable('5.2.0'))
+const canPreview = computed(() => (torrentSources.value.length > 0 || files.value.length > 0) && appStore.isFeatureAvailable('5.2.0'))
 
 const cookieField = ref<typeof HistoryField>()
 const addTorrentParamsForm = ref<typeof AddTorrentParamsForm>()
@@ -89,7 +89,7 @@ function close() {
 function openPreview() {
   dialogStore.createDialog(
     defineAsyncComponent(() => import('./AddTorrentContentPreview.vue')),
-    { sources: torrentSources.value }
+    { sources: torrentSources.value, files: files.value }
   )
 }
 

@@ -12,6 +12,19 @@ import { RawQbitTorrent } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
 import { Torrent as VtTorrent } from '@/types/vuetorrent'
 
+/**
+ * Validates the size of the given `.torrent` files and returns in-memory copies of them.
+ * Safari can upload disk-backed Files (e.g. dropped on iOS) with an empty body, so the copies are what should be sent.
+ */
+async function prepareTorrentFiles(torrents: File[]): Promise<File[]> {
+  const oversizedTorrent = torrents.find(torrent => torrent.size > MAX_TORRENT_FILE_SIZE)
+  if (oversizedTorrent) {
+    throw new Error(`"${oversizedTorrent.name}" exceeds the maximum torrent file size of ${MAX_TORRENT_FILE_SIZE} bytes`)
+  }
+
+  return Promise.all(torrents.map(async torrent => new File([await torrent.arrayBuffer()], torrent.name, { type: torrent.type })))
+}
+
 export const useTorrentStore = defineStore(
   'torrents',
   () => {
@@ -306,15 +319,14 @@ export const useTorrentStore = defineStore(
     }
 
     async function addTorrents(torrents: File[], urls: string | string[], payload?: AddTorrentPayload) {
-      const oversizedTorrent = torrents.find(torrent => torrent.size > MAX_TORRENT_FILE_SIZE)
-      if (oversizedTorrent) {
-        throw new Error(`"${oversizedTorrent.name}" exceeds the maximum torrent file size of ${MAX_TORRENT_FILE_SIZE} bytes`)
-      }
-
-      // Safari can upload disk-backed Files (e.g. dropped on iOS) with an empty body, so send in-memory copies instead
-      const torrentCopies = await Promise.all(torrents.map(async torrent => new File([await torrent.arrayBuffer()], torrent.name, { type: torrent.type })))
+      const torrentCopies = await prepareTorrentFiles(torrents)
       const links = Array.isArray(urls) ? urls.join('\n') : urls
       return qbit.addTorrents(torrentCopies, links, payload)
+    }
+
+    async function parseMetadata(torrent: File) {
+      const [torrentCopy] = await prepareTorrentFiles([torrent])
+      return qbit.parseMetadata(torrentCopy)
     }
 
     async function reannounceTorrents(hashes: MaybeRefOrGetter<string[]>) {
@@ -421,6 +433,7 @@ export const useTorrentStore = defineStore(
       deleteTorrents,
       moveTorrents,
       addTorrents,
+      parseMetadata,
       reannounceTorrents,
       toggleSeqDl,
       toggleFLPiecePrio,

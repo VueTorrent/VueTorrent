@@ -1,19 +1,19 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, markRaw, onBeforeMount, onUnmounted, ref, shallowReactive, shallowRef, watch } from 'vue'
+import { computed, onBeforeMount, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import FileTree from '@/components/Core/FileTree'
 import RightClickMenu from '@/components/Core/RightClickMenu'
-import { useDialog, useFileTree, useFileTreeMenu, useI18nUtils, UseFileTreeReturn } from '@/composables'
-import { buildFilePriorities, metadataToFileTreeSources, withFilePriority } from '@/helpers'
+import { createFileInput, createLinkInput, TorrentPreviewInput, useDialog, useI18nUtils } from '@/composables'
+import { buildFilePriorities, getMetadataInfohash, metadataToFileTreeSources } from '@/helpers'
 import qbit from '@/services/qbit'
 import { useAddTorrentStore, useTorrentStore, useVueTorrentStore } from '@/stores'
-import { TorrentMetadata } from '@/types/qbit/models'
-import { FileTreeSource, RightClickMenuEntryType } from '@/types/vuetorrent'
+import { AddTorrentPayload } from '@/types/qbit/payloads'
 
 const props = defineProps<{
   guid: string
   sources: string[]
+  files: File[]
 }>()
 
 const { isOpened } = useDialog(props.guid)
@@ -22,21 +22,9 @@ const addTorrentStore = useAddTorrentStore()
 const torrentStore = useTorrentStore()
 const { expandContent } = storeToRefs(useVueTorrentStore())
 
-type PreviewStatus = 'idle' | 'fetching' | 'ready' | 'error'
-
-interface PreviewInput {
-  source: string
-  metadata?: TorrentMetadata
-  files: FileTreeSource[]
-  tree: UseFileTreeReturn
-  menuData: () => RightClickMenuEntryType[]
-  status: PreviewStatus
-  submitted: boolean
-}
-
 const MAX_FETCH_RETRIES = 60
 
-const inputs = shallowRef<PreviewInput[]>([])
+const inputs = shallowRef<TorrentPreviewInput[]>([])
 const activeTab = ref(0)
 let disposed = false
 
@@ -46,37 +34,24 @@ const selectItems = computed(() => inputs.value.map((input, index) => ({ title: 
 
 const canAddAll = computed(() => inputs.value.some(input => input.status === 'ready'))
 
-function createInput(source: string): PreviewInput {
-  const state = shallowReactive<Pick<PreviewInput, 'source' | 'metadata' | 'files' | 'status' | 'submitted'>>({
-    source,
-    files: [],
-    status: 'idle',
-    submitted: false,
-  })
+async function loadMetadata(input: TorrentPreviewInput) {
+  if (input.type === 'file') return torrentStore.parseMetadata(input.torrentFile)
 
-  const tree = markRaw(
-    useFileTree(() => state.files, {
-      onSetPriority: (ids, priority) => {
-        state.files = withFilePriority(state.files, ids, priority)
-      },
-    })
-  )
-  const { priorityEntries, expansionEntries } = useFileTreeMenu(tree)
-
-  return Object.assign(state, { tree, menuData: () => [...priorityEntries.value, ...expansionEntries.value] })
+  let metadata = await qbit.fetchMetadata(input.source)
+  let retries = 0
+  while (metadata === undefined && retries < MAX_FETCH_RETRIES && !disposed) {
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    metadata = await qbit.fetchMetadata(input.source)
+    retries++
+  }
+  return metadata
 }
 
-async function fetchInput(input: PreviewInput) {
+async function fetchInput(input: TorrentPreviewInput) {
   if (input.status !== 'idle') return
   input.status = 'fetching'
   try {
-    let metadata = await qbit.fetchMetadata(input.source)
-    let retries = 0
-    while (metadata === undefined && retries < MAX_FETCH_RETRIES && !disposed) {
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      metadata = await qbit.fetchMetadata(input.source)
-      retries++
-    }
+    const metadata = await loadMetadata(input)
     if (disposed) return
     if (metadata === undefined) {
       input.status = 'error'
@@ -91,23 +66,46 @@ async function fetchInput(input: PreviewInput) {
   }
 }
 
+function hasChangedPriorities(input: TorrentPreviewInput) {
+  const initial = new Map(metadataToFileTreeSources(input.metadata!).map(file => [file.index, file.priority]))
+  return input.files.some(file => initial.get(file.index) !== file.priority)
+}
+
+function addInput(input: TorrentPreviewInput, payload: AddTorrentPayload) {
+  const changed = hasChangedPriorities(input)
+  const params = changed ? { ...payload, filePriorities: buildFilePriorities(input.files) } : payload
+
+  switch (input.type) {
+    case 'link':
+      return torrentStore.addTorrents([], input.source, params)
+    case 'file':
+      // Priorities cannot be sent along with an upload, and are only accepted for metadata the server still caches.
+      if (changed) return torrentStore.addTorrents([], getMetadataInfohash(input.metadata!), params)
+      return torrentStore.addTorrents([input.torrentFile], '', params)
+  }
+}
+
 async function addAll() {
   const payload = addTorrentStore.buildPayload()
   const pendingInputs = inputs.value.filter(input => input.status === 'ready' && !input.submitted)
   const errored = inputs.value.filter(input => input.status === 'error').length
-  const results = await Promise.allSettled(
-    pendingInputs.map(input => {
-      const withPriorities = { ...payload, filePriorities: buildFilePriorities(input.files) }
-      return torrentStore.addTorrents([], input.source, withPriorities)
-    })
-  )
+  const results = await Promise.allSettled(pendingInputs.map(input => addInput(input, payload)))
 
   const addedSources: string[] = []
+  const addedFiles = new Set<File>()
   let rejected = 0
   results.forEach((result, index) => {
+    const input = pendingInputs[index]
     if (result.status === 'fulfilled') {
-      pendingInputs[index].submitted = true
-      addedSources.push(pendingInputs[index].source)
+      input.submitted = true
+      switch (input.type) {
+        case 'link':
+          addedSources.push(input.source)
+          break
+        case 'file':
+          addedFiles.add(input.torrentFile)
+          break
+      }
     } else {
       rejected++
     }
@@ -121,18 +119,25 @@ async function addAll() {
       .join('\n')
   }
 
+  if (addedFiles.size > 0) {
+    addTorrentStore.files = addTorrentStore.files.filter(file => !addedFiles.has(file))
+  }
+
   const failed = rejected + errored
   if (failed === 0) {
-    toast.success(t('dialogs.preview.add_success', addedSources.length))
+    toast.success(t('dialogs.preview.add_success', addedSources.length + addedFiles.size))
     close()
   } else {
     toast.error(t('dialogs.preview.add_error', failed))
   }
 }
 
-function tabLabel(input: PreviewInput, index: number): string {
+function tabLabel(input: TorrentPreviewInput, index: number): string {
   if (input.status === 'ready' && input.metadata?.info.name) {
     return input.metadata.info.name
+  }
+  if (input.type === 'file') {
+    return input.torrentFile.name
   }
   return t('dialogs.preview.input', { n: index + 1 })
 }
@@ -141,7 +146,7 @@ function close() {
   isOpened.value = false
 }
 
-inputs.value = props.sources.map(createInput)
+inputs.value = [...props.files.map(createFileInput), ...props.sources.map(createLinkInput)]
 
 onBeforeMount(() => {
   if (inputs.value.length > 0) {

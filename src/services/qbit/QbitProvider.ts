@@ -513,6 +513,17 @@ export default class QBitProvider implements IProvider {
       .then(res => (res.status === 200 ? res.data : undefined))
   }
 
+  async parseMetadata(file: File): Promise<TorrentMetadata> {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    return this.axios.post<TorrentMetadata[]>('/torrents/parseMetadata', formData).then(res => {
+      const metadata = res.data[0]
+      if (!metadata) throw new Error(`No metadata returned for "${file.name}"`)
+      return metadata
+    })
+  }
+
   async setTorrentFilePriority(hash: string, idList: number[], priority: FilePriority): Promise<void> {
     const params = {
       hash,
