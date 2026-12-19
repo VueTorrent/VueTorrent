@@ -62,10 +62,11 @@ export const usePreferenceStore = defineStore(
       if (draft.value) Object.assign(draft.value, payload)
     }
 
-    /** Sends only the edited values and does not refetch. */
+    /** Sends only the edited values and merges them into the snapshot, without refetching. */
     async function saveDraft() {
-      if (Object.keys(diff.value).length > 0) {
-        await setPreferences(diff.value)
+      const payload = { ...diff.value }
+      if (Object.keys(payload).length > 0) {
+        await patchPreferences(payload)
       }
     }
 

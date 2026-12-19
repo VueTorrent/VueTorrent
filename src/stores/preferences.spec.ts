@@ -68,7 +68,7 @@ describe('stores/preferences', () => {
     expect(mocks.setPreferences).not.toHaveBeenCalled()
   })
 
-  test('saveDraft does not refetch, a following fetchPreferences resyncs the snapshot and draft', async () => {
+  test('saveDraft does not refetch but merges saved values into the snapshot, a following fetchPreferences resyncs both', async () => {
     const store = usePreferenceStore()
     await store.fetchPreferences()
     store.draft!.up_limit = 2048
@@ -77,13 +77,26 @@ describe('stores/preferences', () => {
     await store.saveDraft()
 
     expect(mocks.getPreferences).toHaveBeenCalledTimes(1)
-    expect(store.preferences!.up_limit).toBe(1024)
+    expect(store.preferences!.up_limit).toBe(2048)
+    expect(store.isDirty).toBe(false)
 
     await store.fetchPreferences()
 
     expect(mocks.getPreferences).toHaveBeenCalledTimes(2)
     expect(store.preferences!.up_limit).toBe(4096)
     expect(store.draft!.up_limit).toBe(4096)
+  })
+
+  test('saveDraft keeps the draft dirty when the request fails', async () => {
+    const store = usePreferenceStore()
+    await store.fetchPreferences()
+    store.draft!.up_limit = 2048
+    mocks.setPreferences.mockRejectedValueOnce(new Error('fail'))
+
+    await expect(store.saveDraft()).rejects.toThrow('fail')
+
+    expect(store.preferences!.up_limit).toBe(1024)
+    expect(store.isDirty).toBe(true)
   })
 
   test('refreshPreferences updates the snapshot but keeps unsaved edits', async () => {
