@@ -22,10 +22,12 @@ const props = withDefaults(
     selection?: ReadonlySet<string>
     /** `global` listens on the whole document, `local` only while the tree has the focus. */
     keyboard?: 'global' | 'local' | 'off'
+    /** Draw a thin line under every row. */
+    divided?: boolean
     /** Keys of the expanded nodes. */
     expanded?: Set<string>
   }>(),
-  { keyboard: 'local' }
+  { keyboard: 'local', divided: false }
 )
 
 const emit = defineEmits<{
@@ -159,11 +161,11 @@ defineExpose({ root, rows, scrollToKey })
     @keydown="keyboard === 'local' && onKeydown($event)">
     <div ref="scrollArea" class="vt-tree-view-body">
       <v-virtual-scroll ref="scrollView" :items="rows" :height="measuredHeight" :item-height="itemHeight" class="pa-2">
-        <template #default="{ item: row }">
+        <template #default="{ item: row, index }">
           <div
             v-on-long-press="(e: PointerEvent) => onRightClick(e, row)"
             data-custom-context-menu
-            :class="['vt-tree-row d-flex align-center', { selected: selection?.has(row.key) }]"
+            :class="['vt-tree-row d-flex align-center', { divided: divided && index < rows.length - 1, selected: selection?.has(row.key) }]"
             :style="{ paddingLeft: `${row.depth * indent}px` }"
             @click.stop="onSelect($event, row)"
             @contextmenu="onRightClick($event, row)"
@@ -212,6 +214,15 @@ defineExpose({ root, rows, scrollToKey })
 .vt-tree-row-content {
   flex: 1 1 0;
   min-width: 0;
+}
+
+// Drawn inside the row, so the row keeps the fixed height the virtual scroll expects, and only under the part of the row after its indent.
+.divided {
+  background-image: linear-gradient(rgba(var(--v-theme-on-surface), 0.3), rgba(var(--v-theme-on-surface), 0.3));
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-origin: content-box;
 }
 
 [class*='v-theme--dark-'] .selected {

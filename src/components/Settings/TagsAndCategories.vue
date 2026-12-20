@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
-import { useI18nUtils } from '@/composables'
+import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
+import { useDisplay } from 'vuetify'
+import TreeView from '@/components/Core/TreeView'
+import { useI18nUtils, useSafeArea } from '@/composables'
 import { useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
-import type { CategoryNode } from '@/types/vuetorrent'
 
 const { t } = useI18nUtils()
 const categoryStore = useCategoryStore()
 const dialogStore = useDialogStore()
 const maindataStore = useMaindataStore()
 const tagStore = useTagStore()
+
+const { height: deviceHeight } = useDisplay()
+const { appBarHeight } = useSafeArea()
+// Same offsets as the torrent content tab: 48px for the tabs and page title, the app bar, and 12px of padding (top and bottom).
+const height = computed(() => deviceHeight.value - 48 * 2 - appBarHeight.value - 12 * 2)
 
 function deleteTag(tagName: string) {
   dialogStore.confirmAction({
@@ -34,17 +40,26 @@ function deleteUnusedTags() {
   })
 }
 
-const categoryRows = computed(() => {
-  const rows: { category: CategoryNode; depth: number }[] = []
-  function walk(nodes: CategoryNode[], depth: number) {
-    for (const category of nodes) {
-      rows.push({ category, depth })
-      walk(category.children, depth + 1)
-    }
-  }
-  walk(categoryStore.categoryTree, 0)
-  return rows
-})
+const expandedCategories = shallowRef(new Set<string>())
+const seenParents = new Set<string>()
+// Parents start expanded, and new ones (e.g. the first subcategory just created) are expanded when they appear.
+watch(
+  () => categoryStore.categoryNodes,
+  nodes => {
+    const added = nodes.filter(node => node.children.length > 0 && !seenParents.has(node.name)).map(node => node.name)
+    if (added.length === 0) return
+
+    added.forEach(name => seenParents.add(name))
+    expandedCategories.value = new Set([...expandedCategories.value, ...added])
+  },
+  { immediate: true }
+)
+
+const selectedCategories = shallowRef<ReadonlySet<string>>(new Set())
+
+function selectCategory(key: string) {
+  selectedCategories.value = new Set([key])
+}
 
 function deleteCategory(category: Category) {
   const descendants = categoryStore.getDescendantNames(category.name)
@@ -96,79 +111,115 @@ function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string)
 </script>
 
 <template>
-  <v-row>
-    <!-- Tags -->
-    <v-col cols="12" sm="6">
-      <v-list-subheader class="ml-2">
-        {{ t('settings.tagsAndCategories.tagsSubheader') }}
-      </v-list-subheader>
+  <div class="tags-and-categories" :style="{ height: `${height}px` }">
+    <v-row class="ma-0">
+      <!-- Tags -->
+      <v-col cols="12" md="6" class="d-flex flex-column">
+        <v-list-subheader class="ml-2">
+          {{ t('settings.tagsAndCategories.tagsSubheader') }}
+        </v-list-subheader>
 
-      <v-sheet v-for="tag in tagStore.tags" :key="tag" rounded="xl" class="d-flex align-center gap">
-        <div class="pl-4 py-1 wrap-anywhere">{{ tag }} ({{ tagStore.torrentsByTag[tag] ?? 0 }})</div>
-        <v-spacer />
-        <div class="d-flex">
-          <v-btn icon="mdi-pencil" variant="plain" @click="openTagFormDialog(tag)" />
-          <v-btn icon="mdi-delete" color="red" variant="plain" @click="deleteTag(tag)" />
+        <div v-if="tagStore.tags.length > 0" class="pa-2">
+          <div v-for="(tag, index) in tagStore.tags" :key="tag" :class="['d-flex align-center py-1 pl-6 pr-2', { divided: index < tagStore.tags.length - 1 }]">
+            <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="tag">{{ tag }} ({{ tagStore.torrentsByTag[tag] ?? 0 }})</div>
+            <div class="d-flex">
+              <v-btn icon="mdi-pencil" variant="plain" :aria-label="t('common.edit')" @click="openTagFormDialog(tag)" />
+              <v-btn icon="mdi-delete" color="red" variant="plain" :aria-label="t('common.delete')" @click="deleteTag(tag)" />
+            </div>
+          </div>
         </div>
-      </v-sheet>
 
-      <v-card v-if="tagStore.tags.length === 0">
-        <v-card-text>{{ t('settings.tagsAndCategories.noTags') }}</v-card-text>
-      </v-card>
+        <v-card v-if="tagStore.tags.length === 0">
+          <v-card-text>{{ t('settings.tagsAndCategories.noTags') }}</v-card-text>
+        </v-card>
 
-      <div class="d-flex ga-2">
-        <v-btn class="flex-grow-1" color="accent" prepend-icon="mdi-plus" @click="openTagFormDialog()">
-          {{ t('settings.tagsAndCategories.createNewTag') }}
-        </v-btn>
-        <v-btn class="flex-grow-1" color="error" prepend-icon="mdi-delete" :disabled="tagStore.unusedTags.length === 0" @click="deleteUnusedTags()">
-          {{ t('settings.tagsAndCategories.deleteUnusedTags') }}
-        </v-btn>
-      </div>
-    </v-col>
-
-    <!-- Categories -->
-    <v-col cols="12" sm="6">
-      <v-list-subheader class="ml-2">
-        {{ t('settings.tagsAndCategories.categoriesSubheader') }}
-      </v-list-subheader>
-
-      <v-sheet v-for="{ category, depth } in categoryRows" :key="category.name" rounded="xl" class="d-flex align-center gap">
-        <div class="py-1 wrap-anywhere" :style="{ paddingLeft: `${16 + depth * 24}px` }">{{ category.shortName }} ({{ category.count }})</div>
-        <v-spacer />
-        <div class="d-flex">
-          <v-btn
-            v-if="categoryStore.subcategoriesEnabled"
-            icon="mdi-subdirectory-arrow-right"
-            variant="plain"
-            :aria-label="t('settings.tagsAndCategories.createSubcategory')"
-            @click="openCategoryFormDialog(undefined, category.name + '/')" />
-          <v-btn icon="mdi-pencil" variant="plain" @click="openCategoryFormDialog(category)" />
-          <v-btn icon="mdi-delete" color="red" variant="plain" @click="deleteCategory(category)" />
+        <div class="d-flex flex-wrap ga-2 list-actions">
+          <v-btn class="flex-grow-1" color="accent" prepend-icon="mdi-plus" @click="openTagFormDialog()">
+            {{ t('settings.tagsAndCategories.createNewTag') }}
+          </v-btn>
+          <v-btn class="flex-grow-1" color="error" prepend-icon="mdi-delete" :disabled="tagStore.unusedTags.length === 0" @click="deleteUnusedTags()">
+            {{ t('settings.tagsAndCategories.deleteUnusedTags') }}
+          </v-btn>
         </div>
-      </v-sheet>
+      </v-col>
 
-      <v-card v-if="categoryStore.categories.length === 0">
-        <v-card-text>{{ t('settings.tagsAndCategories.noCategories') }}</v-card-text>
-      </v-card>
+      <!-- Categories -->
+      <v-col cols="12" md="6" class="d-flex flex-column">
+        <v-list-subheader class="ml-2">
+          {{ t('settings.tagsAndCategories.categoriesSubheader') }}
+        </v-list-subheader>
 
-      <div class="d-flex ga-2">
-        <v-btn class="flex-grow-1" color="accent" prepend-icon="mdi-plus" @click="openCategoryFormDialog()">
-          {{ t('settings.tagsAndCategories.createNewCategory') }}
-        </v-btn>
-        <v-btn class="flex-grow-1" color="error" prepend-icon="mdi-delete" :disabled="categoryStore.unusedCategories.length === 0" @click="deleteUnusedCategories()">
-          {{ t('settings.tagsAndCategories.deleteUnusedCategories') }}
-        </v-btn>
-      </div>
-    </v-col>
-  </v-row>
+        <TreeView
+          v-if="categoryStore.categories.length > 0"
+          v-model:expanded="expandedCategories"
+          :roots="categoryStore.categoryTree"
+          :get-key="category => category.name"
+          :get-children="category => category.children"
+          :item-height="56"
+          :max-height="Infinity"
+          :selection="selectedCategories"
+          divided
+          @select="(_, category) => selectCategory(category.name)"
+          @navigate="selectCategory">
+          <template #row="{ node: category }">
+            <div class="d-flex align-center py-1 pr-2">
+              <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="category.name">{{ category.shortName }} ({{ category.count }})</div>
+              <div class="d-flex">
+                <v-btn
+                  v-if="categoryStore.subcategoriesEnabled"
+                  icon="mdi-plus"
+                  variant="plain"
+                  :aria-label="t('settings.tagsAndCategories.createSubcategory')"
+                  @click.stop="openCategoryFormDialog(undefined, category.name + '/')" />
+                <v-btn icon="mdi-pencil" variant="plain" :aria-label="t('common.edit')" @click.stop="openCategoryFormDialog(category)" />
+                <v-btn icon="mdi-delete" color="red" variant="plain" :aria-label="t('common.delete')" @click.stop="deleteCategory(category)" />
+              </div>
+            </div>
+          </template>
+        </TreeView>
+
+        <v-card v-if="categoryStore.categories.length === 0">
+          <v-card-text>{{ t('settings.tagsAndCategories.noCategories') }}</v-card-text>
+        </v-card>
+
+        <div class="d-flex flex-wrap ga-2 list-actions">
+          <v-btn class="flex-grow-1" color="accent" prepend-icon="mdi-plus" @click="openCategoryFormDialog()">
+            {{ t('settings.tagsAndCategories.createNewCategory') }}
+          </v-btn>
+          <v-btn class="flex-grow-1" color="error" prepend-icon="mdi-delete" :disabled="categoryStore.unusedCategories.length === 0" @click="deleteUnusedCategories()">
+            {{ t('settings.tagsAndCategories.deleteUnusedCategories') }}
+          </v-btn>
+        </div>
+      </v-col>
+    </v-row>
+  </div>
 </template>
 
 <style scoped lang="scss">
-.gap {
-  margin-bottom: 8px;
+// One scroll container for both lists, so they scroll together and both columns are always as tall as the screen.
+.tags-and-categories {
+  overflow-y: auto;
 
-  &:last-child {
-    margin-bottom: unset;
+  > .v-row {
+    min-height: 100%;
   }
+}
+
+// A thin line under each tag but the last, drawn inside the row so it does not change its height (the category rows do the same).
+.divided {
+  background-image: linear-gradient(rgba(var(--v-theme-on-surface), 0.3), rgba(var(--v-theme-on-surface), 0.3));
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+}
+
+// Pinned to the bottom of the columns, also while scrolling.
+.list-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding-top: 8px;
+  background: rgb(var(--v-theme-background));
+  z-index: 1;
 }
 </style>

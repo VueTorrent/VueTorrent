@@ -19,7 +19,7 @@ const VirtualScrollStub = defineComponent({
     return () =>
       h(
         'div',
-        props.items.map(item => slots.default?.({ item }))
+        props.items.map((item, index) => slots.default?.({ item, index }))
       )
   },
 })
@@ -30,6 +30,7 @@ interface MountProps {
   selection?: ReadonlySet<string>
   maxHeight?: number
   keyboard?: 'global' | 'local' | 'off'
+  divided?: boolean
 }
 
 let mounted: VueWrapper[] = []
@@ -126,6 +127,22 @@ describe('TreeView.vue', () => {
       expect(wrapper.findAll('.vt-tree-row').map(el => el.classes('selected'))).toEqual([false, true, false, false])
       expect(wrapper.find('[data-id="a1"]').attributes('data-selected')).toBe('true')
       expect(wrapper.find('[data-id="a2"]').attributes('data-selected')).toBe('false')
+    })
+
+    it('does not mark the rows as divided by default', () => {
+      expect(mountTree().findAll('.vt-tree-row.divided')).toHaveLength(0)
+    })
+
+    it('marks every row but the last as divided when asked to, following expansion changes', async () => {
+      const wrapper = mountTree({ divided: true })
+      function dividers() {
+        return wrapper.findAll('.vt-tree-row').map(el => el.classes('divided'))
+      }
+
+      expect(dividers()).toEqual([true, false])
+
+      await wrapper.find('.vt-tree-toggle').trigger('click')
+      expect(dividers()).toEqual([true, true, true, false])
     })
 
     it('fits its height to the rows up to maxHeight', () => {
