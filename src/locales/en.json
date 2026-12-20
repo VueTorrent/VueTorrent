@@ -1223,7 +1223,6 @@
       },
       "useIdForRssLinks": "Use ID for RSS article link"
     },
-    "saveError": "Failed to save settings\n{message}",
     "saveSuccess": "Settings saved!",
     "speed": {
       "download": "Download",
@@ -1282,13 +1281,6 @@
       "tagsSubheader": "Available Tags:"
     },
     "title": "Settings",
-    "unsavedChanges": {
-      "discard": "Discard changes",
-      "leaveUnsaved": "Leave unsaved",
-      "save": "Save",
-      "text": "You have {n} unsaved change to the qBittorrent preferences. | You have {n} unsaved changes to the qBittorrent preferences.",
-      "title": "Unsaved changes"
-    },
     "vuetorrent": {
       "general": {
         "check_new": "Check for new version",
@@ -1477,7 +1469,6 @@
       "rssArticles": "Open RSS Articles",
       "searchEngine": "Open Search Engine",
       "settings": "Open Settings",
-      "settingsUnsaved": "Open Settings (unsaved changes)",
       "torrentCreator": "Open Torrent Creator"
     },
     "addTorrents": "Add Torrents",
@@ -1490,7 +1481,6 @@
       "rssArticles": "RSS Articles",
       "searchEngine": "Search Engine",
       "settings": "Settings",
-      "settingsUnsaved": "Settings (unsaved changes)",
       "torrentCreator": "Torrent Creator"
     },
     "searchTorrents": "Search torrents"
@@ -1653,13 +1643,6 @@
     }
   },
   "torrent": {
-    "error": {
-      "a_piece_layer_is_invalid": "a piece layer is invalid",
-      "invalid_metadata_received_from_swarm": "invalid metadata received from swarm",
-      "out_of_memory": "out of memory",
-      "torrent_already_exists_in_session": "torrent already exists in session",
-      "v1_and_v2_hashes_do_not_describe_the_same_data": "v1 and v2 hashes do not describe the same data"
-    },
     "properties": {
       "added_on": "Added On",
       "amount_left": "Amount Left",
@@ -1687,7 +1670,6 @@
       "empty_category": "(no category)",
       "empty_tags": "(no tags)",
       "empty_tracker": "(no working trackers)",
-      "error": "Error",
       "eta": "ETA",
       "f_l_piece_prio": "First / Last Piece Priority",
       "forced": "Forced State",
