@@ -7,7 +7,7 @@ function cats(...names: string[]): Category[] {
 }
 
 function summary(tree: ReturnType<typeof buildCategoryTree>) {
-  return flattenCategoryTree(tree).map(n => [n.name, n.shortName, n.parent, n.ownCount, n.count])
+  return flattenCategoryTree(tree).map(n => [n.name, n.shortName, n.parent, n.ownCount, n.totalCount])
 }
 
 describe('helpers/categories isCategoryOrDescendant', () => {
@@ -45,7 +45,7 @@ describe('helpers/categories buildCategoryTree', () => {
 
   test('parent without direct torrents still counts its descendants', () => {
     const tree = buildCategoryTree(cats('A', 'A/B'), { 'A/B': 4 }, true)
-    expect(tree[0]).toMatchObject({ ownCount: 0, count: 4 })
+    expect(tree[0]).toMatchObject({ ownCount: 0, totalCount: 4 })
   })
 
   test('keeps original category fields on nodes', () => {
@@ -65,7 +65,7 @@ describe('helpers/categories buildCategoryTree', () => {
     const tree = buildCategoryTree(cats('Movies', 'Movies2', 'Movies-old', 'Movies/Action'), { Movies2: 5 }, true)
     expect(tree.map(n => n.name).sort()).toEqual(['Movies', 'Movies-old', 'Movies2'])
     expect(tree.find(n => n.name === 'Movies')!.children.map(n => n.name)).toEqual(['Movies/Action'])
-    expect(tree.find(n => n.name === 'Movies')!.count).toBe(0)
+    expect(tree.find(n => n.name === 'Movies')!.totalCount).toBe(0)
   })
 
   test('attaches an orphan to its nearest existing ancestor', () => {

@@ -44,7 +44,7 @@ function makeNode(category: Category, ownCount: number, parent?: CategoryNode): 
     shortName: parent ? category.name.slice(parent.name.length + SEPARATOR.length) : category.name,
     parent: parent?.name,
     ownCount,
-    count: ownCount,
+    totalCount: ownCount,
     children: [],
   }
 }
@@ -85,7 +85,7 @@ export function buildCategoryTree(categories: Category[], ownCounts: Record<stri
   // Descendants always follow their ancestor, so a reverse pass sees every child's final count before its parent.
   for (let i = nodes.length - 1; i >= 0; i--) {
     const parentName = nodes[i].parent
-    if (parentName !== undefined) nodesByName.get(parentName)!.count += nodes[i].count
+    if (parentName !== undefined) nodesByName.get(parentName)!.totalCount += nodes[i].totalCount
   }
 
   return roots

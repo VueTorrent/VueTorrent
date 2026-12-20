@@ -45,7 +45,7 @@ export const useCategoryStore = defineStore('categories', () => {
   const categoryTree = computed(() => buildCategoryTree(categories.value, torrentsByCategory.value, subcategoriesEnabled.value))
   const categoryNodes = computed(() => flattenCategoryTree(categoryTree.value))
 
-  const unusedCategories = computed(() => categoryNodes.value.filter(c => c.count === 0).map(c => c.name))
+  const unusedCategories = computed(() => categoryNodes.value.filter(c => c.totalCount === 0).map(c => c.name))
 
   function getDescendantNames(name: string) {
     if (!subcategoriesEnabled.value) return []

@@ -170,7 +170,7 @@ describe('stores/categories tree', () => {
     const store = seed(names, torrentCategories)
 
     expect(store.categoryTree.map(n => n.name)).toEqual(['Movies', 'Music'])
-    expect(store.categoryNodes.map(n => [n.name, n.shortName, n.ownCount, n.count])).toEqual([
+    expect(store.categoryNodes.map(n => [n.name, n.shortName, n.ownCount, n.totalCount])).toEqual([
       ['Movies', 'Movies', 0, 3],
       ['Movies/Action', 'Action', 2, 3],
       ['Movies/Action/Marvel', 'Marvel', 1, 1],
@@ -185,9 +185,9 @@ describe('stores/categories tree', () => {
     store.serverUseSubcategories = false
 
     expect(store.categoryNodes.map(n => n.name)).toEqual(store.categories.map(c => c.name))
-    expect(store.categoryNodes.every(n => n.parent === undefined && n.shortName === n.name && n.count === n.ownCount)).toBe(true)
-    expect(store.categoryNodes.find(n => n.name === 'Movies')!.count).toBe(0)
-    expect(store.categoryNodes.find(n => n.name === 'Movies/Action')!.count).toBe(2)
+    expect(store.categoryNodes.every(n => n.parent === undefined && n.shortName === n.name && n.totalCount === n.ownCount)).toBe(true)
+    expect(store.categoryNodes.find(n => n.name === 'Movies')!.totalCount).toBe(0)
+    expect(store.categoryNodes.find(n => n.name === 'Movies/Action')!.totalCount).toBe(2)
   })
 
   test('reacts to the server flag and the WebAPI version', () => {
@@ -210,7 +210,7 @@ describe('stores/categories tree', () => {
 
     store.syncFromMaindata(false, [['A/B', { name: 'A/B', savePath: '' }]])
     useTorrentStore().syncFromMaindata(false, [['h', { name: 't', category: 'A/B', state: TorrentState.UPLOADING, tags: '' }]])
-    expect(store.categoryNodes.map(n => [n.name, n.count])).toEqual([
+    expect(store.categoryNodes.map(n => [n.name, n.totalCount])).toEqual([
       ['A', 1],
       ['A/B', 1],
     ])

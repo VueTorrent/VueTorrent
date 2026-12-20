@@ -52,10 +52,10 @@ function getCategoryItem(node: CategoryNode) {
   const hasChildren = node.children.length > 0
 
   return {
-    title: hasChildren ? `${node.name} (${node.ownCount}/${node.count})` : `${node.name} (${node.ownCount})`,
+    title: hasChildren ? `${node.name} (${node.ownCount}/${node.totalCount})` : `${node.name} (${node.ownCount})`,
     value: node.name,
     inherited: getInheritedCategoryState(node.name),
-    tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.count }) : undefined,
+    tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.totalCount }) : undefined,
   }
 }
 

@@ -8,7 +8,7 @@ export default interface CategoryNode extends Category {
   /** Torrents assigned directly to this category. */
   ownCount: number
   /** Torrents in this category and, when subcategories are enabled, in all its descendants. */
-  count: number
+  totalCount: number
   /** Subcategories. */
   children: CategoryNode[]
 }
