@@ -1,0 +1,74 @@
+name: Close stale issues and PRs
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      # Issues where a maintainer is waiting on the reporter: short delay
+      - name: Close issues waiting on reporter
+        uses: actions/stale@v10
+        with:
+          only-labels: 'needs info'
+          days-before-issue-stale: 14
+          days-before-issue-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          stale-issue-message: >
+            We are waiting on more information from you, and there has been no activity in the last 14 days.
+            This issue will be closed in 14 days if we don't hear back.
+          close-issue-message: >
+            This issue was closed because we did not receive the requested information.
+            Feel free to reopen it or open a new issue once you can provide it.
+          exempt-issue-labels: 'pinned,security'
+          remove-stale-when-updated: true
+          ascending: true
+          operations-per-run: 200
+
+      # Everything else: long delay
+      - name: Close stale issues and PRs
+        uses: actions/stale@v10
+        with:
+          # Issues
+          days-before-issue-stale: 180
+          days-before-issue-close: 30
+          stale-issue-label: stale
+          stale-issue-message: >
+            This issue has been automatically marked as stale because it has not had any activity in the last 180 days.
+            It will be closed in 30 days if no further activity occurs.
+            If this is still relevant, please leave a comment to keep it open.
+          close-issue-message: >
+            This issue was closed because it has been stale for 30 days with no activity.
+            Feel free to reopen it if it is still relevant.
+          # 'needs info' issues are handled by the step above
+          exempt-issue-labels: 'pinned,security,help wanted,needs info'
+
+          # Pull requests (drafts included)
+          days-before-pr-stale: 90
+          days-before-pr-close: 30
+          stale-pr-label: stale
+          stale-pr-message: >
+            This pull request has been automatically marked as stale because it has not had any activity in the last 90 days.
+            It will be closed in 30 days if no further activity occurs.
+            Push a commit or leave a comment to keep it open.
+          close-pr-message: >
+            This pull request was closed because it has been stale for 30 days with no activity.
+            Feel free to reopen it when you are ready to continue.
+          # Dependabot PRs are managed by dependabot itself.
+          # 'needs review' / 'blocked' = waiting on maintainers, not on the author.
+          exempt-pr-labels: 'dependencies,pinned,security,needs review,blocked,autorelease: pending'
+          exempt-draft-pr: false
+
+          # Any new activity removes the stale label
+          remove-stale-when-updated: true
+          ascending: true
+          operations-per-run: 200
