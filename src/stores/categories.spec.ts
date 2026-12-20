@@ -7,7 +7,7 @@ import { useMaindataStore } from './maindata'
 import { useTorrentStore } from './torrents'
 import { TorrentState } from '@/constants/qbit'
 
-const mocks = vi.hoisted(() => ({ getMaindata: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getMaindata: vi.fn(), deleteCategory: vi.fn() }))
 
 vi.mock('@/services/qbit', () => ({ default: mocks }))
 vi.mock('./dashboard', async () => {
@@ -255,5 +255,68 @@ describe('stores/categories getDescendantNames', () => {
     const store = seed(names, [])
     store.serverUseSubcategories = false
     expect(store.getDescendantNames('Movies')).toEqual([])
+  })
+})
+
+describe('stores/categories deleteUnusedCategories', () => {
+  async function deleted(names: string[], torrentCategories: string[], webApiVersion = '2.15.0', flag?: boolean) {
+    useAppStore().webApiVersion = webApiVersion
+    const store = seed(names, torrentCategories)
+    store.serverUseSubcategories = flag
+    await store.deleteUnusedCategories()
+    return mocks.deleteCategory.mock.calls.map(call => call[0])
+  }
+
+  test('a fully unused tree is removed through its top category only', async () => {
+    const calls = await deleted(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Music'], [])
+    expect(calls).toEqual([['Movies', 'Music']])
+  })
+
+  test('unused subcategories of a category that has torrents are removed on their own', async () => {
+    const calls = await deleted(['Movies', 'Movies/Action', 'Movies/Drama', 'Music'], ['Movies', 'Music'])
+    expect(calls).toEqual([['Movies/Action', 'Movies/Drama']])
+  })
+
+  test('a category is kept as long as something below it has torrents', async () => {
+    const calls = await deleted(['A', 'A/B', 'A/B/C', 'A/X', 'A/X/Y'], ['A/B/C'])
+    expect(calls).toEqual([['A/X']])
+  })
+
+  test('nothing is sent when every category is in use', async () => {
+    const calls = await deleted(['A', 'A/B'], ['A/B'])
+    expect(calls).toEqual([])
+  })
+
+  test('nothing is sent without categories', async () => {
+    expect(await deleted([], [])).toEqual([])
+  })
+
+  test('similar names are not covered by each other', async () => {
+    const calls = await deleted(['Movies', 'Movies2', 'Movies 2', 'Movies-old'], [])
+    expect(calls).toEqual([['Movies', 'Movies 2', 'Movies-old', 'Movies2']])
+  })
+
+  test('a subcategory without its parent is removed on its own', async () => {
+    const calls = await deleted(['A/B/C', 'A/B/C/D', 'Z'], [])
+    expect(calls).toEqual([['A/B/C', 'Z']])
+  })
+
+  test('optional mode with the server flag on removes the top categories only', async () => {
+    const calls = await deleted(['Movies', 'Movies/Action'], [], '2.11.4', true)
+    expect(calls).toEqual([['Movies']])
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: every unused category is sent, as the server does not remove subcategories', async (_, webApi, flag) => {
+    const calls = await deleted(['Movies', 'Movies/Action', 'Movies/Drama', 'Music'], ['Movies/Action'], webApi, flag)
+    expect(calls).toEqual([['Movies', 'Movies/Drama', 'Music']])
+  })
+
+  test('the confirmation list still shows every category that goes away', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(['Movies', 'Movies/Action', 'Music'], [])
+    expect(store.unusedCategories).toEqual(['Movies', 'Movies/Action', 'Music'])
   })
 })

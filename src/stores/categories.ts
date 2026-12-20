@@ -47,6 +47,14 @@ export const useCategoryStore = defineStore('categories', () => {
 
   const unusedCategories = computed(() => categoryNodes.value.filter(c => c.totalCount === 0).map(c => c.name))
 
+  /** Removing a category also removes its subcategories. */
+  const topLevelUnusedCategories = computed(() => {
+    if (!subcategoriesEnabled.value) return unusedCategories.value
+
+    const unused = new Set(unusedCategories.value)
+    return categoryNodes.value.filter(c => unused.has(c.name) && (c.parent === undefined || !unused.has(c.parent))).map(c => c.name)
+  })
+
   function getDescendantNames(name: string) {
     if (!subcategoriesEnabled.value) return []
     return categories.value.filter(c => c.name !== name && isCategoryOrDescendant(c.name, name)).map(c => c.name)
@@ -120,7 +128,8 @@ export const useCategoryStore = defineStore('categories', () => {
   }
 
   async function deleteUnusedCategories() {
-    await deleteCategories(unusedCategories.value)
+    if (topLevelUnusedCategories.value.length === 0) return
+    await deleteCategories(topLevelUnusedCategories.value)
   }
 
   return {
