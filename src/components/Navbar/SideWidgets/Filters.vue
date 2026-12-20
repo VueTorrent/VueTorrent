@@ -4,18 +4,20 @@ import { computed, Ref } from 'vue'
 import FilterSelectMulti from './FilterSelectMulti.vue'
 import FilterSelectSingle from './FilterSelectSingle.vue'
 import { useI18nUtils } from '@/composables'
-import { FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
-import { comparators } from '@/helpers'
+import { FilterState, FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { comparators, resolveCategoryRule } from '@/helpers'
 import { useAppStore, useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore } from '@/stores'
+import type { CategoryNode } from '@/types/vuetorrent'
 
 const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
-const { categories: _categories, torrentsByCategory } = storeToRefs(useCategoryStore())
+const { categoryNodes, torrentsByCategory, subcategoriesEnabled } = storeToRefs(useCategoryStore())
 const { tags: _tags, torrentsByTag } = storeToRefs(useTagStore())
 const {
   torrents,
   torrentsByStatus,
   statusFilter,
-  categoryFilter,
+  categoryFilterInclude,
+  categoryFilterExclude,
   tagFilterInclude,
   tagFilterExclude,
   tagFilterType,
@@ -38,12 +40,31 @@ const statuses = computed(() =>
     .sort((a, b) => comparators.text.asc(a.title, b.title))
 )
 
+const categoryRules = computed(() => ({ include: new Set(categoryFilterInclude.value), exclude: new Set(categoryFilterExclude.value) }))
+
+function getInheritedCategoryState(name: string) {
+  const { rule, source } = resolveCategoryRule(name, categoryRules.value, subcategoriesEnabled.value)
+  if (rule === 'none' || source === undefined || source === name) return undefined
+  return { state: rule === 'include' ? FilterState.INCLUDED : FilterState.EXCLUDED, source } as const
+}
+
+function getCategoryItem(node: CategoryNode) {
+  const hasChildren = node.children.length > 0
+
+  return {
+    title: hasChildren ? `${node.name} (${node.ownCount}/${node.count})` : `${node.name} (${node.ownCount})`,
+    value: node.name,
+    inherited: getInheritedCategoryState(node.name),
+    tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.count }) : undefined,
+  }
+}
+
 const categories = computed(() => [
   {
     title: `${t('navbar.side.filters.category.empty')} (${torrentsByCategory.value[''] ?? 0})`,
     value: '',
   },
-  ..._categories.value.map(c => ({ title: `${c.name} (${torrentsByCategory.value[c.name] ?? 0})`, value: c.name })),
+  ...categoryNodes.value.map(getCategoryItem),
 ])
 
 const tags = computed(() => [
@@ -142,7 +163,8 @@ function selectOffline() {
 }
 
 function disableCategoryFilter() {
-  categoryFilter.value = []
+  categoryFilterInclude.value = []
+  categoryFilterExclude.value = []
 }
 
 function disableTagFilter() {
@@ -172,9 +194,10 @@ function disableTrackerFilter() {
         </template>
       </FilterSelectSingle>
 
-      <FilterSelectSingle
+      <FilterSelectMulti
         v-if="filter.name === 'category' && filter.active"
-        v-model="categoryFilter"
+        v-model:include="categoryFilterInclude"
+        v-model:exclude="categoryFilterExclude"
         :title="t('navbar.side.filters.category.title')"
         :items="categories"
         @disable="disableCategoryFilter" />

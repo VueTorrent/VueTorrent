@@ -15,7 +15,8 @@ const {
   isStatusFilterActive,
   statusFilter,
   isCategoryFilterActive,
-  categoryFilter,
+  categoryFilterInclude,
+  categoryFilterExclude,
   isTagFilterActive,
   tagFilterInclude,
   tagFilterExclude,
@@ -24,6 +25,11 @@ const {
   trackerFilterExclude,
 } = storeToRefs(useTorrentStore())
 
+const aggregatedCategoryFilters = computed(() => {
+  const included = categoryFilterInclude.value.map(category => ({ value: category, state: FilterState.INCLUDED }))
+  const excluded = categoryFilterExclude.value.map(category => ({ value: category, state: FilterState.EXCLUDED }))
+  return [...included, ...excluded]
+})
 const aggregatedTagFilters = computed(() => {
   const included = Array.from(tagFilterInclude.value).map(tag => ({ value: tag, state: FilterState.INCLUDED }))
   const excluded = Array.from(tagFilterExclude.value).map(tag => ({ value: tag, state: FilterState.EXCLUDED }))
@@ -46,7 +52,7 @@ const globalFilterActive = computed(
 
 const isTextFilterPresent = computed(() => textFilter.value.length > 0)
 const isStatusFilterPresent = computed(() => statusFilter.value.length > 0)
-const isCategoryFilterPresent = computed(() => categoryFilter.value.length > 0)
+const isCategoryFilterPresent = computed(() => aggregatedCategoryFilters.value.length > 0)
 const isTagFilterPresent = computed(() => aggregatedTagFilters.value.length > 0)
 const isTrackerFilterPresent = computed(() => aggregatedTrackerFilters.value.length > 0)
 
@@ -123,7 +129,8 @@ function toggleCategoryFilter() {
 }
 
 function resetCategoryFilter() {
-  categoryFilter.value = []
+  categoryFilterInclude.value = []
+  categoryFilterExclude.value = []
 }
 
 function toggleTagFilter() {
@@ -198,13 +205,23 @@ function resetTrackerFilter() {
       </template>
 
       <template v-if="isCategoryFilterPresent">
-        <v-chip v-if="categoryFilter.length === 1" :color="categoryFilterColor" variant="elevated" closable @click="toggleCategoryFilter()" @click:close="resetCategoryFilter()">
+        <v-chip
+          v-if="aggregatedCategoryFilters.length === 1"
+          :color="categoryFilterColor"
+          variant="elevated"
+          closable
+          @click="toggleCategoryFilter()"
+          @click:close="resetCategoryFilter()">
           <template #prepend>
             <v-icon class="mr-1">
-              {{ isCategoryFilterActive ? 'mdi-filter' : 'mdi-filter-off' }}
+              {{ isCategoryFilterActive ? (aggregatedCategoryFilters[0].state === FilterState.EXCLUDED ? 'mdi-filter-minus' : 'mdi-filter-plus') : 'mdi-filter-off' }}
             </v-icon>
           </template>
-          {{ t('navbar.top.active_filters.category', { value: categoryFilter[0] === '' ? t('navbar.side.filters.category.empty') : categoryFilter[0] }) }}
+          {{
+            t('navbar.top.active_filters.category', {
+              value: aggregatedCategoryFilters[0].value === '' ? t('navbar.side.filters.category.empty') : aggregatedCategoryFilters[0].value,
+            })
+          }}
         </v-chip>
         <v-chip v-else :color="categoryFilterColor" variant="elevated" closable @click="toggleCategoryFilter()" @click:close="resetCategoryFilter()">
           <template #prepend>
@@ -212,7 +229,7 @@ function resetTrackerFilter() {
               {{ isCategoryFilterActive ? 'mdi-filter' : 'mdi-filter-off' }}
             </v-icon>
           </template>
-          {{ t('navbar.top.active_filters.multiple_category', categoryFilter.length) }}
+          {{ t('navbar.top.active_filters.multiple_category', aggregatedCategoryFilters.length) }}
         </v-chip>
       </template>
 

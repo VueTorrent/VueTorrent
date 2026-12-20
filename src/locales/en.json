@@ -691,10 +691,15 @@
       "filters": {
         "activeFilter": "{n} filters active",
         "category": {
+          "countTooltip": "In this category: {own}. Including its subcategories: {total}.",
           "empty": "(Uncategorized)",
           "title": "Category Filter"
         },
         "disabled": "(Disabled)",
+        "inherited": {
+          "exclude": "Excluded because {name} is excluded",
+          "include": "Included because {name} is included"
+        },
         "state": {
           "active": "Active",
           "error": "Error",

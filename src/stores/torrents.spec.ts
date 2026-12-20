@@ -1,7 +1,10 @@
 import { createTestingPinia } from '@pinia/testing'
-import { setActivePinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { createPersistedState } from 'pinia-plugin-persistedstate'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { nextTick } from 'vue'
+import { createApp, nextTick } from 'vue'
+import { useAppStore } from './app'
+import { useCategoryStore } from './categories'
 import { useTorrentStore } from './torrents'
 import { useTrackerStore } from './trackers'
 import { TorrentState } from '@/constants/qbit'
@@ -117,5 +120,142 @@ describe('stores/torrents/identity stability', () => {
     torrentStore.syncFromMaindata(false, [['new', makeTorrent({ name: 'brand new' })]])
 
     expect(torrentStore.torrents.find(t => t.hash === 'new')?.name).toBe('brand new')
+  })
+})
+
+describe('stores/torrents/category filter', () => {
+  const categories = ['', 'Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies2', 'Music']
+  const everything = [...categories].sort()
+  const movieTree = ['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama']
+
+  function setupCategories(webApiVersion: string, useSubcategories?: boolean) {
+    useAppStore().webApiVersion = webApiVersion
+    useCategoryStore().serverUseSubcategories = useSubcategories
+    const torrentStore = useTorrentStore()
+    torrentStore.syncFromMaindata(
+      true,
+      categories.map((category, i) => [`h${i}`, makeTorrent({ name: `t${i}`, category })])
+    )
+    return torrentStore
+  }
+
+  async function shown(torrentStore: ReturnType<typeof useTorrentStore>) {
+    await nextTick()
+    return torrentStore.processedTorrents.map(t => t.category).sort()
+  }
+
+  test('shows everything without a category filter', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    expect(await shown(torrentStore)).toEqual(everything)
+  })
+
+  test.each([
+    ['always mode', '2.15.0', undefined],
+    ['optional mode with the server flag on', '2.11.4', true],
+  ] as const)('%s: includes subcategories of a selected parent', async (_, webApi, flag) => {
+    const torrentStore = setupCategories(webApi, flag)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(movieTree)
+  })
+
+  test('a parent minus one subcategory, plus another category', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['Movies', 'Music']
+    torrentStore.categoryFilterExclude = ['Movies/Action']
+    expect(await shown(torrentStore)).toEqual(['Movies', 'Movies/Drama', 'Music'])
+  })
+
+  test('excluding a subcategory tree keeps everything else, including uncategorized', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterExclude = ['Movies/Action']
+    expect(await shown(torrentStore)).toEqual(['', 'Movies', 'Movies/Drama', 'Movies2', 'Music'])
+  })
+
+  test('uncategorized is matched explicitly', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['']
+    expect(await shown(torrentStore)).toEqual([''])
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: only exact categories match', async (_, webApi, flag) => {
+    const torrentStore = setupCategories(webApi, flag)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(['Movies'])
+
+    torrentStore.categoryFilterInclude = []
+    torrentStore.categoryFilterExclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(everything.filter(c => c !== 'Movies'))
+  })
+
+  test('follows changes of the server flag', async () => {
+    const torrentStore = setupCategories('2.11.4', false)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(['Movies'])
+
+    useCategoryStore().serverUseSubcategories = true
+    expect(await shown(torrentStore)).toEqual(movieTree)
+  })
+
+  test('is ignored while the category filter is disabled', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['Music']
+    torrentStore.isCategoryFilterActive = false
+    expect(await shown(torrentStore)).toEqual(everything)
+  })
+
+  test('is enabled again once both lists are empty', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterExclude = ['Music']
+    await nextTick()
+    torrentStore.isCategoryFilterActive = false
+
+    torrentStore.categoryFilterExclude = []
+    await nextTick()
+
+    expect(torrentStore.isCategoryFilterActive).toBe(true)
+  })
+
+  test('$reset clears both lists', () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['Movies']
+    torrentStore.categoryFilterExclude = ['Movies/Action']
+
+    torrentStore.$reset()
+
+    expect(torrentStore.categoryFilterInclude).toEqual([])
+    expect(torrentStore.categoryFilterExclude).toEqual([])
+  })
+})
+
+describe('stores/torrents/persisted state', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    const pinia = createPinia()
+    pinia.use(createPersistedState({ auto: false, key: storeKey => `vuetorrent_${storeKey}` }))
+    createApp({}).use(pinia)
+    setActivePinia(pinia)
+  })
+
+  test('restores the category include and exclude lists', () => {
+    localStorage.setItem('vuetorrent_torrents', JSON.stringify({ categoryFilterInclude: ['tv'], categoryFilterExclude: ['tv/old'] }))
+
+    const torrentStore = useTorrentStore()
+
+    expect(torrentStore.categoryFilterInclude).toEqual(['tv'])
+    expect(torrentStore.categoryFilterExclude).toEqual(['tv/old'])
+  })
+
+  test('turns a category filter saved before include and exclude lists into includes', () => {
+    localStorage.setItem('vuetorrent_torrents', JSON.stringify({ categoryFilter: ['tv', ''], textFilter: 'peaky' }))
+
+    const torrentStore = useTorrentStore()
+
+    expect(torrentStore.categoryFilterInclude).toEqual(['tv', ''])
+    expect(torrentStore.categoryFilterExclude).toEqual([])
+    expect(torrentStore.textFilter).toBe('peaky')
+    expect('categoryFilter' in torrentStore.$state).toBe(false)
   })
 })
