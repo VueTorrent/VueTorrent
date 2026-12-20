@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { useElementSize } from '@vueuse/core'
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
-import { VVirtualScroll } from 'vuetify/components/VVirtualScroll'
+import { computed, defineAsyncComponent, nextTick, provide, ref } from 'vue'
 import { fileTreeKey } from './context'
 import FileTreeNode from './FileTreeNode.vue'
-import { UseFileTreeReturn } from '@/composables'
+import TreeView from '@/components/Core/TreeView'
+import { fileTreeNodeAccessors, UseFileTreeReturn } from '@/composables'
 import { useDialogStore } from '@/stores'
 import { TreeNode } from '@/types/vuetorrent'
 
@@ -21,15 +20,14 @@ const props = withDefaults(
 
 provide(fileTreeKey, { tree: props.tree, showProgress: () => props.showProgress })
 
-const { filter, flatTree, rightClickProperties } = props.tree
+const { filter, openedItems, internalSelection, rightClickProperties } = props.tree
 const dialogStore = useDialogStore()
 
 const root = ref<HTMLElement>()
-const scrollArea = ref<HTMLElement>()
-const scrollView = ref<VVirtualScroll>()
-const { height } = useElementSize(scrollArea)
 
+const roots = computed(() => [props.tree.tree.value])
 const itemHeight = computed(() => (props.showProgress ? 68 : 64))
+const keyboardMode = computed(() => (props.keyboardDisabled ? 'off' : props.globalKeyboard ? 'global' : 'local'))
 
 function openFilterDialog() {
   dialogStore.createDialog(
@@ -50,27 +48,11 @@ async function onRightClick(e: MouseEvent, node: TreeNode) {
   props.tree.openContextMenu(e, node)
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (props.keyboardDisabled) return
-
-  const result = props.tree.handleKeyboard(e)
-  if (result.handled && result.moved) {
-    scrollView.value?.scrollToIndex(Math.max(0, result.cursor - Math.floor(height.value / itemHeight.value / 2)))
-  }
-}
-
-onMounted(() => {
-  if (props.globalKeyboard) document.addEventListener('keydown', onKeydown)
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
-})
-
 defineExpose({ root })
 </script>
 
 <template>
-  <div ref="root" class="vt-file-tree" tabindex="-1" @keydown="!globalKeyboard && onKeydown($event)">
+  <div ref="root" class="vt-file-tree">
     <div class="mt-2 mx-3 d-flex flex-gap align-center vt-file-tree-toolbar" @keydown.stop>
       <v-text-field v-model="filter" hide-details clearable :placeholder="$t('torrentDetail.content.filter_placeholder')" />
 
@@ -83,13 +65,23 @@ defineExpose({ root })
       <slot name="toolbar-append" />
     </div>
 
-    <div ref="scrollArea" class="vt-file-tree-body">
-      <v-virtual-scroll ref="scrollView" :items="flatTree" :height="height" :item-height="itemHeight" class="pa-2">
-        <template #default="{ item }">
-          <FileTreeNode :node="item" @right-click="onRightClick" />
-        </template>
-      </v-virtual-scroll>
-    </div>
+    <TreeView
+      v-model:expanded="openedItems"
+      class="vt-file-tree-body"
+      v-bind="fileTreeNodeAccessors"
+      :roots="roots"
+      :item-height="itemHeight"
+      :selection="internalSelection"
+      :keyboard="keyboardMode"
+      @select="tree.select"
+      @activate="tree.toggleSelection"
+      @keyboard-activate="tree.toggleSelection(...tree.selectedNodes.value)"
+      @navigate="tree.selectOnly"
+      @right-click="onRightClick">
+      <template #row="{ node, expanded, toggle }">
+        <FileTreeNode :node="node" :expanded="expanded" :toggle="toggle" />
+      </template>
+    </TreeView>
   </div>
 </template>
 
@@ -99,7 +91,6 @@ defineExpose({ root })
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  outline: none;
 }
 
 .vt-file-tree-toolbar {

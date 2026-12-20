@@ -3,7 +3,8 @@ import { useBackendSync } from './BackendSync'
 import { useClipboard } from './Clipboard'
 import { useDialog } from './Dialog'
 import { useFileTree, useFileTreeMenu } from './FileTree'
-import type { FileTreeKeyboardResult, UseFileTreeOptions, UseFileTreeReturn } from './FileTree'
+import type { UseFileTreeOptions, UseFileTreeReturn } from './FileTree'
+import { fileTreeNodeAccessors, useFileTreeBuilder } from './FileTreeBuilder'
 import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
 import { createFileInput, createLinkInput } from './PreviewInput'
@@ -18,29 +19,33 @@ import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 import { useTableResize } from './TableResize'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
-import { useTreeBuilder } from './TreeBuilder'
+import { useTreeKeyboard } from './TreeKeyboard'
+import type { TreeKeyboardResult, UseTreeKeyboardOptions } from './TreeKeyboard'
 
 export type {
-  FileTreeKeyboardResult,
   ServerDirectoryFetcher,
   TorrentPreviewFileInput,
   TorrentPreviewInput,
   TorrentPreviewLinkInput,
   TorrentPreviewStatus,
+  TreeKeyboardResult,
   UseFileTreeOptions,
   UseFileTreeReturn,
   UseServerPathTextBrowserReturn,
+  UseTreeKeyboardOptions,
 }
 export {
   APP_BAR_CONTENT_HEIGHT,
   createFileInput,
   createLinkInput,
+  fileTreeNodeAccessors,
   sortPathSuggestions,
   useArrayPagination,
   useBackendSync,
   useClipboard,
   useDialog,
   useFileTree,
+  useFileTreeBuilder,
   useFileTreeMenu,
   useServerDirectoryFetcher,
   useI18nUtils,
@@ -53,6 +58,6 @@ export {
   useServerPathTextBrowser,
   useTimer,
   useTorrentBuilder,
-  useTreeBuilder,
+  useTreeKeyboard,
   useServerPathVisualBrowser,
 }

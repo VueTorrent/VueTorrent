@@ -34,3 +34,4 @@ export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openL
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'
 export { buildFilePriorities, getMetadataInfohash, metadataToFileTreeSources, withFilePriority } from './torrentMetadata'
 export { getTouchPoint, type TouchEventLike, type TouchPoint } from './touch'
+export { flattenTree, type FlattenTreeOptions } from './tree'

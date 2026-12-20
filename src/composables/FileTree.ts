@@ -1,28 +1,21 @@
-import { computed, MaybeRefOrGetter, reactive, shallowRef, toValue, triggerRef } from 'vue'
+import { computed, MaybeRefOrGetter, reactive, shallowRef, toValue } from 'vue'
+import { useFileTreeBuilder } from './FileTreeBuilder'
 import { useI18nUtils } from './i18n'
 import { useSearchQuery } from './SearchQuery'
-import { useTreeBuilder } from './TreeBuilder'
 import { FilePriority } from '@/constants/qbit'
-import { doesCommand, nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { doesCommand } from '@/helpers'
 import { FileTreeSource, RightClickMenuEntryType, RightClickProperties, TreeNode } from '@/types/vuetorrent'
 
 export interface UseFileTreeOptions {
   onSetPriority: (ids: number[], priority: FilePriority) => void | Promise<void>
 }
 
-export type FileTreeKeyboardResult = { handled: false } | { handled: true; cursor: number; moved: boolean }
-
-function parentPath(fullName: string) {
-  return stripTrailingSeparator(nearestDirectory(fullName))
-}
-
 export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: UseFileTreeOptions) {
   const filter = shallowRef('')
   const { results: filteredFiles } = useSearchQuery(files, filter, item => item.name)
   const openedItems = shallowRef(new Set(['']))
-  const { tree, flatTree } = useTreeBuilder(filteredFiles, openedItems)
+  const { tree, flatTree } = useFileTreeBuilder(filteredFiles, openedItems)
   const internalSelection = shallowRef<Set<string>>(new Set())
-  const lastSelected = shallowRef('')
   const rightClickProperties = reactive<RightClickProperties>({
     target: '',
     isVisible: false,
@@ -65,51 +58,16 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
 
   function select(e: { metaKey: boolean; ctrlKey: boolean }, node: TreeNode) {
     if (doesCommand(e)) {
-      if (internalSelection.value.has(node.fullName)) {
-        internalSelection.value.delete(node.fullName)
-      } else {
-        internalSelection.value.add(node.fullName)
-      }
-      triggerRef(internalSelection)
+      const next = new Set(internalSelection.value)
+      if (!next.delete(node.fullName)) next.add(node.fullName)
+      internalSelection.value = next
     } else {
-      internalSelection.value = new Set([node.fullName])
-    }
-    lastSelected.value = node.fullName
-  }
-
-  function openNode(e: Event, node: TreeNode) {
-    e.stopPropagation()
-
-    const dirName = node.type === 'file' ? parentPath(node.fullName) : node.fullName
-
-    if (!openedItems.value.has(dirName)) {
-      openedItems.value.add(dirName)
-      triggerRef(openedItems)
+      selectOnly(node.fullName)
     }
   }
 
-  function closeNode(e: Event, node: TreeNode) {
-    e.stopPropagation()
-
-    const dirName = node.type === 'file' || !openedItems.value.has(node.fullName) ? parentPath(node.fullName) : node.fullName
-
-    if (openedItems.value.has(dirName)) {
-      openedItems.value.delete(dirName)
-      if (internalSelection.value.has(node.fullName)) {
-        internalSelection.value.delete(node.fullName)
-        internalSelection.value.add(dirName)
-        lastSelected.value = dirName
-      }
-      triggerRef(openedItems)
-    }
-  }
-
-  function toggleNode(e: Event, node: TreeNode) {
-    if (openedItems.value.has(node.fullName)) {
-      closeNode(e, node)
-    } else {
-      openNode(e, node)
-    }
+  function selectOnly(key: string) {
+    internalSelection.value = new Set([key])
   }
 
   function collapseAll() {
@@ -132,73 +90,11 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
       offset: [e.pageX, e.pageY],
     })
 
-    if (internalSelection.value.size <= 1) {
-      internalSelection.value = new Set([node.fullName])
-      lastSelected.value = node.fullName
-    }
-  }
-
-  function handleKeyboard(e: KeyboardEvent): FileTreeKeyboardResult {
-    enum KeyNames {
-      ArrowUp = 'ArrowUp',
-      ArrowDown = 'ArrowDown',
-      ArrowLeft = 'ArrowLeft',
-      ArrowRight = 'ArrowRight',
-      Spacebar = ' ',
-      PageUp = 'PageUp',
-      PageDown = 'PageDown',
-    }
-
-    const pressedKey = e.key as KeyNames
-    if (!Object.values(KeyNames).includes(pressedKey) || flatTree.value.length === 0) {
-      return { handled: false }
-    }
-
-    e.preventDefault()
-    const oldCursor = flatTree.value.findIndex(node => node.fullName === lastSelected.value)
-    const currentNode = flatTree.value[oldCursor]
-    const lastIndex = flatTree.value.length - 1
-    let newCursor = oldCursor
-
-    switch (pressedKey) {
-      case KeyNames.ArrowUp:
-        if (oldCursor > 0) newCursor--
-        break
-      case KeyNames.PageUp:
-        if (oldCursor > 0) newCursor = Math.max(0, oldCursor - 5)
-        break
-      case KeyNames.ArrowDown:
-        if (oldCursor < lastIndex) newCursor++
-        break
-      case KeyNames.PageDown:
-        if (oldCursor < lastIndex) newCursor = Math.min(lastIndex, oldCursor + 5)
-        break
-      case KeyNames.ArrowLeft:
-        if (currentNode) {
-          closeNode(e, currentNode)
-          newCursor = flatTree.value.findIndex(node => node.fullName === lastSelected.value)
-        }
-        break
-      case KeyNames.ArrowRight:
-        if (currentNode) openNode(e, currentNode)
-        break
-      case KeyNames.Spacebar:
-        void toggleSelection(...selectedNodes.value)
-        break
-    }
-
-    const moved = oldCursor !== newCursor && newCursor >= 0
-    if (moved) {
-      lastSelected.value = flatTree.value[newCursor].fullName
-      internalSelection.value = new Set([lastSelected.value])
-    }
-
-    return { handled: true, cursor: newCursor, moved }
+    if (internalSelection.value.size <= 1) selectOnly(node.fullName)
   }
 
   function reset() {
     internalSelection.value = new Set()
-    lastSelected.value = ''
     filter.value = ''
     openedItems.value = new Set([''])
     rightClickProperties.target = ''
@@ -214,7 +110,6 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
     tree,
     flatTree,
     internalSelection,
-    lastSelected,
     rightClickProperties,
     selectedNodes,
     selectedNode,
@@ -223,13 +118,10 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
     toggleSelection,
     invertPriority,
     select,
-    openNode,
-    closeNode,
-    toggleNode,
+    selectOnly,
     collapseAll,
     expandAll,
     openContextMenu,
-    handleKeyboard,
     reset,
   }
 }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18nUtils } from '@/composables'
 import { useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
+import type { CategoryNode } from '@/types/vuetorrent'
 
 const { t } = useI18nUtils()
 const categoryStore = useCategoryStore()
@@ -33,15 +34,36 @@ function deleteUnusedTags() {
   })
 }
 
+const categoryRows = computed(() => {
+  const rows: { category: CategoryNode; depth: number }[] = []
+  function walk(nodes: CategoryNode[], depth: number) {
+    for (const category of nodes) {
+      rows.push({ category, depth })
+      walk(category.children, depth + 1)
+    }
+  }
+  walk(categoryStore.categoryTree, 0)
+  return rows
+})
+
 function deleteCategory(category: Category) {
-  dialogStore.confirmAction({
-    title: t('dialogs.confirm.deleteCategory'),
-    text: category.name,
+  const descendants = categoryStore.getDescendantNames(category.name)
+
+  async function onConfirm() {
+    await categoryStore.deleteCategories([category.name])
+    maindataStore.startMaindataSync()
+  }
+
+  if (descendants.length === 0) {
+    dialogStore.confirmAction({ title: t('dialogs.confirm.deleteCategory'), text: category.name, yesColor: 'error', onConfirm })
+    return
+  }
+
+  dialogStore.confirmListAction({
+    title: t(categoryStore.subcategoriesMode === 'always' ? 'dialogs.confirm.deleteCategoryWithSubcategories' : 'dialogs.confirm.deleteCategoryWithSubcategoriesUncategorized'),
+    items: [category.name, ...descendants],
     yesColor: 'error',
-    onConfirm: async () => {
-      await categoryStore.deleteCategories([category.name])
-      maindataStore.startMaindataSync()
-    },
+    onConfirm,
   })
 }
 
@@ -64,10 +86,10 @@ function openTagFormDialog(initialTag?: string) {
   )
 }
 
-function openCategoryFormDialog(initialCategory?: Category) {
+function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string) {
   dialogStore.createDialog(
     defineAsyncComponent(() => import('@/components/Dialogs/CategoryFormDialog.vue')),
-    { initialCategory },
+    { initialCategory, namePrefix },
     maindataStore.startMaindataSync
   )
 }
@@ -110,10 +132,16 @@ function openCategoryFormDialog(initialCategory?: Category) {
         {{ t('settings.tagsAndCategories.categoriesSubheader') }}
       </v-list-subheader>
 
-      <v-sheet v-for="category in categoryStore.categories" :key="category.name" rounded="xl" class="d-flex align-center gap">
-        <div class="pl-4 py-1 wrap-anywhere">{{ category.name }} ({{ categoryStore.torrentsByCategory[category.name] ?? 0 }})</div>
+      <v-sheet v-for="{ category, depth } in categoryRows" :key="category.name" rounded="xl" class="d-flex align-center gap">
+        <div class="py-1 wrap-anywhere" :style="{ paddingLeft: `${16 + depth * 24}px` }">{{ category.shortName }} ({{ category.count }})</div>
         <v-spacer />
         <div class="d-flex">
+          <v-btn
+            v-if="categoryStore.subcategoriesEnabled"
+            icon="mdi-subdirectory-arrow-right"
+            variant="plain"
+            :aria-label="t('settings.tagsAndCategories.createSubcategory')"
+            @click="openCategoryFormDialog(undefined, category.name + '/')" />
           <v-btn icon="mdi-pencil" variant="plain" @click="openCategoryFormDialog(category)" />
           <v-btn icon="mdi-delete" color="red" variant="plain" @click="deleteCategory(category)" />
         </div>

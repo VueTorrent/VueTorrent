@@ -387,6 +387,8 @@
       "banPeers": "Do you really want to ban this peer?",
       "clearCookies": "Do you really want to clear all cookies?",
       "deleteCategory": "Do you really want to remove this category?",
+      "deleteCategoryWithSubcategories": "Removing this category also removes its subcategories. Their torrents are moved to the parent category, or become uncategorized if there is none. Do you really want to remove all of these categories?",
+      "deleteCategoryWithSubcategoriesUncategorized": "Removing this category also removes its subcategories. Their torrents become uncategorized. Do you really want to remove all of these categories?",
       "deleteCookie": "Do you really want to remove this cookie?",
       "deleteFeed": "Do you really want to remove this RSS feed?",
       "deleteFilterPreset": "Do you really want to remove this quick filter?",
@@ -1201,7 +1203,8 @@
         "torrentFilesBackupDir": "Store backup in",
         "torrentFilesFinishedBackupDir": "When torrent finished move backup to",
         "useCategoryPathInManualMode": "Use Category paths in Manual Mode",
-        "useCategoryPathInManualModeHint": "Resolve relative Save Path against appropriate Category path instead of Default one"
+        "useCategoryPathInManualModeHint": "Resolve relative Save Path against appropriate Category path instead of Default one",
+        "useSubcategories": "Use subcategories"
       },
       "whenAddTorrent": {
         "addToTopOfQueue": "Add to top of queue",
@@ -1283,6 +1286,7 @@
       "categoriesSubheader": "Available Categories:",
       "createNewCategory": "Create new category",
       "createNewTag": "Create new tag",
+      "createSubcategory": "Create subcategory",
       "deleteUnusedCategories": "Delete unused categories",
       "deleteUnusedTags": "Delete unused tags",
       "noCategories": "No categories yet",

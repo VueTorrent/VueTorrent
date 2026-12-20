@@ -20,10 +20,6 @@ async function setup(files = makeFiles()) {
   return { tree, onSetPriority, source }
 }
 
-function key(k: string) {
-  return { key: k, preventDefault: vi.fn(), stopPropagation: vi.fn() } as unknown as KeyboardEvent
-}
-
 describe('useFileTree', () => {
   it('only shows the first level until nodes are expanded', async () => {
     const { tree } = await setup()
@@ -36,6 +32,35 @@ describe('useFileTree', () => {
     tree.collapseAll()
     await nextTick()
     expect(tree.flatTree.value).toHaveLength(2)
+  })
+
+  it('lists folders before files, each in natural name order, at every level', async () => {
+    const { tree } = await setup([
+      { index: 0, name: 'z.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 1, name: 'dir/file 10.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 2, name: 'dir/file 2.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 3, name: 'dir/zsub/x.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 4, name: 'dir/asub/y.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 5, name: 'a.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 6, name: 'bdir/n.txt', size: 1, priority: FilePriority.NORMAL },
+    ])
+    tree.expandAll()
+    await nextTick()
+
+    expect(tree.flatTree.value.map(node => node.fullName)).toEqual([
+      '',
+      'bdir',
+      'bdir/n.txt',
+      'dir',
+      'dir/asub',
+      'dir/asub/y.txt',
+      'dir/zsub',
+      'dir/zsub/x.txt',
+      'dir/file 2.txt',
+      'dir/file 10.txt',
+      'a.txt',
+      'z.txt',
+    ])
   })
 
   it('exposes the unfiltered source files, following later updates', async () => {
@@ -66,7 +91,6 @@ describe('useFileTree', () => {
 
     tree.select({ ctrlKey: true, metaKey: false }, sub)
     expect([...tree.internalSelection.value]).toEqual(['root', 'root/sub'])
-    expect(tree.lastSelected.value).toBe('root/sub')
 
     tree.select({ ctrlKey: true, metaKey: false }, sub)
     expect([...tree.internalSelection.value]).toEqual(['root'])
@@ -90,7 +114,9 @@ describe('useFileTree', () => {
     const [, root, sub] = tree.flatTree.value
 
     await tree.toggleSelection(root)
-    expect(onSetPriority).toHaveBeenLastCalledWith([0, 1, 2], FilePriority.DO_NOT_DOWNLOAD)
+    const [ids, priority] = onSetPriority.mock.lastCall!
+    expect([...(ids as number[])].sort()).toEqual([0, 1, 2])
+    expect(priority).toBe(FilePriority.DO_NOT_DOWNLOAD)
 
     const unwanted = tree.flatTree.value.find(node => node.fullName === 'root/sub/b.txt')!
     await tree.toggleSelection(unwanted)
@@ -111,40 +137,11 @@ describe('useFileTree', () => {
     expect(onSetPriority).toHaveBeenCalledWith([0, 2], FilePriority.DO_NOT_DOWNLOAD)
   })
 
-  it('opens and closes folders and moves the selection to the parent on close', async () => {
+  it('replaces the selection with a single key', async () => {
     const { tree } = await setup()
-    const event = { stopPropagation: vi.fn() } as unknown as Event
-    tree.openNode(event, tree.tree.value.children[0])
-    await nextTick()
-    expect(tree.openedItems.value.has('root')).toBe(true)
-
-    tree.expandAll()
-    await nextTick()
-    const file = tree.flatTree.value.find(node => node.fullName === 'root/sub/b.txt')!
-    tree.select({ ctrlKey: false, metaKey: false }, file)
-    tree.closeNode(event, file)
-    expect(tree.openedItems.value.has('root/sub')).toBe(false)
-    expect(tree.lastSelected.value).toBe('root/sub')
-  })
-
-  it('moves the cursor with the keyboard', async () => {
-    const { tree } = await setup()
-    tree.expandAll()
-    await nextTick()
-    tree.select({ ctrlKey: false, metaKey: false }, tree.flatTree.value[0])
-
-    expect(tree.handleKeyboard(key('ArrowDown'))).toEqual({ handled: true, cursor: 1, moved: true })
-    expect(tree.lastSelected.value).toBe('root')
-    expect(tree.handleKeyboard(key('PageDown'))).toEqual({ handled: true, cursor: 5, moved: true })
-    expect(tree.handleKeyboard(key('ArrowDown'))).toEqual({ handled: true, cursor: 5, moved: false })
-    expect(tree.handleKeyboard(key('PageUp'))).toEqual({ handled: true, cursor: 0, moved: true })
-    expect(tree.handleKeyboard(key('a'))).toEqual({ handled: false })
-  })
-
-  it('does not fail on keyboard navigation without a current node', async () => {
-    const { tree } = await setup()
-    expect(tree.handleKeyboard(key('ArrowLeft'))).toMatchObject({ handled: true, moved: false })
-    expect(tree.handleKeyboard(key('ArrowRight'))).toMatchObject({ handled: true, moved: false })
+    tree.select({ ctrlKey: true, metaKey: false }, tree.flatTree.value[0])
+    tree.selectOnly('root')
+    expect([...tree.internalSelection.value]).toEqual(['root'])
   })
 
   it('resets its state', async () => {
