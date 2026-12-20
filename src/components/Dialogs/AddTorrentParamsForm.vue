@@ -4,6 +4,7 @@ import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { resolveCategorySavePath, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION } from '@/helpers'
 import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
@@ -35,7 +36,7 @@ const savePathEdited = ref(false)
 const tagSearch = ref('')
 
 const categorySearch = ref('')
-const categoryNames = computed(() => categoryStore.categories.map(cat => cat.name))
+const categoryNames = computed(() => categoryStore.categoryNodes.map(cat => cat.name))
 const category = computed<string | undefined>({
   get: () => form.value.category || categorySearch.value || undefined,
   set: value => (form.value.category = value || undefined),
@@ -96,12 +97,17 @@ const inactiveSeedingTimeLimit = computed({
   set: val => (form.value.inactive_seeding_time_limit = val || undefined),
 })
 
+/** @since WebAPI >= v2.10.4 (qBittorrent 5.0.0) */
+const inheritsParentSavePath = computed(() => categoryStore.subcategoriesEnabled && appStore.isWebApiVersionAtLeast(SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION))
+
 function onCategoryChanged() {
   if (!form.value.use_auto_tmm && savePathEdited.value) return
 
   const category = categoryStore.getCategoryFromName(form.value.category)
   if (category && category.savePath.length > 0) {
     form.value.save_path = category.savePath
+  } else if (category && inheritsParentSavePath.value) {
+    form.value.save_path = resolveCategorySavePath(category.name, name => categoryStore.getCategoryFromName(name)?.savePath, preferenceStore.preferences!.save_path)
   } else if (!category) {
     form.value.save_path = preferenceStore.preferences!.save_path
   }

@@ -10,6 +10,12 @@ export const SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION = '2.9.0'
  */
 export const SUBCATEGORIES_ALWAYS_WEBAPI_VERSION = '2.15.0'
 
+/**
+ * First WebAPI version where a subcategory without a save path of its own gets its parent's path plus its own name.
+ * @since WebAPI >= v2.10.4 (qBittorrent 5.0.0)
+ */
+export const SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION = '2.10.4'
+
 export type SubcategoriesMode = 'unsupported' | 'optional' | 'always'
 
 export function resolveSubcategoriesMode(isWebApiVersionAtLeast: (version: string) => boolean): SubcategoriesMode {

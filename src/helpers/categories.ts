@@ -1,4 +1,5 @@
 import comparators from './comparators'
+import { joinPath } from './path'
 import type { Category } from '@/types/qbit/models'
 import type { CategoryNode } from '@/types/vuetorrent'
 
@@ -10,6 +11,31 @@ export function isCategoryOrDescendant(category: string, ancestor: string) {
 
 function compareCategoryNames(a: string, b: string) {
   return comparators.arrayText.asc(a.split(SEPARATOR), b.split(SEPARATOR))
+}
+
+function isAbsolutePath(path: string) {
+  return path.startsWith('/') || path.startsWith('\\') || /^[a-zA-Z]:/.test(path)
+}
+
+/**
+ * The save path qBittorrent gives a category: its own, or else its parent's path plus its own name.
+ * A relative path is resolved against the default save path.
+ * @since WebAPI >= v2.10.4 (qBittorrent 5.0.0)
+ */
+export function resolveCategorySavePath(category: string, getSavePath: (category: string) => string | undefined, defaultSavePath: string): string {
+  const separator = defaultSavePath.includes('\\') && !defaultSavePath.includes('/') ? '\\' : '/'
+
+  function resolve(name: string): string {
+    if (name === '') return defaultSavePath
+
+    const own = getSavePath(name)
+    if (own) return isAbsolutePath(own) ? own : joinPath(defaultSavePath, own, separator)
+
+    const index = name.lastIndexOf('/')
+    return joinPath(index === -1 ? defaultSavePath : resolve(name.slice(0, index)), name.slice(index + 1), separator)
+  }
+
+  return resolve(category)
 }
 
 function makeNode(category: Category, ownCount: number, parent?: CategoryNode): CategoryNode {

@@ -1,20 +1,185 @@
 import { createTestingPinia } from '@pinia/testing'
-import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
+import { setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { reactive } from 'vue'
 import { VCombobox } from 'vuetify/components'
 import AddTorrentParamsForm from './AddTorrentParamsForm.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useCategoryStore } from '@/stores'
+import { useAppStore, useCategoryStore, usePreferenceStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
+
+vi.mock('@/services/qbit', () => ({ default: {} }))
+
+const CATEGORIES: Record<string, string> = {
+  'Movies/Action': '',
+  'Movies-old': '',
+  Movies: '/data/movies',
+  'Movies 2': '',
+  'Movies/Action/Marvel': '',
+  Movies2: '',
+  'Movies/Drama': '',
+  Abs: '/abs',
+  'Abs/Child': '',
+  Rel: 'relative',
+  Music: '',
+}
+
+let wrapper: VueWrapper | undefined
+
+function mountForm(webApiVersion: string, flag?: boolean) {
+  const pinia = createTestingPinia({ stubActions: false })
+  setActivePinia(pinia)
+  useAppStore().webApiVersion = webApiVersion
+  usePreferenceStore().preferences = { save_path: '/downloads' } as never
+  const categoryStore = useCategoryStore()
+  categoryStore.serverUseSubcategories = flag
+  categoryStore.syncFromMaindata(
+    true,
+    Object.entries(CATEGORIES).map(([name, savePath]) => [name, { name, savePath }])
+  )
+
+  const form = reactive({ save_path: '/downloads' }) as AddTorrentParams
+  wrapper = mount(AddTorrentParamsForm, {
+    props: { modelValue: form },
+    global: { plugins: [pinia, i18n, vuetify], stubs: { ServerPathField: true } },
+  })
+  return form
+}
+
+function categoryCombobox() {
+  const label = i18n.global.t('dialogs.add.params.category')
+  return wrapper!.findAllComponents({ name: 'VCombobox' }).find(c => c.props('label') === label)!
+}
+
+async function chooseCategory(name: string | undefined) {
+  categoryCombobox().vm.$emit('update:modelValue', name)
+  await flushPromises()
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  vi.unstubAllGlobals()
+})
+
+describe('Dialogs/AddTorrentParamsForm.vue category list', () => {
+  const names = Object.keys(CATEGORIES)
+
+  test('subcategories follow their parent directly', () => {
+    mountForm('2.15.0')
+    expect(categoryCombobox().props('items')).toEqual([
+      'Abs',
+      'Abs/Child',
+      'Movies',
+      'Movies/Action',
+      'Movies/Action/Marvel',
+      'Movies/Drama',
+      'Movies 2',
+      'Movies-old',
+      'Movies2',
+      'Music',
+      'Rel',
+    ])
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: a plain sort on the full name', (_, webApi, flag) => {
+    mountForm(webApi, flag)
+    expect(categoryCombobox().props('items')).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+  })
+})
+
+describe('Dialogs/AddTorrentParamsForm.vue save path of the chosen category', () => {
+  test('a category with its own path uses it', async () => {
+    const form = mountForm('2.15.0')
+    await chooseCategory('Movies')
+    expect(form.save_path).toBe('/data/movies')
+  })
+
+  test('a subcategory without a path of its own follows its parent', async () => {
+    const form = mountForm('2.15.0')
+
+    await chooseCategory('Movies/Drama')
+    expect(form.save_path).toBe('/data/movies/Drama')
+
+    await chooseCategory('Movies/Action/Marvel')
+    expect(form.save_path).toBe('/data/movies/Action/Marvel')
+
+    await chooseCategory('Abs/Child')
+    expect(form.save_path).toBe('/abs/Child')
+  })
+
+  test('a category without any path is its name under the default save path', async () => {
+    const form = mountForm('2.15.0')
+    await chooseCategory('Music')
+    expect(form.save_path).toBe('/downloads/Music')
+  })
+
+  test('the path of a subcategory changes with each choice, and clearing the category restores the default', async () => {
+    const form = mountForm('2.15.0')
+
+    await chooseCategory('Movies/Drama')
+    await chooseCategory('Music')
+    expect(form.save_path).toBe('/downloads/Music')
+
+    await chooseCategory(undefined)
+    expect(form.save_path).toBe('/downloads')
+  })
+
+  test('optional mode with the server flag on follows the parent too', async () => {
+    const form = mountForm('2.11.4', true)
+    await chooseCategory('Movies/Drama')
+    expect(form.save_path).toBe('/data/movies/Drama')
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: a category without a path keeps the current one', async (_, webApi, flag) => {
+    const form = mountForm(webApi, flag)
+
+    await chooseCategory('Movies/Drama')
+    expect(form.save_path).toBe('/downloads')
+
+    await chooseCategory('Movies')
+    expect(form.save_path).toBe('/data/movies')
+  })
+
+  test('before qBittorrent 5.0 a subcategory does not follow its parent', async () => {
+    const form = mountForm('2.9.2', true)
+    await chooseCategory('Movies/Drama')
+    expect(form.save_path).toBe('/downloads')
+  })
+
+  test('a name that is no category yet resets to the default save path', async () => {
+    const form = mountForm('2.15.0')
+    await chooseCategory('Movies')
+    await chooseCategory('Brand new')
+    expect(form.save_path).toBe('/downloads')
+  })
+})
 
 const DEFAULT_SAVE_PATH = '/downloads'
 const TV_SAVE_PATH = '/media/tv'
 const MUSIC_SAVE_PATH = '/media/music'
 const TYPED_SAVE_PATH = '/downloads/special'
 
-describe('AddTorrentParamsForm.vue', () => {
+describe('Dialogs/AddTorrentParamsForm.vue typed save path', () => {
   let pinia: ReturnType<typeof createTestingPinia>
 
   beforeEach(() => {
@@ -30,9 +195,9 @@ describe('AddTorrentParamsForm.vue', () => {
     ])
   })
 
-  function mountForm(initial: AddTorrentParams = {}) {
+  function mountTypedForm(initial: AddTorrentParams = {}) {
     const form = reactive<AddTorrentParams>({ save_path: DEFAULT_SAVE_PATH, use_auto_tmm: false, ...initial })
-    const wrapper = mount(AddTorrentParamsForm, {
+    wrapper = mount(AddTorrentParamsForm, {
       props: { modelValue: form },
       global: { plugins: [pinia, i18n, vuetify] },
     })
@@ -41,8 +206,8 @@ describe('AddTorrentParamsForm.vue', () => {
     return { form, categoryField, savePathInput }
   }
 
-  it('keeps a typed save path when the category changes with ATM off', async () => {
-    const { form, categoryField, savePathInput } = mountForm({ category: 'TV', save_path: TV_SAVE_PATH })
+  test('keeps a typed save path when the category changes with ATM off', async () => {
+    const { form, categoryField, savePathInput } = mountTypedForm({ category: 'TV', save_path: TV_SAVE_PATH })
     await savePathInput.setValue(TYPED_SAVE_PATH)
     expect(form.save_path).toBe(TYPED_SAVE_PATH)
 
@@ -51,8 +216,8 @@ describe('AddTorrentParamsForm.vue', () => {
     expect(form.save_path).toBe(TYPED_SAVE_PATH)
   })
 
-  it('keeps a typed save path when the category is cleared with ATM off', async () => {
-    const { form, categoryField, savePathInput } = mountForm({ category: 'TV', save_path: TV_SAVE_PATH })
+  test('keeps a typed save path when the category is cleared with ATM off', async () => {
+    const { form, categoryField, savePathInput } = mountTypedForm({ category: 'TV', save_path: TV_SAVE_PATH })
     await savePathInput.setValue(TYPED_SAVE_PATH)
 
     await categoryField.setValue(null)
@@ -60,8 +225,8 @@ describe('AddTorrentParamsForm.vue', () => {
     expect(form.save_path).toBe(TYPED_SAVE_PATH)
   })
 
-  it('fills in the category save path when nothing was typed', async () => {
-    const { form, categoryField } = mountForm()
+  test('fills in the category save path when nothing was typed', async () => {
+    const { form, categoryField } = mountTypedForm()
 
     await categoryField.setValue('TV')
     expect(form.save_path).toBe(TV_SAVE_PATH)
@@ -70,8 +235,8 @@ describe('AddTorrentParamsForm.vue', () => {
     expect(form.save_path).toBe(MUSIC_SAVE_PATH)
   })
 
-  it('follows the category save path with ATM on, even after typing', async () => {
-    const { form, categoryField, savePathInput } = mountForm()
+  test('follows the category save path with ATM on, even after typing', async () => {
+    const { form, categoryField, savePathInput } = mountTypedForm()
     await savePathInput.setValue(TYPED_SAVE_PATH)
     form.use_auto_tmm = true
 
@@ -79,8 +244,8 @@ describe('AddTorrentParamsForm.vue', () => {
     expect(form.save_path).toBe(MUSIC_SAVE_PATH)
   })
 
-  it('fills in the category save path again after the typed path is cleared', async () => {
-    const { form, categoryField, savePathInput } = mountForm()
+  test('fills in the category save path again after the typed path is cleared', async () => {
+    const { form, categoryField, savePathInput } = mountTypedForm()
     await savePathInput.setValue(TYPED_SAVE_PATH)
     await savePathInput.setValue('')
 

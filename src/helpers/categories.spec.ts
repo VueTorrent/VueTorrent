@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant } from './categories'
+import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, resolveCategorySavePath } from './categories'
 import type { Category } from '@/types/qbit/models'
 
 function cats(...names: string[]): Category[] {
@@ -112,5 +112,72 @@ describe('helpers/categories flattenCategoryTree', () => {
   test('returns nodes in pre-order', () => {
     const tree = buildCategoryTree(cats('B', 'A', 'A/2', 'A/1', 'A/1/x'), {}, true)
     expect(flattenCategoryTree(tree).map(n => n.name)).toEqual(['A', 'A/1', 'A/1/x', 'A/2', 'B'])
+  })
+})
+
+describe('helpers/categories resolveCategorySavePath', () => {
+  const paths: Record<string, string> = {
+    Movies: '/data/movies',
+    'Movies/Action/Marvel': 'marvel',
+    Abs: '/abs',
+    'Abs/Child': '',
+    'Win/Child': '',
+    Rel: 'relative/dir',
+  }
+
+  function resolve(category: string, defaultSavePath = '/downloads') {
+    return resolveCategorySavePath(category, name => paths[name], defaultSavePath)
+  }
+
+  test('a category with its own absolute path uses it', () => {
+    expect(resolve('Movies')).toBe('/data/movies')
+    expect(resolve('Abs')).toBe('/abs')
+  })
+
+  test('a relative own path is resolved against the default save path, not the parent', () => {
+    expect(resolve('Rel')).toBe('/downloads/relative/dir')
+    expect(resolve('Movies/Action/Marvel')).toBe('/downloads/marvel')
+  })
+
+  test('without a path of its own, a category is its name under the default save path', () => {
+    expect(resolve('Music')).toBe('/downloads/Music')
+  })
+
+  test('without a path of its own, a subcategory is its name under its parent path', () => {
+    expect(resolve('Movies/Drama')).toBe('/data/movies/Drama')
+    expect(resolve('Abs/Child')).toBe('/abs/Child')
+  })
+
+  test('the parent path is itself resolved when the parent has none', () => {
+    expect(resolve('Music/Rock')).toBe('/downloads/Music/Rock')
+    expect(resolve('Music/Rock/Indie')).toBe('/downloads/Music/Rock/Indie')
+  })
+
+  test('the nearest parent with a path wins over a further one', () => {
+    expect(resolve('Movies/Action')).toBe('/data/movies/Action')
+    expect(resolve('Movies/Action/Other')).toBe('/data/movies/Action/Other')
+  })
+
+  test('an empty own path counts as none', () => {
+    expect(resolveCategorySavePath('A/B', () => '', '/d')).toBe('/d/A/B')
+  })
+
+  test('a default save path with a trailing separator is not doubled', () => {
+    expect(resolve('Music', '/downloads/')).toBe('/downloads/Music')
+    expect(resolve('Movies/Drama', '/downloads/')).toBe('/data/movies/Drama')
+  })
+
+  test('Windows paths keep their separator', () => {
+    function windows(category: string, own: Record<string, string> = {}) {
+      return resolveCategorySavePath(category, name => own[name], 'C:\\Downloads')
+    }
+    expect(windows('Music')).toBe('C:\\Downloads\\Music')
+    expect(windows('Music/Rock')).toBe('C:\\Downloads\\Music\\Rock')
+    expect(windows('Movies/Action', { Movies: 'D:\\Movies' })).toBe('D:\\Movies\\Action')
+    expect(windows('Rel', { Rel: 'sub' })).toBe('C:\\Downloads\\sub')
+  })
+
+  test('the uncategorized name is the default save path', () => {
+    expect(resolve('')).toBe('/downloads')
   })
 })

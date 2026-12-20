@@ -1,6 +1,6 @@
 export { getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
 export { default as comparators, type Comparator, isObjectEqual } from './comparators'
-export { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant } from './categories'
+export { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, resolveCategorySavePath } from './categories'
 export { createCategoryMatcher, migrateLegacyCategoryFilter, resolveCategoryRule } from './categoryFilter'
 export { formatData, formatDataUnit, formatDataValue } from './data'
 export { formatDuration, formatEta, formatTimeMs, formatTimeSec } from './datetime'
@@ -27,6 +27,7 @@ export {
   resolveSubcategoriesMode,
   SUBCATEGORIES_ALWAYS_WEBAPI_VERSION,
   SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION,
+  SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION,
   type SubcategoriesMode,
 } from './subcategories'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'

@@ -315,7 +315,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabled: categoryStore.categories.length === 0,
     disabledText: t('dashboard.right_click.category.disabled_title'),
     disabledIcon: 'mdi-label-off',
-    children: categoryStore.categories.map(category => ({
+    children: categoryStore.categoryNodes.map(category => ({
       text: category.name,
       icon: torrent.value?.category === category.name ? 'mdi-label-variant' : undefined,
       action: () => void torrentStore.setTorrentCategory(hashes.value, category.name).then(maindataStore.syncMaindata),
