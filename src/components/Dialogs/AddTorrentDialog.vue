@@ -21,7 +21,7 @@ const props = withDefaults(
 const { isOpened } = useDialog(props.guid)
 const { t } = useI18nUtils()
 const addTorrentStore = useAddTorrentStore()
-const { urls, files, form, addTorrentParams } = storeToRefs(addTorrentStore)
+const { urls, files, form, addTorrentParams, isCategoryValid } = storeToRefs(addTorrentStore)
 const appStore = useAppStore()
 const torrentStore = useTorrentStore()
 const vueTorrentStore = useVueTorrentStore()
@@ -29,7 +29,7 @@ const dialogStore = useDialogStore()
 
 const fileOverflowDisplayLimit = 2
 
-const isFormValid = computed(() => urls.value.length > 0 || files.value.length > 0)
+const isFormValid = computed(() => (urls.value.length > 0 || files.value.length > 0) && isCategoryValid.value)
 
 function isTorrentSource(url: string): boolean {
   return /^magnet:/i.test(url) || /^https?:\/\//i.test(url) || /^[0-9a-f]{40}$/i.test(url) || /^[0-9a-f]{64}$/i.test(url)

@@ -253,3 +253,55 @@ describe('Dialogs/AddTorrentParamsForm.vue typed save path', () => {
     expect(form.save_path).toBe(MUSIC_SAVE_PATH)
   })
 })
+
+describe('Dialogs/AddTorrentParamsForm.vue category name validation', () => {
+  const invalid = i18n.global.t('dialogs.category.nameInvalid')
+
+  function errors() {
+    return categoryCombobox().props('errorMessages')
+  }
+
+  test.each(['Movies', 'Movies/Action', 'Brand new/Sub'])('%j shows no error', async name => {
+    mountForm('2.15.0')
+    await chooseCategory(name)
+    expect(errors()).toEqual([])
+  })
+
+  test.each(['Movies/', '/Movies', 'a//b', 'a\\b'])('%j shows an error', async name => {
+    mountForm('2.15.0')
+    await chooseCategory(name)
+    expect(errors()).toEqual([invalid])
+  })
+
+  test('no category shows no error', () => {
+    mountForm('2.15.0')
+    expect(errors()).toEqual([])
+  })
+
+  test('text that is typed but not yet chosen is checked too', async () => {
+    mountForm('2.15.0')
+
+    categoryCombobox().vm.$emit('update:search', 'Movies/')
+    await flushPromises()
+    expect(errors()).toEqual([invalid])
+
+    categoryCombobox().vm.$emit('update:search', 'Movies/Action')
+    await flushPromises()
+    expect(errors()).toEqual([])
+  })
+
+  test('the message is shown below the field and goes away with the error', async () => {
+    mountForm('2.15.0')
+    await chooseCategory('Movies/')
+    expect(wrapper!.find('.v-messages').text()).toBe(invalid)
+
+    await chooseCategory('Movies/Action')
+    expect(wrapper!.find('.v-messages').text()).toBe('')
+  })
+
+  test('an invalid name is also reported on a server without subcategories', async () => {
+    mountForm('2.8.19')
+    await chooseCategory('Movies/')
+    expect(errors()).toEqual([invalid])
+  })
+})

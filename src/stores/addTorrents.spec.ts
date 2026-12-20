@@ -43,3 +43,27 @@ describe('stores/addTorrents/buildPayload', () => {
     })
   })
 })
+
+describe('stores/addTorrents/isCategoryValid', () => {
+  test.each([undefined, '', 'Movies', 'Movies/Action'])('%j is valid', category => {
+    const store = useAddTorrentStore()
+    store.addTorrentParams.category = category
+    expect(store.isCategoryValid).toBe(true)
+  })
+
+  test.each(['/', 'Movies/', '/Movies', 'a//b', 'a\\b'])('%j is invalid', category => {
+    const store = useAddTorrentStore()
+    store.addTorrentParams.category = category
+    expect(store.isCategoryValid).toBe(false)
+  })
+
+  test('follows the category as it changes', () => {
+    const store = useAddTorrentStore()
+
+    store.addTorrentParams.category = 'Movies/'
+    expect(store.isCategoryValid).toBe(false)
+
+    store.addTorrentParams.category = 'Movies/Action'
+    expect(store.isCategoryValid).toBe(true)
+  })
+})

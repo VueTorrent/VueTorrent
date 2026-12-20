@@ -368,6 +368,7 @@
       "downloadPath": "Incomplete torrent path",
       "downloadPathEnabled": "Use another path for incomplete torrents",
       "name": "Category Name",
+      "nameInvalid": "A category name cannot contain a backslash, start or end with a slash, or have two slashes in a row",
       "nameRequired": "Category name is required",
       "oldName": "Old category name",
       "savePath": "Save Path",

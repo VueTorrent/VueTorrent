@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, resolveCategorySavePath } from './categories'
+import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, isValidCategoryName, resolveCategorySavePath } from './categories'
 import type { Category } from '@/types/qbit/models'
 
 function cats(...names: string[]): Category[] {
@@ -179,5 +179,24 @@ describe('helpers/categories resolveCategorySavePath', () => {
 
   test('the uncategorized name is the default save path', () => {
     expect(resolve('')).toBe('/downloads')
+  })
+})
+
+describe('helpers/categories isValidCategoryName', () => {
+  test.each(['', 'a', 'Movies', 'Movies/Action', 'a/b/c/d', 'A B', 'a b/c d', ' ', 'a.b', '.', '..', 'a/../b', 'ünï/çode', '日本/映画', 'a-b_c', 'Movies 2/Action'])(
+    '%j is valid',
+    name => {
+      expect(isValidCategoryName(name)).toBe(true)
+    }
+  )
+
+  test.each(['/', '//', '/a', 'a/', '/a/b', 'a/b/', 'Movies/', 'a//b', 'a///b', 'a//', '\\', 'a\\b', '\\a', 'a\\', 'a/\\b', 'a/b\\'])('%j is invalid', name => {
+    expect(isValidCategoryName(name)).toBe(false)
+  })
+
+  test('a name is checked as a whole, not per line', () => {
+    expect(isValidCategoryName('a\n/b')).toBe(true)
+    expect(isValidCategoryName('a/\nb')).toBe(true)
+    expect(isValidCategoryName('a\n/')).toBe(false)
   })
 })

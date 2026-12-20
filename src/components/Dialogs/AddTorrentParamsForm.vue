@@ -4,7 +4,7 @@ import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { resolveCategorySavePath, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION } from '@/helpers'
+import { isValidCategoryName, resolveCategorySavePath, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION } from '@/helpers'
 import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
@@ -41,6 +41,8 @@ const category = computed<string | undefined>({
   get: () => form.value.category || categorySearch.value || undefined,
   set: value => (form.value.category = value || undefined),
 })
+
+const categoryErrors = computed(() => (isValidCategoryName(category.value ?? '') ? [] : [t('dialogs.category.nameInvalid')]))
 
 const downloadPath = computed<string | undefined>({
   get: () => form.value.download_path || undefined,
@@ -158,8 +160,9 @@ defineExpose({ saveFields })
         :hide-no-data="false"
         :items="categoryNames"
         :label="$t('dialogs.add.params.category')"
+        :error-messages="categoryErrors"
         clearable
-        hide-details
+        hide-details="auto"
         autocomplete="categories"
         @update:model-value="onCategoryChanged">
         <template #prepend>

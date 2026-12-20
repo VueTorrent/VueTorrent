@@ -4,6 +4,7 @@ import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { isValidCategoryName } from '@/helpers'
 import { useAppStore, useCategoryStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 import { ShareLimitActionString, ShareLimitsModeString } from '@/types/vuetorrent'
@@ -31,7 +32,7 @@ const categoryStore = useCategoryStore()
 const { isOpened } = useDialog(props.guid)
 
 const isFormValid = ref(false)
-const nameRules = [(v: string) => !!v || t('dialogs.category.nameRequired')]
+const nameRules = [(v: string) => !!v || t('dialogs.category.nameRequired'), (v: string) => isValidCategoryName(v) || t('dialogs.category.nameInvalid')]
 const isNameLocked = computed(() => !!props.initialCategory && categoryStore.subcategoriesEnabled)
 const downloadPathField = ref<InstanceType<typeof ServerPathField>>()
 const savePathField = ref<InstanceType<typeof ServerPathField>>()

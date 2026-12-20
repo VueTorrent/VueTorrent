@@ -13,6 +13,14 @@ function compareCategoryNames(a: string, b: string) {
   return comparators.arrayText.asc(a.split(SEPARATOR), b.split(SEPARATOR))
 }
 
+/**
+ * The same rule as qBittorrent: no backslash, no leading or trailing slash and no empty segment. The empty name is valid.
+ * Source: `Session::isValidCategoryName` in qBittorrent `src/base/bittorrent/sessionimpl.cpp:443`.
+ */
+export function isValidCategoryName(name: string) {
+  return name === '' || /^([^\\/]|[^\\/]([^\\/]|\/(?=[^/]))*[^\\/])$/.test(name)
+}
+
 function isAbsolutePath(path: string) {
   return path.startsWith('/') || path.startsWith('\\') || /^[a-zA-Z]:/.test(path)
 }
