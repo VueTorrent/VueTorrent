@@ -3,6 +3,7 @@ import { useTimeoutFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, onMounted, ref, watch, type Component } from 'vue'
 import BottomActions from './SideWidgets/BottomActions.vue'
+import StatSection from './SideWidgets/StatSection.vue'
 import { useDashboardStore, useNavbarStore, useSidebarStore } from '@/stores'
 import { SidebarWidget } from '@/types/vuetorrent'
 
@@ -76,13 +77,35 @@ const orderedWidgets = computed(() => {
     return widget.active
   })
 })
+
+// Widgets rendering a single half-width card are paired up when adjacent, so that e.g. an enabled Ratio and
+// Free Space share a row instead of each leaving half of the sidebar empty. A lone widget falls back to a
+// full-width card inside its own section.
+const SINGLE_CARD_WIDGETS = new Set(['Ratio', 'FreeSpace'])
+
+const groupedWidgets = computed(() => {
+  const groups: SidebarWidget[][] = []
+  orderedWidgets.value.forEach(widget => {
+    const previous = groups.at(-1)
+    if (previous?.length === 1 && SINGLE_CARD_WIDGETS.has(previous[0].name) && SINGLE_CARD_WIDGETS.has(widget.name)) {
+      previous.push(widget)
+    } else {
+      groups.push([widget])
+    }
+  })
+  return groups
+})
 </script>
 
 <template>
   <v-navigation-drawer v-model="isDrawerOpen" class="ios-padding" :location="isDrawerRight ? 'right' : 'left'" color="navbar" disable-route-watcher>
     <v-list v-if="hasBeenOpened" class="clean-px px-2 pt-0">
-      <v-list-item v-for="widget in orderedWidgets" :key="widget.name">
-        <component :is="components[widget.name]" />
+      <v-list-item v-for="group in groupedWidgets" :key="group.map(({ name }) => name).join(' ')">
+        <StatSection v-if="group.length > 1" columns="2">
+          <component :is="components[group[0].name]" bare />
+          <component :is="components[group[1].name]" bare />
+        </StatSection>
+        <component :is="components[group[0].name]" v-else />
       </v-list-item>
 
       <v-list-item density="compact" class="d-flex justify-center text-accent text-select">
