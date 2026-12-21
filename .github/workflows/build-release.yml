@@ -87,9 +87,12 @@ jobs:
 
       - name: Update locales data
         run: |
-          curl -H 'X-API-KEY: ${{ secrets.TOLGEE_TOKEN }}' 'https://app.tolgee.io/v2/projects/export' -o locales.zip
-          unzip -o -d ./src/locales locales.zip
-          rm locales.zip
+          curl --fail -H 'X-API-KEY: ${{ secrets.TOLGEE_TOKEN }}' 'https://app.tolgee.io/v2/projects/export' -o locales.zip
+          rm -rf ./tolgee-export
+          mkdir -p ./tolgee-export
+          unzip -o -d ./tolgee-export locales.zip
+          node scripts/merge-tolgee-export.mjs ./tolgee-export ./src/locales
+          rm -rf ./tolgee-export locales.zip
 
       - name: Update locales metadata
         uses: VueTorrent/tolgee-action@main
