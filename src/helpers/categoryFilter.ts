@@ -52,6 +52,15 @@ export function createCategoryMatcher(include: readonly string[], exclude: reado
   }
 }
 
+/** Convert the saved filter presets in a stored state, wherever it comes from. Entries that are not objects are dropped. */
+export function migrateLegacyFilterPresets(state: Record<string, any>): Record<string, any> {
+  const { filterPresets, ...rest } = state
+  if (!Array.isArray(filterPresets)) return rest
+
+  const presets = filterPresets.filter(preset => typeof preset === 'object' && preset !== null)
+  return { ...rest, filterPresets: presets.map(migrateLegacyCategoryFilter) }
+}
+
 interface CategoryFilterFields {
   categoryFilter?: string[]
   categoryFilterInclude?: string[]

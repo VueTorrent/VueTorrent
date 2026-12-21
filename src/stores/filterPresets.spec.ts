@@ -1,11 +1,17 @@
 import { createTestingPinia } from '@pinia/testing'
 import { createPinia, setActivePinia } from 'pinia'
 import { createPersistedState } from 'pinia-plugin-persistedstate'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { createApp } from 'vue'
 import { useFilterPresetStore } from './filterPresets'
 import { useTorrentStore } from './torrents'
+import { useBackendSync } from '@/composables/BackendSync'
 import { FilterType, TorrentState } from '@/constants/vuetorrent'
+import { migrateLegacyFilterPresets } from '@/helpers'
+
+const backendMock = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
+
+vi.mock('@/services/backend', () => ({ backend: backendMock }))
 
 beforeEach(() => {
   setActivePinia(createTestingPinia({ stubActions: false }))
@@ -430,5 +436,80 @@ describe('stores/filterPresets/persisted state', () => {
 
     expect(presets).toHaveLength(1)
     expect(presets[0]).toMatchObject({ id: 'id', categoryFilterInclude: ['tv'], categoryFilterExclude: [] })
+  })
+})
+
+describe('stores/filterPresets/restore from the backend', () => {
+  const legacy = {
+    id: 'old',
+    name: 'Old preset',
+    filterType: FilterType.CONJUNCTIVE,
+    textFilter: '',
+    statusFilter: [],
+    categoryFilter: ['tv', ''],
+    tagFilterInclude: [],
+    tagFilterExclude: [],
+    tagFilterType: FilterType.DISJUNCTIVE,
+    trackerFilterInclude: [],
+    trackerFilterExclude: [],
+    trackerFilterType: FilterType.DISJUNCTIVE,
+  }
+
+  let sync: ReturnType<typeof useBackendSync>
+
+  async function restore(presets: unknown[]) {
+    backendMock.get.mockResolvedValue(JSON.stringify({ filterPresets: presets }))
+    const store = useFilterPresetStore()
+    // The same options as in App.vue.
+    sync = useBackendSync(store, 'vuetorrent_filterPresets', { whitelist: ['filterPresets'], migrate: migrateLegacyFilterPresets })
+    await sync.loadState()
+    return store
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    backendMock.set.mockResolvedValue(true)
+  })
+
+  test('a preset saved before the category include and exclude lists has them after the restore', async () => {
+    const store = await restore([legacy])
+
+    expect(store.filterPresets[0]).toMatchObject({ id: 'old', categoryFilterInclude: ['tv', ''], categoryFilterExclude: [] })
+    expect(store.filterPresets[0]).not.toHaveProperty('categoryFilter')
+  })
+
+  test('the restored preset can be applied', async () => {
+    const store = await restore([legacy])
+    const torrents = useTorrentStore()
+
+    store.applyFilterPreset('old')
+
+    expect(torrents.categoryFilterInclude).toEqual(['tv', ''])
+    expect(torrents.categoryFilterExclude).toEqual([])
+    expect(store.activeFilterPresetId).toBe('old')
+  })
+
+  test('the restored preset does not break matching when the filters are something else', async () => {
+    const store = await restore([legacy])
+    useTorrentStore().textFilter = 'peaky'
+
+    expect(store.activeFilterPresetId).toBeNull()
+  })
+
+  test('presets that already have the lists, and old ones, can be restored together', async () => {
+    const current = { ...legacy, id: 'new', categoryFilter: undefined, categoryFilterInclude: ['a'], categoryFilterExclude: ['a/b'] }
+    const store = await restore([legacy, current])
+
+    expect(store.filterPresets.map(p => [p.id, p.categoryFilterInclude, p.categoryFilterExclude])).toEqual([
+      ['old', ['tv', ''], []],
+      ['new', ['a'], ['a/b']],
+    ])
+  })
+
+  test('restoring does not rewrite the record kept in the backend', async () => {
+    await restore([legacy])
+    await sync.saveState()
+
+    expect(backendMock.set).not.toHaveBeenCalled()
   })
 })

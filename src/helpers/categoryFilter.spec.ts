@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createCategoryMatcher, migrateLegacyCategoryFilter, resolveCategoryRule } from './categoryFilter'
+import { createCategoryMatcher, migrateLegacyCategoryFilter, migrateLegacyFilterPresets, resolveCategoryRule } from './categoryFilter'
 
 const CATEGORIES = ['', 'Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies2', 'Music', 'Music/Rock']
 
@@ -143,5 +143,56 @@ describe('helpers/categoryFilter migrateLegacyCategoryFilter', () => {
 describe('helpers/categoryFilter migrateLegacyCategoryFilter with unexpected values', () => {
   test.each([null, undefined, 'text', 12, true])('returns %j as it is', value => {
     expect(migrateLegacyCategoryFilter(value as never)).toBe(value)
+  })
+})
+
+describe('helpers/categoryFilter migrateLegacyFilterPresets', () => {
+  const current = { id: 'new', name: 'New', categoryFilterInclude: ['a'], categoryFilterExclude: ['a/b'] }
+
+  test('converts the presets saved with a single category list', () => {
+    const state = migrateLegacyFilterPresets({ filterPresets: [{ id: 'old', name: 'Old', categoryFilter: ['tv', ''], textFilter: 'x' }] })
+
+    expect(state.filterPresets).toEqual([{ id: 'old', name: 'Old', textFilter: 'x', categoryFilterInclude: ['tv', ''], categoryFilterExclude: [] }])
+  })
+
+  test('leaves the presets with include and exclude lists as they are', () => {
+    const state = migrateLegacyFilterPresets({ filterPresets: [current] })
+    expect(state.filterPresets).toEqual([current])
+  })
+
+  test('converts only the old presets in a mixed list and keeps the order', () => {
+    const state = migrateLegacyFilterPresets({ filterPresets: [{ id: 'old', categoryFilter: ['tv'] }, current] })
+
+    expect(state.filterPresets.map((p: { id: string }) => p.id)).toEqual(['old', 'new'])
+    expect(state.filterPresets[0]).toMatchObject({ categoryFilterInclude: ['tv'], categoryFilterExclude: [] })
+    expect(state.filterPresets[0]).not.toHaveProperty('categoryFilter')
+  })
+
+  test('keeps the other keys of the state', () => {
+    expect(migrateLegacyFilterPresets({ filterPresets: [], other: 1 })).toEqual({ filterPresets: [], other: 1 })
+  })
+
+  test('drops entries that are not objects', () => {
+    const state = migrateLegacyFilterPresets({ filterPresets: [null, 'x', 3, { id: 'old', categoryFilter: ['tv'] }] })
+    expect(state.filterPresets).toHaveLength(1)
+    expect(state.filterPresets[0]).toMatchObject({ id: 'old', categoryFilterInclude: ['tv'] })
+  })
+
+  test.each([null, 'x', 3, {}])('drops saved presets that are not a list (%j)', filterPresets => {
+    expect(migrateLegacyFilterPresets({ filterPresets, other: 1 })).toEqual({ other: 1 })
+  })
+
+  test('drops the key when it is missing', () => {
+    expect(migrateLegacyFilterPresets({ other: 1 })).toEqual({ other: 1 })
+  })
+
+  test('does not change the state it is given', () => {
+    const preset = { id: 'old', categoryFilter: ['tv'] }
+    const state = { filterPresets: [preset] }
+
+    migrateLegacyFilterPresets(state)
+
+    expect(state.filterPresets[0]).toBe(preset)
+    expect(preset).toEqual({ id: 'old', categoryFilter: ['tv'] })
   })
 })
