@@ -24,6 +24,7 @@ import {
   useTorrentStore,
   useVueTorrentStore,
 } from './stores'
+import { migrateBackendState } from './stores/sidebar'
 
 const { t } = useI18nUtils()
 const { formatSpeed } = useNumberFormatter()
@@ -54,7 +55,9 @@ const backendSyncObjects = [
   useBackendSync(filterPresetStore, 'vuetorrent_filterPresets', {
     whitelist: ['filterPresets'],
   }),
-  useBackendSync(sidebarStore, 'vuetorrent_sidebarSettings'),
+  useBackendSync(sidebarStore, 'vuetorrent_sidebarSettings', {
+    migrate: migrateBackendState,
+  }),
   useBackendSync(vuetorrentStore, 'vuetorrent_webuiSettings', {
     blacklist: ['uiTitleCustom'],
   }),
