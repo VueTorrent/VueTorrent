@@ -61,7 +61,7 @@ function getCategoryItem(node: CategoryNode) {
 
 const categories = computed(() => [
   {
-    title: `${t('navbar.side.filters.category.empty')} (${torrentsByCategory.value[''] ?? 0})`,
+    title: `${t('navbar.side.filters.category.empty')} (${torrentsByCategory.value.get('') ?? 0})`,
     value: '',
   },
   ...categoryNodes.value.map(getCategoryItem),

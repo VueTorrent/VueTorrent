@@ -3,7 +3,7 @@ import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, ref, shallowRef, triggerRef } from 'vue'
 import { useAppStore } from './app'
 import { useTorrentStore } from './torrents'
-import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameRecord } from '@/helpers'
+import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameMap } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
 
@@ -27,21 +27,13 @@ export const useCategoryStore = defineStore('categories', () => {
   const subcategoriesMode = computed(() => resolveSubcategoriesMode(appStore.isWebApiVersionAtLeast))
   const subcategoriesEnabled = computed(() => isSubcategoriesEnabled(subcategoriesMode.value, serverUseSubcategories.value))
 
-  const torrentsByCategory = computed<Record<string, number>>(previous =>
-    reuseIfSameRecord(
-      previous,
-      torrents.value.reduce(
-        (acc, torrent) => {
-          if (!acc[torrent.category]) {
-            acc[torrent.category] = 0
-          }
-          acc[torrent.category] += 1
-          return acc
-        },
-        {} as Record<string, number>
-      )
-    )
-  )
+  const torrentsByCategory = computed<ReadonlyMap<string, number>>(previous => {
+    const counts = new Map<string, number>()
+    for (const torrent of torrents.value) {
+      counts.set(torrent.category, (counts.get(torrent.category) ?? 0) + 1)
+    }
+    return reuseIfSameMap(previous, counts)
+  })
   const categoryTree = computed(() => buildCategoryTree(categories.value, torrentsByCategory.value, subcategoriesEnabled.value))
   const categoryNodes = computed(() => flattenCategoryTree(categoryTree.value))
 

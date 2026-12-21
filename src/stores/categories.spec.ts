@@ -252,3 +252,58 @@ describe('stores/categories deleteUnusedCategories', () => {
     expect(store.unusedCategories).toEqual(['Movies', 'Movies/Action', 'Music'])
   })
 })
+
+describe('stores/categories category names that every object has', () => {
+  const names = ['constructor', '__proto__', 'toString', 'plain']
+
+  test('are counted like any other name', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(names, ['constructor', 'constructor', '__proto__', 'toString', 'plain', 'plain', 'plain', ''])
+
+    expect(store.torrentsByCategory).toBeInstanceOf(Map)
+    expect([...store.torrentsByCategory].sort(([a], [b]) => a.localeCompare(b))).toEqual([
+      ['', 1],
+      ['__proto__', 1],
+      ['constructor', 2],
+      ['plain', 3],
+      ['toString', 1],
+    ])
+    expect(Object.fromEntries(store.categoryNodes.map(n => [n.name, [n.ownCount, n.totalCount]]))).toMatchObject({ constructor: [2, 2], toString: [1, 1], plain: [3, 3] })
+    expect(store.categoryNodes.find(n => n.name === '__proto__')).toMatchObject({ ownCount: 1, totalCount: 1 })
+  })
+
+  test('without torrents they are unused and can be removed', async () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(names, ['plain'])
+
+    expect(store.categoryNodes.every(n => typeof n.ownCount === 'number' && typeof n.totalCount === 'number')).toBe(true)
+    expect([...store.unusedCategories].sort()).toEqual(['__proto__', 'constructor', 'toString'])
+
+    await store.deleteUnusedCategories()
+    expect(mocks.deleteCategory).toHaveBeenCalledTimes(1)
+    expect([...mocks.deleteCategory.mock.calls[0][0]].sort()).toEqual(['__proto__', 'constructor', 'toString'])
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: they are counted and removable too', (_, webApi, flag) => {
+    useAppStore().webApiVersion = webApi
+    const store = seed(names, ['constructor', 'plain'])
+    store.serverUseSubcategories = flag
+
+    expect(store.categoryNodes.find(n => n.name === 'constructor')).toMatchObject({ ownCount: 1, totalCount: 1 })
+    expect([...store.unusedCategories].sort()).toEqual(['__proto__', 'toString'])
+  })
+
+  test('as subcategories they are counted under their parent', () => {
+    useAppStore().webApiVersion = '2.15.0'
+    const store = seed(['constructor', 'constructor/__proto__'], ['constructor/__proto__', 'constructor/__proto__'])
+
+    expect(store.categoryNodes.map(n => [n.name, n.ownCount, n.totalCount])).toEqual([
+      ['constructor', 0, 2],
+      ['constructor/__proto__', 2, 2],
+    ])
+    expect(store.unusedCategories).toEqual([])
+  })
+})

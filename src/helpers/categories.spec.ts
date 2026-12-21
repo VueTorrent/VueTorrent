@@ -6,6 +6,10 @@ function cats(...names: string[]): Category[] {
   return names.map(name => ({ name, savePath: `/save/${name}` }))
 }
 
+function countMap(record: Record<string, number> = {}) {
+  return new Map(Object.entries(record))
+}
+
 function summary(tree: ReturnType<typeof buildCategoryTree>) {
   return flattenCategoryTree(tree).map(n => [n.name, n.shortName, n.parent, n.ownCount, n.totalCount])
 }
@@ -28,7 +32,7 @@ describe('helpers/categories buildCategoryTree', () => {
   test('nests categories and aggregates counts', () => {
     const tree = buildCategoryTree(
       cats('Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Music'),
-      { 'Movies/Action': 2, 'Movies/Action/Test': 3, Music: 1, Movies: 1 },
+      countMap({ 'Movies/Action': 2, 'Movies/Action/Test': 3, Music: 1, Movies: 1 }),
       true
     )
 
@@ -44,17 +48,17 @@ describe('helpers/categories buildCategoryTree', () => {
   })
 
   test('parent without direct torrents still counts its descendants', () => {
-    const tree = buildCategoryTree(cats('A', 'A/B'), { 'A/B': 4 }, true)
+    const tree = buildCategoryTree(cats('A', 'A/B'), countMap({ 'A/B': 4 }), true)
     expect(tree[0]).toMatchObject({ ownCount: 0, totalCount: 4 })
   })
 
   test('keeps original category fields on nodes', () => {
-    const [node] = buildCategoryTree([{ name: 'A', savePath: '/x', downloadPathEnabled: true, downloadPath: '/dl' }], {}, true)
+    const [node] = buildCategoryTree([{ name: 'A', savePath: '/x', downloadPathEnabled: true, downloadPath: '/dl' }], countMap(), true)
     expect(node).toMatchObject({ name: 'A', savePath: '/x', downloadPathEnabled: true, downloadPath: '/dl' })
   })
 
   test('segment-wise ordering keeps children right after their parent', () => {
-    const tree = buildCategoryTree(cats('A/b', 'A-b', 'A', 'A B', 'A/a/x', 'A/a'), {}, true)
+    const tree = buildCategoryTree(cats('A/b', 'A-b', 'A', 'A B', 'A/a/x', 'A/a'), countMap(), true)
     const names = flattenCategoryTree(tree).map(n => n.name)
     const parentIndex = names.indexOf('A')
     expect(names.slice(parentIndex, parentIndex + 4)).toEqual(['A', 'A/a', 'A/a/x', 'A/b'])
@@ -62,14 +66,14 @@ describe('helpers/categories buildCategoryTree', () => {
   })
 
   test('similar names are not treated as descendants', () => {
-    const tree = buildCategoryTree(cats('Movies', 'Movies2', 'Movies-old', 'Movies/Action'), { Movies2: 5 }, true)
+    const tree = buildCategoryTree(cats('Movies', 'Movies2', 'Movies-old', 'Movies/Action'), countMap({ Movies2: 5 }), true)
     expect(tree.map(n => n.name).sort()).toEqual(['Movies', 'Movies-old', 'Movies2'])
     expect(tree.find(n => n.name === 'Movies')!.children.map(n => n.name)).toEqual(['Movies/Action'])
     expect(tree.find(n => n.name === 'Movies')!.totalCount).toBe(0)
   })
 
   test('attaches an orphan to its nearest existing ancestor', () => {
-    const tree = buildCategoryTree(cats('A', 'A/B/C', 'A/B/C/D'), { 'A/B/C/D': 2 }, true)
+    const tree = buildCategoryTree(cats('A', 'A/B/C', 'A/B/C/D'), countMap({ 'A/B/C/D': 2 }), true)
     expect(summary(tree)).toEqual([
       ['A', 'A', undefined, 0, 2],
       ['A/B/C', 'B/C', 'A', 0, 2],
@@ -78,7 +82,7 @@ describe('helpers/categories buildCategoryTree', () => {
   })
 
   test('orphan without any ancestor becomes a root with its full name', () => {
-    const tree = buildCategoryTree(cats('A/B', 'A/B/C', 'Z'), { 'A/B/C': 1 }, true)
+    const tree = buildCategoryTree(cats('A/B', 'A/B/C', 'Z'), countMap({ 'A/B/C': 1 }), true)
     expect(summary(tree)).toEqual([
       ['A/B', 'A/B', undefined, 0, 1],
       ['A/B/C', 'C', 'A/B', 1, 1],
@@ -87,7 +91,7 @@ describe('helpers/categories buildCategoryTree', () => {
   })
 
   test('flat mode: every category is a root with its own count, in the given order', () => {
-    const tree = buildCategoryTree(cats('Movies', 'Movies/Action', 'Music'), { Movies: 1, 'Movies/Action': 2 }, false)
+    const tree = buildCategoryTree(cats('Movies', 'Movies/Action', 'Music'), countMap({ Movies: 1, 'Movies/Action': 2 }), false)
     expect(summary(tree)).toEqual([
       ['Movies', 'Movies', undefined, 1, 1],
       ['Movies/Action', 'Movies/Action', undefined, 2, 2],
@@ -98,19 +102,19 @@ describe('helpers/categories buildCategoryTree', () => {
 
   test('does not mutate its input', () => {
     const input = cats('B', 'A')
-    buildCategoryTree(input, {}, true)
+    buildCategoryTree(input, countMap(), true)
     expect(input.map(c => c.name)).toEqual(['B', 'A'])
   })
 
   test('empty input', () => {
-    expect(buildCategoryTree([], {}, true)).toEqual([])
+    expect(buildCategoryTree([], countMap(), true)).toEqual([])
     expect(flattenCategoryTree([])).toEqual([])
   })
 })
 
 describe('helpers/categories flattenCategoryTree', () => {
   test('returns nodes in pre-order', () => {
-    const tree = buildCategoryTree(cats('B', 'A', 'A/2', 'A/1', 'A/1/x'), {}, true)
+    const tree = buildCategoryTree(cats('B', 'A', 'A/2', 'A/1', 'A/1/x'), countMap(), true)
     expect(flattenCategoryTree(tree).map(n => n.name)).toEqual(['A', 'A/1', 'A/1/x', 'A/2', 'B'])
   })
 })
@@ -205,7 +209,7 @@ describe('helpers/categories formatCategoryCount', () => {
   const counts = { A: 1, 'A/B': 2, 'A/B/C': 3, D: 4 }
 
   function labels(nested: boolean) {
-    return Object.fromEntries(flattenCategoryTree(buildCategoryTree(cats('A', 'A/B', 'A/B/C', 'D'), counts, nested)).map(node => [node.name, formatCategoryCount(node)]))
+    return Object.fromEntries(flattenCategoryTree(buildCategoryTree(cats('A', 'A/B', 'A/B/C', 'D'), countMap(counts), nested)).map(node => [node.name, formatCategoryCount(node)]))
   }
 
   test('a category with subcategories shows its own and its total count', () => {
@@ -222,7 +226,40 @@ describe('helpers/categories formatCategoryCount', () => {
   })
 
   test('a category with subcategories but no torrents shows zeros', () => {
-    const [node] = buildCategoryTree(cats('A', 'A/B'), {}, true)
+    const [node] = buildCategoryTree(cats('A', 'A/B'), countMap(), true)
     expect(formatCategoryCount(node)).toBe('0/0')
+  })
+})
+
+describe('helpers/categories category names that every object has', () => {
+  const names = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']
+
+  test.each([true, false])('have no torrents without counts (nested=%s)', nested => {
+    const tree = buildCategoryTree(cats(...names), countMap(), nested)
+
+    const nodes = flattenCategoryTree(tree)
+
+    expect(nodes.map(n => n.name).sort()).toEqual([...names].sort())
+    expect(nodes.every(n => n.ownCount === 0 && n.totalCount === 0)).toBe(true)
+    expect(nodes.map(formatCategoryCount)).toEqual(names.map(() => '0'))
+  })
+
+  test.each([true, false])('get their own counts (nested=%s)', nested => {
+    const counts = new Map(names.map((name, i) => [name, i + 1]))
+    const nodes = flattenCategoryTree(buildCategoryTree(cats(...names), counts, nested))
+
+    expect(nodes.map(n => [n.name, n.ownCount]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))).toEqual(
+      names.map((name, i) => [name, i + 1]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    )
+  })
+
+  test('aggregate under a parent like any other name', () => {
+    const tree = buildCategoryTree(cats('constructor', 'constructor/__proto__', 'constructor/__proto__/toString'), new Map([['constructor/__proto__/toString', 2]]), true)
+
+    expect(summary(tree)).toEqual([
+      ['constructor', 'constructor', undefined, 0, 2],
+      ['constructor/__proto__', '__proto__', 'constructor', 0, 2],
+      ['constructor/__proto__/toString', 'toString', 'constructor/__proto__', 2, 2],
+    ])
   })
 })

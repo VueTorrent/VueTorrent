@@ -31,7 +31,7 @@ export {
   type SubcategoriesMode,
 } from './subcategories'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
-export { reuseIfSame, reuseIfSameRecord } from './stable'
+export { reuseIfSame, reuseIfSameMap, reuseIfSameRecord } from './stable'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'
 export { buildFilePriorities, getMetadataInfohash, metadataToFileTreeSources, withFilePriority } from './torrentMetadata'

@@ -62,9 +62,9 @@ function makeNode(category: Category, ownCount: number, parent?: CategoryNode): 
  * A category is attached to its nearest existing ancestor, or becomes a root if it has none.
  * When `nested` is false, every category is a root with its own count only.
  */
-export function buildCategoryTree(categories: Category[], ownCounts: Record<string, number>, nested: boolean): CategoryNode[] {
+export function buildCategoryTree(categories: Category[], ownCounts: ReadonlyMap<string, number>, nested: boolean): CategoryNode[] {
   if (!nested) {
-    return categories.map(category => makeNode(category, ownCounts[category.name] ?? 0))
+    return categories.map(category => makeNode(category, ownCounts.get(category.name) ?? 0))
   }
 
   const sorted = [...categories].sort((a, b) => compareCategoryNames(a.name, b.name))
@@ -79,7 +79,7 @@ export function buildCategoryTree(categories: Category[], ownCounts: Record<stri
     }
 
     const parent = ancestors[ancestors.length - 1]
-    const node = makeNode(category, ownCounts[category.name] ?? 0, parent)
+    const node = makeNode(category, ownCounts.get(category.name) ?? 0, parent)
     if (parent) {
       parent.children.push(node)
     } else {

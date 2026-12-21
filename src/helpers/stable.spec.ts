@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { reuseIfSame, reuseIfSameRecord } from './stable'
+import { reuseIfSame, reuseIfSameMap, reuseIfSameRecord } from './stable'
 
 describe('helpers/stable/reuseIfSame', () => {
   test('returns the previous array when nothing changed', () => {
@@ -59,5 +59,78 @@ describe('helpers/stable/reuseIfSameRecord', () => {
     const next = { a: 1 }
 
     expect(reuseIfSameRecord(undefined, next)).toBe(next)
+  })
+})
+
+describe('helpers/stable/reuseIfSameMap', () => {
+  test('returns the previous map when it has the same entries', () => {
+    const previous = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+
+    expect(
+      reuseIfSameMap(
+        previous,
+        new Map([
+          ['a', 1],
+          ['b', 2],
+        ])
+      )
+    ).toBe(previous)
+  })
+
+  test('does not care about the order of the entries', () => {
+    const previous = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+
+    expect(
+      reuseIfSameMap(
+        previous,
+        new Map([
+          ['b', 2],
+          ['a', 1],
+        ])
+      )
+    ).toBe(previous)
+  })
+
+  test('returns the new map when a value differs', () => {
+    const next = new Map([['a', 2]])
+    expect(reuseIfSameMap(new Map([['a', 1]]), next)).toBe(next)
+  })
+
+  test('returns the new map when a key differs', () => {
+    const next = new Map([['b', 1]])
+    expect(reuseIfSameMap(new Map([['a', 1]]), next)).toBe(next)
+  })
+
+  test('returns the new map when the sizes differ', () => {
+    const grown = new Map([
+      ['a', 1],
+      ['b', 1],
+    ])
+    expect(reuseIfSameMap(new Map([['a', 1]]), grown)).toBe(grown)
+
+    const shrunk = new Map([['a', 1]])
+    expect(reuseIfSameMap(grown, shrunk)).toBe(shrunk)
+  })
+
+  test('returns the new map when there is no previous one', () => {
+    const next = new Map([['a', 1]])
+    expect(reuseIfSameMap(undefined, next)).toBe(next)
+  })
+
+  test('two empty maps are the same', () => {
+    const previous = new Map<string, number>()
+    expect(reuseIfSameMap(previous, new Map())).toBe(previous)
+  })
+
+  test('a key whose value is undefined is not the same as a missing key', () => {
+    const previous = new Map<string, number | undefined>([['a', undefined]])
+    const next = new Map<string, number | undefined>([['b', undefined]])
+    expect(reuseIfSameMap(previous, next)).toBe(next)
   })
 })
