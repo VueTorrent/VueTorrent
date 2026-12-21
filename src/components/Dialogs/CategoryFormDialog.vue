@@ -19,7 +19,7 @@ const props = defineProps<{
   guid: string
   initialCategory?: Category
   /** Pre-filled name when creating a category, e.g. `Parent/` for a subcategory. */
-  namePrefix?: string
+  initialName?: string
 }>()
 
 const emit = defineEmits<{
@@ -133,7 +133,7 @@ function close() {
 }
 
 onBeforeMount(() => {
-  formData.name = props.initialCategory?.name || props.namePrefix || ''
+  formData.name = props.initialCategory?.name || props.initialName || ''
   formData.savePath = props.initialCategory?.savePath || ''
   formData.downloadPathEnabled = props.initialCategory?.downloadPathEnabled || false
   formData.downloadPath = props.initialCategory?.downloadPath || ''

@@ -12,13 +12,13 @@ const props = withDefaults(
   defineProps<{
     roots: T[]
     getKey: (node: T) => string
-    /** Children in display order. A node with children is expandable. */
+    /** Children in display order. */
     getChildren: (node: T) => T[]
-    /** Height of a row in pixels. All rows must have the same height. */
+    /** Height of a row in pixels. */
     itemHeight: number
-    /** Fit the content up to this height instead of filling the parent. */
-    maxHeight?: number
-    /** Keys of the selected nodes. Pass a new Set on every change. */
+    /** Be as tall as the visible rows instead of filling the parent. */
+    fitContent?: boolean
+    /** Keys of the selected nodes. */
     selection?: ReadonlySet<string>
     /** `global` listens on the whole document, `local` only while the tree has the focus. */
     keyboard?: 'global' | 'local' | 'off'
@@ -27,7 +27,7 @@ const props = withDefaults(
     /** Keys of the expanded nodes. */
     expanded?: Set<string>
   }>(),
-  { keyboard: 'local', divided: false }
+  { keyboard: 'local', divided: false, fitContent: false }
 )
 
 const emit = defineEmits<{
@@ -84,7 +84,7 @@ const rows = computed(() =>
 )
 
 const SCROLL_PADDING = 16
-const fittedHeight = computed(() => (props.maxHeight === undefined ? undefined : Math.min(rows.value.length * props.itemHeight + SCROLL_PADDING, props.maxHeight)))
+const fittedHeight = computed(() => (props.fitContent ? rows.value.length * props.itemHeight + SCROLL_PADDING : undefined))
 const indent = computed(() => (mobile.value ? 12 : 24))
 
 function onSelect(e: MouseEvent, row: TreeRow<T>) {

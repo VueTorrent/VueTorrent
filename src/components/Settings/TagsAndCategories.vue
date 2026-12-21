@@ -102,10 +102,10 @@ function openTagFormDialog(initialTag?: string) {
   )
 }
 
-function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string) {
+function openCategoryFormDialog(initialCategory?: Category, initialName?: string) {
   dialogStore.createDialog(
     defineAsyncComponent(() => import('@/components/Dialogs/CategoryFormDialog.vue')),
-    { initialCategory, namePrefix },
+    { initialCategory, initialName },
     maindataStore.startMaindataSync
   )
 }
@@ -156,7 +156,7 @@ function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string)
         :get-key="category => category.name"
         :get-children="category => category.children"
         :item-height="56"
-        :max-height="Infinity"
+        fit-content
         :selection="selectedCategories"
         divided
         @select="(_, category) => selectCategory(category.name)"

@@ -28,7 +28,8 @@ interface MountProps {
   roots?: Item[]
   expanded?: Set<string>
   selection?: ReadonlySet<string>
-  maxHeight?: number
+  fitContent?: boolean
+  itemHeight?: number
   keyboard?: 'global' | 'local' | 'off'
   divided?: boolean
 }
@@ -145,14 +146,32 @@ describe('TreeView.vue', () => {
       expect(dividers()).toEqual([true, true, true, false])
     })
 
-    it('fits its height to the rows up to maxHeight', () => {
-      function style(wrapper: VueWrapper) {
+    describe('fitContent', () => {
+      function height(wrapper: VueWrapper) {
         return (wrapper.element as HTMLElement).style.height
       }
 
-      expect(style(mountTree({ maxHeight: 500 }))).toBe('96px')
-      expect(style(mountTree({ maxHeight: 50 }))).toBe('50px')
-      expect(style(mountTree())).toBe('')
+      it('is as tall as the visible rows and the padding', () => {
+        expect(height(mountTree({ fitContent: true }))).toBe('96px')
+      })
+
+      it('grows with the rows that are expanded', () => {
+        expect(height(mountTree({ fitContent: true, expanded: new Set(['a']) }))).toBe('176px')
+      })
+
+      it('follows the row height', () => {
+        expect(height(mountTree({ fitContent: true, itemHeight: 56 }))).toBe('128px')
+      })
+
+      it('is not capped, so many rows give a tall tree', () => {
+        const many = Array.from({ length: 100 }, (_, i) => ({ id: `r${i}` }))
+        expect(height(mountTree({ roots: many, fitContent: true }))).toBe('4016px')
+      })
+
+      it('has no fixed height by default, so it fills its parent', () => {
+        expect(height(mountTree())).toBe('')
+        expect(height(mountTree({ fitContent: false }))).toBe('')
+      })
     })
   })
 

@@ -13,7 +13,7 @@ vi.mock('@/services/qbit', () => ({ default: mocks }))
 
 let wrapper: VueWrapper | undefined
 
-async function mountDialog(props: { namePrefix?: string } = {}, webApiVersion = '2.15.0') {
+async function mountDialog(props: { initialName?: string } = {}, webApiVersion = '2.15.0') {
   const pinia = createTestingPinia({ stubActions: false })
   setActivePinia(pinia)
   useAppStore().webApiVersion = webApiVersion
@@ -101,8 +101,8 @@ describe('Dialogs/CategoryFormDialog.vue name validation', () => {
     expect(saveButton().disabled).toBe(false)
   })
 
-  test('a subcategory prefix cannot be saved until a name follows it', async () => {
-    await mountDialog({ namePrefix: 'Movies/' })
+  test('a subcategory name that is only the parent cannot be saved until a name follows it', async () => {
+    await mountDialog({ initialName: 'Movies/' })
     expect(nameField().props('modelValue')).toBe('Movies/')
     expect(saveButton().disabled).toBe(true)
 
@@ -111,7 +111,7 @@ describe('Dialogs/CategoryFormDialog.vue name validation', () => {
   })
 
   test('saving a valid name creates the category with it', async () => {
-    await mountDialog({ namePrefix: 'Movies/' })
+    await mountDialog({ initialName: 'Movies/' })
     await typeName('Movies/Action')
 
     saveButton().click()
