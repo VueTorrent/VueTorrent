@@ -42,6 +42,11 @@ export const useCategoryStore = defineStore('categories', () => {
       savePath: qbitCat.savePath ?? oldCat?.savePath ?? '',
       downloadPathEnabled: qbitCat.download_path !== undefined ? qbitCat.download_path !== false : (oldCat?.downloadPathEnabled ?? false),
       downloadPath: qbitCat.download_path !== undefined ? (typeof qbitCat.download_path === 'string' ? qbitCat.download_path : '') : (oldCat?.downloadPath ?? ''),
+      ratioLimit: qbitCat.ratio_limit ?? oldCat?.ratioLimit,
+      seedingTimeLimit: qbitCat.seeding_time_limit ?? oldCat?.seedingTimeLimit,
+      inactiveSeedingTimeLimit: qbitCat.inactive_seeding_time_limit ?? oldCat?.inactiveSeedingTimeLimit,
+      shareLimitsMode: qbitCat.share_limits_mode ?? oldCat?.shareLimitsMode,
+      shareLimitAction: qbitCat.share_limit_action ?? oldCat?.shareLimitAction,
     }
   }
 

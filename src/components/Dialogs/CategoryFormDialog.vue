@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { onBeforeMount, reactive, ref } from 'vue'
+import { computed, onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { useCategoryStore } from '@/stores'
+import { useAppStore, useCategoryStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
+import { ShareLimitActionString, ShareLimitsModeString } from '@/types/vuetorrent'
+
+type LimitType = 'global' | 'unlimited' | 'custom'
+const GLOBAL = -2
+const UNLIMITED = -1
+
+const CATEGORY_SHARE_LIMITS_WEBAPI_VERSION = '2.16.2'
 
 const props = defineProps<{
   guid: string
@@ -17,6 +24,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18nUtils()
+const appStore = useAppStore()
 const categoryStore = useCategoryStore()
 const { isOpened } = useDialog(props.guid)
 
@@ -32,19 +40,86 @@ const formData = reactive<Category>({
   downloadPath: '',
 })
 
+const supportsShareLimits = computed(() => appStore.isWebApiVersionAtLeast(CATEGORY_SHARE_LIMITS_WEBAPI_VERSION))
+
+type LimitField = { type: LimitType; value: number }
+const ratioLimit = reactive<LimitField>({ type: 'global', value: 1 })
+const seedingTimeLimit = reactive<LimitField>({ type: 'global', value: 1440 })
+const inactiveSeedingTimeLimit = reactive<LimitField>({ type: 'global', value: 1440 })
+const shareLimitsMode = ref<ShareLimitsModeString>('Default')
+const shareLimitAction = ref<ShareLimitActionString>('Default')
+
+const limitTypes = computed(() => [
+  { title: t('common.useGlobalSettings'), value: 'global' },
+  { title: t('dialogs.category.shareLimits.unlimited'), value: 'unlimited' },
+  { title: t('dialogs.category.shareLimits.custom'), value: 'custom' },
+])
+
+const shareLimitsModes = computed<{ title: string; value: ShareLimitsModeString }[]>(() => [
+  { title: t('common.useGlobalSettings'), value: 'Default' },
+  { title: t('constants.shareLimitsMode.matchAny'), value: 'MatchAny' },
+  { title: t('constants.shareLimitsMode.matchAll'), value: 'MatchAll' },
+])
+
+const shareLimitActions = computed<{ title: string; value: ShareLimitActionString }[]>(() => [
+  { title: t('common.useGlobalSettings'), value: 'Default' },
+  { title: t('constants.shareLimitAction.stopTorrent'), value: 'Stop' },
+  { title: t('constants.shareLimitAction.removeTorrent'), value: 'Remove' },
+  { title: t('constants.shareLimitAction.removeTorrentAndFiles'), value: 'RemoveWithContent' },
+  { title: t('constants.shareLimitAction.torrentSuperseeding'), value: 'EnableSuperSeeding' },
+])
+
+const limitValueRules = [(v: string | number) => (v !== '' && v !== null && Number.isFinite(Number(v)) && Number(v) >= 0) || t('dialogs.category.shareLimits.invalid')]
+const integerValueRules = [...limitValueRules, (v: string | number) => Number.isInteger(Number(v)) || t('dialogs.category.shareLimits.invalid')]
+
+function loadLimit(field: LimitField, limit?: number) {
+  if (limit === undefined || limit === null || limit === GLOBAL) {
+    field.type = 'global'
+  } else if (limit < 0) {
+    field.type = 'unlimited'
+  } else {
+    field.type = 'custom'
+    field.value = limit
+  }
+}
+
+function dumpLimit(field: LimitField) {
+  switch (field.type) {
+    case 'global':
+      return GLOBAL
+    case 'unlimited':
+      return UNLIMITED
+    case 'custom':
+      return Number(field.value)
+  }
+}
+
+function buildPayload(): Category {
+  const payload: Category = { ...formData }
+  if (supportsShareLimits.value) {
+    payload.ratioLimit = dumpLimit(ratioLimit)
+    payload.seedingTimeLimit = dumpLimit(seedingTimeLimit)
+    payload.inactiveSeedingTimeLimit = dumpLimit(inactiveSeedingTimeLimit)
+    payload.shareLimitsMode = shareLimitsMode.value
+    payload.shareLimitAction = shareLimitAction.value
+  }
+  return payload
+}
+
 async function submit() {
   if (!isFormValid.value) return
 
   savePathField.value?.saveValueToHistory()
   downloadPathField.value?.saveValueToHistory()
 
+  const payload = buildPayload()
   if (props.initialCategory) {
-    await categoryStore.editCategory(formData, props.initialCategory.name === formData.name ? undefined : props.initialCategory.name)
+    await categoryStore.editCategory(payload, props.initialCategory.name === payload.name ? undefined : props.initialCategory.name)
   } else {
-    await categoryStore.createCategory(formData)
+    await categoryStore.createCategory(payload)
   }
 
-  emit('submit', formData)
+  emit('submit', payload)
 
   close()
 }
@@ -58,6 +133,12 @@ onBeforeMount(() => {
   formData.savePath = props.initialCategory?.savePath || ''
   formData.downloadPathEnabled = props.initialCategory?.downloadPathEnabled || false
   formData.downloadPath = props.initialCategory?.downloadPath || ''
+
+  loadLimit(ratioLimit, props.initialCategory?.ratioLimit)
+  loadLimit(seedingTimeLimit, props.initialCategory?.seedingTimeLimit)
+  loadLimit(inactiveSeedingTimeLimit, props.initialCategory?.inactiveSeedingTimeLimit)
+  shareLimitsMode.value = props.initialCategory?.shareLimitsMode ?? 'Default'
+  shareLimitAction.value = props.initialCategory?.shareLimitAction ?? 'Default'
 })
 </script>
 
@@ -93,6 +174,40 @@ onBeforeMount(() => {
               <v-icon color="accent">mdi-tray-arrow-down</v-icon>
             </template>
           </server-path-field>
+          <template v-if="supportsShareLimits">
+            <v-divider class="my-3" />
+            <div class="text-subtitle-1 mb-2">{{ $t('dialogs.category.shareLimits.title') }}</div>
+            <v-row dense>
+              <template
+                v-for="limit in [
+                  { field: ratioLimit, label: $t('dialogs.share_limit.ratio_limit'), rules: limitValueRules, step: 0.05 },
+                  { field: seedingTimeLimit, label: $t('dialogs.share_limit.seeding_time_limit'), rules: integerValueRules, step: 1 },
+                  { field: inactiveSeedingTimeLimit, label: $t('dialogs.share_limit.inactive_seeding_time_limit'), rules: integerValueRules, step: 1 },
+                ]"
+                :key="limit.label">
+                <v-col cols="6">
+                  <v-select v-model="limit.field.type" :items="limitTypes" :label="limit.label" density="compact" hide-details />
+                </v-col>
+                <v-col cols="6">
+                  <v-text-field
+                    v-if="limit.field.type === 'custom'"
+                    v-model="limit.field.value"
+                    type="number"
+                    min="0"
+                    :step="limit.step"
+                    :rules="limit.rules"
+                    :label="limit.label"
+                    density="compact" />
+                </v-col>
+              </template>
+              <v-col cols="12" sm="6">
+                <v-select v-model="shareLimitsMode" :items="shareLimitsModes" :label="$t('dialogs.share_limit.mode')" density="compact" hide-details />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-select v-model="shareLimitAction" :items="shareLimitActions" :label="$t('settings.bittorrent.seedLimits.then')" density="compact" hide-details />
+              </v-col>
+            </v-row>
+          </template>
           <v-scroll-x-transition>
             <div v-if="!!initialCategory && initialCategory.name !== formData.name" class="text-warning">
               <v-icon>mdi-alert</v-icon>

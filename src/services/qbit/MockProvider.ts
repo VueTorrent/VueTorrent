@@ -51,7 +51,16 @@ export default class MockProvider implements IProvider {
     .fill('')
     .map((_, i) => (i + 1).toString(16).padStart(40, '0'))
   private readonly categories: Record<string, Category> = {
-    Movie: { name: 'Movie', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
+    Movie: {
+      name: 'Movie',
+      savePath: faker.system.directoryPath(),
+      download_path: faker.system.directoryPath(),
+      ratio_limit: 2,
+      seeding_time_limit: 1440,
+      inactive_seeding_time_limit: -2,
+      share_limits_mode: 'MatchAny',
+      share_limit_action: 'Stop',
+    },
     TV: { name: 'TV', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
     Other: { name: 'Other', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
     ISO: { name: 'ISO', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
