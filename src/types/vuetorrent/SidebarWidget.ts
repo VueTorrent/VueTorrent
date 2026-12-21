@@ -1,4 +1,4 @@
-type WidgetName = 'CurrentSpeed' | 'SpeedGraph' | 'TransferStats' | 'FreeSpace' | 'PerformanceStats' | 'ConnectionStats' | 'Filters'
+type WidgetName = 'CurrentSpeed' | 'SpeedGraph' | 'TransferStats' | 'Ratio' | 'FreeSpace' | 'PerformanceStats' | 'ConnectionStats' | 'Filters'
 
 export default interface SidebarWidget {
   name: WidgetName

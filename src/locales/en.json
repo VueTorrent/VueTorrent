@@ -713,8 +713,7 @@
         }
       },
       "free_space": {
-        "free_space_on_disk": "Free space for default save path",
-        "global_ratio": "Global ratio"
+        "free_space_on_disk": "Free space for default save path"
       },
       "performance_stats": {
         "average_time_queue": "Average time in queue",
@@ -725,6 +724,9 @@
         "total_queued_size": "Total size of the queue",
         "total_wasted_session": "Total wasted session data (piece check not passed, duplicate download)",
         "write_cache_overload": "Write disk cache overload (= disk write queue size / peers count)"
+      },
+      "ratio": {
+        "global_ratio": "Global ratio"
       },
       "speed_graph": {
         "download_label": "Download",
@@ -1348,6 +1350,7 @@
         "FreeSpace": "Show Free Space",
         "isDrawerRight": "Right Drawer",
         "PerformanceStats": "Show Performance Stats",
+        "Ratio": "Show Global Ratio",
         "showFilters": {
           "allFiltersEnabled": "All filters enabled",
           "category": "Category",

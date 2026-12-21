@@ -10,6 +10,7 @@ const loaders = {
   CurrentSpeed: () => import('./SideWidgets/CurrentSpeed.vue'),
   SpeedGraph: () => import('./SideWidgets/SpeedGraph.vue'),
   TransferStats: () => import('./SideWidgets/TransferStats.vue'),
+  Ratio: () => import('./SideWidgets/Ratio.vue'),
   FreeSpace: () => import('./SideWidgets/FreeSpace.vue'),
   PerformanceStats: () => import('./SideWidgets/PerformanceStats.vue'),
   ConnectionStats: () => import('./SideWidgets/ConnectionStats.vue'),
@@ -19,6 +20,7 @@ const loaders = {
 const CurrentSpeed = defineAsyncComponent(loaders.CurrentSpeed)
 const SpeedGraph = defineAsyncComponent(loaders.SpeedGraph)
 const TransferStats = defineAsyncComponent(loaders.TransferStats)
+const Ratio = defineAsyncComponent(loaders.Ratio)
 const FreeSpace = defineAsyncComponent(loaders.FreeSpace)
 const PerformanceStats = defineAsyncComponent(loaders.PerformanceStats)
 const ConnectionStats = defineAsyncComponent(loaders.ConnectionStats)
@@ -59,6 +61,7 @@ const components: Record<string, Component> = {
   CurrentSpeed,
   SpeedGraph,
   TransferStats,
+  Ratio,
   FreeSpace,
   PerformanceStats,
   ConnectionStats,
