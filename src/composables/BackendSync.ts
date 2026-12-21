@@ -3,7 +3,11 @@ import { shallowRef } from 'vue'
 import { isObjectEqual, jsonDeserialize, jsonSerialize } from '@/helpers'
 import { backend } from '@/services/backend'
 
-export function useBackendSync(store: Store, key: string, config: { blacklist?: string[]; whitelist?: string[] } = {}) {
+export function useBackendSync(
+  store: Store,
+  key: string,
+  config: { blacklist?: string[]; whitelist?: string[]; migrate?: (state: Record<string, any>) => Record<string, any> } = {}
+) {
   const cancelWatcherCallback = shallowRef(() => {})
   const _lastState: Record<string, any> = shallowRef({})
 
@@ -23,7 +27,7 @@ export function useBackendSync(store: Store, key: string, config: { blacklist?: 
       return saveState()
     }
 
-    const newState: Record<string, any> = jsonDeserialize(data)
+    const newState = config.migrate ? config.migrate(jsonDeserialize(data)) : jsonDeserialize(data)
     const temp: Record<string, any> = {}
     Object.entries(newState).forEach(([k, v]) => {
       if (keyMatchesFilter(k)) {

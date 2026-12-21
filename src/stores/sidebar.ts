@@ -54,7 +54,7 @@ export function mergeMissingWidgets(persisted: unknown, defaults: SidebarWidget[
   const widgets = (Array.isArray(persisted) ? persisted : [])
     .filter(isWidget)
     .filter(widget => knownNames.has(widget.name))
-    .map(widget => ({ name: widget.name, active: widget.active ?? true }))
+    .map(widget => ({ name: widget.name, active: widget.active === undefined ? true : widget.active === true }))
 
   defaults.forEach((missing, defaultIndex) => {
     if (widgets.some(widget => widget.name === missing.name)) return
@@ -109,11 +109,23 @@ export function migrateLegacyState(legacyState: unknown): SidebarState | null {
   return { widgets, filters, isDrawerRight: legacy.isDrawerRight === true }
 }
 
+/**
+ * Widget settings restored from the backend or localStorage were written by an older version and
+ * may predate some widgets, so run the same merge on both restore paths.
+ */
+export function migrateBackendState(state: Record<string, any> | null | undefined): Record<string, any> {
+  if (typeof state !== 'object' || state === null) return {}
+  return {
+    ...state,
+    sidebarWidgets: mergeMissingWidgets(state.sidebarWidgets, defaultWidgets()),
+  }
+}
+
 function readLegacyState(): SidebarState | null {
   // Once sidebar settings exist they are the source of truth; legacy values must not override them.
-  if (typeof localStorage === 'undefined' || localStorage.getItem('sidebarSettings')) return null
+  if (typeof localStorage === 'undefined' || localStorage.getItem('vuetorrent_sidebarSettings')) return null
   try {
-    return migrateLegacyState(JSON.parse(localStorage.getItem('webuiSettings') ?? 'null'))
+    return migrateLegacyState(JSON.parse(localStorage.getItem('vuetorrent_webuiSettings') ?? 'null'))
   } catch {
     return null
   }
@@ -175,12 +187,7 @@ export const useSidebarStore = defineStore(
           serialize: JSON.stringify,
           deserialize: value => {
             try {
-              const state = JSON.parse(value)
-              return {
-                sidebarWidgets: mergeMissingWidgets(state?.sidebarWidgets, defaultWidgets()),
-                filters: Array.isArray(state?.filters) ? state.filters : defaultFilters(),
-                isDrawerRight: state?.isDrawerRight ?? false,
-              }
+              return migrateBackendState(JSON.parse(value))
             } catch {
               return {}
             }

@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
-import { defaultFilters, defaultWidgets, mergeMissingWidgets, migrateLegacyState, useSidebarStore } from './sidebar'
+import { defaultFilters, defaultWidgets, mergeMissingWidgets, migrateBackendState, migrateLegacyState, useSidebarStore } from './sidebar'
 import { SidebarWidget } from '@/types/vuetorrent'
 
 describe('stores/sidebar mergeMissingWidgets', () => {
@@ -51,6 +51,50 @@ describe('stores/sidebar mergeMissingWidgets', () => {
     const dropped = mergeMissingWidgets([{ name: 'NotAWidget', active: true }, null, 'CurrentSpeed'], defaultWidgets())
     expect(dropped.map(widget => widget.name)).toEqual(defaultWidgets().map(widget => widget.name))
     expect(mergeMissingWidgets('garbage', defaultWidgets())).toEqual(defaultWidgets())
+  })
+
+  test('coerces corrupted active values to strict booleans', () => {
+    const coerced = mergeMissingWidgets(
+      [
+        { name: 'CurrentSpeed', active: 'false' },
+        { name: 'SpeedGraph', active: null },
+        { name: 'TransferStats', active: 0 },
+        { name: 'Ratio', active: true },
+      ],
+      defaultWidgets()
+    )
+
+    expect(coerced.find(widget => widget.name === 'CurrentSpeed')?.active).toBe(false)
+    expect(coerced.find(widget => widget.name === 'SpeedGraph')?.active).toBe(false)
+    expect(coerced.find(widget => widget.name === 'TransferStats')?.active).toBe(false)
+    expect(coerced.find(widget => widget.name === 'Ratio')?.active).toBe(true)
+  })
+})
+
+describe('stores/sidebar migrateBackendState', () => {
+  test('merges missing widgets into a state restored from the backend', () => {
+    const migrated = migrateBackendState({
+      sidebarWidgets: [
+        { name: 'CurrentSpeed', active: false },
+        { name: 'Filters', active: true },
+      ],
+      filters: defaultFilters(),
+      isDrawerRight: true,
+    })
+
+    expect(migrated.sidebarWidgets).toHaveLength(defaultWidgets().length)
+    expect(migrated.sidebarWidgets.filter((widget: SidebarWidget) => widget.name === 'Ratio' || widget.name === 'ConnectionStats')).toEqual([
+      { name: 'Ratio', active: true },
+      { name: 'ConnectionStats', active: true },
+    ])
+    expect(migrated.isDrawerRight).toBe(true)
+    expect(migrated.filters).toEqual(defaultFilters())
+  })
+
+  test('handles empty restore data', () => {
+    expect(migrateBackendState(null)).toEqual({})
+    expect(migrateBackendState(undefined)).toEqual({})
+    expect(migrateBackendState({})).toEqual({ sidebarWidgets: defaultWidgets() })
   })
 })
 
@@ -108,7 +152,7 @@ describe('stores/sidebar store', () => {
   })
 
   test('applies legacy flags once when no sidebar settings exist yet', () => {
-    localStorage.setItem('webuiSettings', JSON.stringify({ showSpeedGraph: false, showFreeSpace: false, showFilterTag: false, isDrawerRight: true }))
+    localStorage.setItem('vuetorrent_webuiSettings', JSON.stringify({ showSpeedGraph: false, showFreeSpace: false, showFilterTag: false, isDrawerRight: true }))
 
     const store = useSidebarStore()
     expect(store.sidebarWidgets.find(widget => widget.name === 'SpeedGraph')?.active).toBe(false)
@@ -118,8 +162,8 @@ describe('stores/sidebar store', () => {
   })
 
   test('ignores legacy flags when sidebar settings already exist', () => {
-    localStorage.setItem('webuiSettings', JSON.stringify({ showSpeedGraph: false }))
-    localStorage.setItem('sidebarSettings', JSON.stringify({ sidebarWidgets: defaultWidgets(), filters: defaultFilters(), isDrawerRight: false }))
+    localStorage.setItem('vuetorrent_webuiSettings', JSON.stringify({ showSpeedGraph: false }))
+    localStorage.setItem('vuetorrent_sidebarSettings', JSON.stringify({ sidebarWidgets: defaultWidgets(), filters: defaultFilters(), isDrawerRight: false }))
 
     const store = useSidebarStore()
     expect(store.sidebarWidgets.find(widget => widget.name === 'SpeedGraph')?.active).toBe(true)
