@@ -166,10 +166,50 @@ describe('Dialogs/AddTorrentParamsForm.vue save path of the chosen category', ()
     expect(form.save_path).toBe('/downloads')
   })
 
-  test('a name that is no category yet resets to the default save path', async () => {
+  test('a new name gets the path the server will give it: its name under the default save path', async () => {
     const form = mountForm('2.15.0')
     await chooseCategory('Movies')
     await chooseCategory('Brand new')
+    expect(form.save_path).toBe('/downloads/Brand new')
+  })
+
+  test('a new subcategory follows its parent, whether the parent exists or not', async () => {
+    const form = mountForm('2.15.0')
+
+    await chooseCategory('Movies/Fresh')
+    expect(form.save_path).toBe('/data/movies/Fresh')
+
+    await chooseCategory('Abs/New/Deep')
+    expect(form.save_path).toBe('/abs/New/Deep')
+
+    await chooseCategory('Fresh/Sub')
+    expect(form.save_path).toBe('/downloads/Fresh/Sub')
+
+    await chooseCategory('Fresh/Sub/Deep')
+    expect(form.save_path).toBe('/downloads/Fresh/Sub/Deep')
+  })
+
+  test('a new subcategory follows its parent on optional mode with the server flag on', async () => {
+    const form = mountForm('2.11.4', true)
+    await chooseCategory('Fresh/Sub')
+    expect(form.save_path).toBe('/downloads/Fresh/Sub')
+  })
+
+  test('a new name that is not valid resets to the default save path', async () => {
+    const form = mountForm('2.15.0')
+    await chooseCategory('Movies')
+    await chooseCategory('Fresh//Sub')
+    expect(form.save_path).toBe('/downloads')
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+    ['qBittorrent before 5.0', '2.9.2', true],
+  ] as const)('%s: a new name resets to the default save path', async (_, webApi, flag) => {
+    const form = mountForm(webApi, flag)
+    await chooseCategory('Movies')
+    await chooseCategory('Fresh/Sub')
     expect(form.save_path).toBe('/downloads')
   })
 })

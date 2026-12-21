@@ -106,11 +106,13 @@ const inheritsParentSavePath = computed(() => categoryStore.subcategoriesEnabled
 function onCategoryChanged() {
   if (!form.value.use_auto_tmm && savePathEdited.value) return
 
-  const category = categoryStore.getCategoryFromName(form.value.category)
+  const name = form.value.category
+  const category = categoryStore.getCategoryFromName(name)
   if (category && category.savePath.length > 0) {
     form.value.save_path = category.savePath
-  } else if (category && inheritsParentSavePath.value) {
-    form.value.save_path = resolveCategorySavePath(category.name, name => categoryStore.getCategoryFromName(name)?.savePath, preferenceStore.preferences!.save_path)
+  } else if (name && isValidCategoryName(name) && inheritsParentSavePath.value) {
+    // Also for a name that does not exist yet: qBittorrent creates the category and its parents with that path.
+    form.value.save_path = resolveCategorySavePath(name, categoryName => categoryStore.getCategoryFromName(categoryName)?.savePath, preferenceStore.preferences!.save_path)
   } else if (!category) {
     form.value.save_path = preferenceStore.preferences!.save_path
   }

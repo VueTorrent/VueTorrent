@@ -2,6 +2,7 @@
 import { defineAsyncComponent, shallowRef, watch } from 'vue'
 import TreeView from '@/components/Core/TreeView'
 import { useI18nUtils } from '@/composables'
+import { formatCategoryCount } from '@/helpers'
 import { useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 
@@ -162,7 +163,7 @@ function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string)
         @navigate="selectCategory">
         <template #row="{ node: category }">
           <div class="d-flex align-center py-1 pr-2">
-            <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="category.name">{{ category.shortName }} ({{ category.totalCount }})</div>
+            <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="category.name">{{ category.shortName }} ({{ formatCategoryCount(category) }})</div>
             <div class="d-flex">
               <v-btn
                 v-if="categoryStore.subcategoriesEnabled"

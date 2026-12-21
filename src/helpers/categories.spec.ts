@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, isValidCategoryName, resolveCategorySavePath } from './categories'
+import { buildCategoryTree, flattenCategoryTree, formatCategoryCount, isCategoryOrDescendant, isValidCategoryName, resolveCategorySavePath } from './categories'
 import type { Category } from '@/types/qbit/models'
 
 function cats(...names: string[]): Category[] {
@@ -198,5 +198,31 @@ describe('helpers/categories isValidCategoryName', () => {
     expect(isValidCategoryName('a\n/b')).toBe(true)
     expect(isValidCategoryName('a/\nb')).toBe(true)
     expect(isValidCategoryName('a\n/')).toBe(false)
+  })
+})
+
+describe('helpers/categories formatCategoryCount', () => {
+  const counts = { A: 1, 'A/B': 2, 'A/B/C': 3, D: 4 }
+
+  function labels(nested: boolean) {
+    return Object.fromEntries(flattenCategoryTree(buildCategoryTree(cats('A', 'A/B', 'A/B/C', 'D'), counts, nested)).map(node => [node.name, formatCategoryCount(node)]))
+  }
+
+  test('a category with subcategories shows its own and its total count', () => {
+    expect(labels(true)).toEqual({ A: '1/6', 'A/B': '2/5', 'A/B/C': '3', D: '4' })
+  })
+
+  test('a category without subcategories shows only its own count', () => {
+    expect(labels(true)['A/B/C']).toBe('3')
+    expect(labels(true).D).toBe('4')
+  })
+
+  test('without nesting every category shows only its own count', () => {
+    expect(labels(false)).toEqual({ A: '1', 'A/B': '2', 'A/B/C': '3', D: '4' })
+  })
+
+  test('a category with subcategories but no torrents shows zeros', () => {
+    const [node] = buildCategoryTree(cats('A', 'A/B'), {}, true)
+    expect(formatCategoryCount(node)).toBe('0/0')
   })
 })

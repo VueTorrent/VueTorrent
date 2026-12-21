@@ -5,7 +5,7 @@ import FilterSelectMulti from './FilterSelectMulti.vue'
 import FilterSelectSingle from './FilterSelectSingle.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
-import { comparators, resolveCategoryRule } from '@/helpers'
+import { comparators, formatCategoryCount, resolveCategoryRule } from '@/helpers'
 import { useAppStore, useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore } from '@/stores'
 import type { CategoryNode } from '@/types/vuetorrent'
 
@@ -52,7 +52,7 @@ function getCategoryItem(node: CategoryNode) {
   const hasChildren = node.children.length > 0
 
   return {
-    title: hasChildren ? `${node.name} (${node.ownCount}/${node.totalCount})` : `${node.name} (${node.ownCount})`,
+    title: `${node.name} (${formatCategoryCount(node)})`,
     value: node.name,
     inherited: getInheritedCategoryState(node.name),
     tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.totalCount }) : undefined,

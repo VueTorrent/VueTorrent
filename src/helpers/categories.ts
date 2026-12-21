@@ -99,6 +99,11 @@ export function buildCategoryTree(categories: Category[], ownCounts: Record<stri
   return roots
 }
 
+/** The torrent count shown next to a category: its own, and for a category with subcategories also the total with them (`own/total`). */
+export function formatCategoryCount(node: CategoryNode) {
+  return node.children.length > 0 ? `${node.ownCount}/${node.totalCount}` : `${node.ownCount}`
+}
+
 export function flattenCategoryTree(tree: CategoryNode[]): CategoryNode[] {
   const result: CategoryNode[] = []
   const stack = [...tree].reverse()

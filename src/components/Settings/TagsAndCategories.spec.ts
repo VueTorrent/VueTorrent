@@ -4,9 +4,10 @@ import { setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import TagsAndCategories from './TagsAndCategories.vue'
+import { TorrentState } from '@/constants/qbit'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAppStore, useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'
+import { useAppStore, useCategoryStore, useDialogStore, useMaindataStore, useTagStore, useTorrentStore } from '@/stores'
 
 vi.mock('@/services/qbit', () => ({ default: {} }))
 vi.mock('@/stores/dashboard', async () => {
@@ -58,6 +59,13 @@ function stubRefresh(onRefresh: () => void = () => {}) {
   })
 }
 
+function seedTorrents(...categories: string[]) {
+  useTorrentStore().syncFromMaindata(
+    true,
+    categories.map((category, i) => [`hash${i}`, { name: `t${i}`, category, state: TorrentState.UPLOADING, tags: '' }])
+  )
+}
+
 function stubCreateDialog() {
   return vi.spyOn(useDialogStore(), 'createDialog').mockReturnValue('guid')
 }
@@ -99,7 +107,7 @@ describe('TagsAndCategories.vue categories', () => {
     seedCategories('A', 'A/B', 'A/B/C', 'D')
     const w = mountSettings()
 
-    expect(rowTexts(w)).toEqual(['A (0)', 'B (0)', 'C (0)', 'D (0)'])
+    expect(rowTexts(w)).toEqual(['A (0/0)', 'B (0/0)', 'C (0)', 'D (0)'])
     const paddings = w.findAll('.vt-tree-row').map(el => (el.element as HTMLElement).style.paddingLeft)
     expect(paddings[0]).toBe('0px')
     expect(paddings[1]).not.toBe('0px')
@@ -112,16 +120,33 @@ describe('TagsAndCategories.vue categories', () => {
 
     await row(w, 0).find('.vt-tree-toggle').trigger('click')
 
-    expect(rowTexts(w)).toEqual(['A (0)', 'D (0)'])
+    expect(rowTexts(w)).toEqual(['A (0/0)', 'D (0)'])
+  })
+
+  it('shows the own and the total number of torrents of a category with subcategories', () => {
+    seedCategories('A', 'A/B', 'A/B/C', 'D')
+    seedTorrents('A', 'A/B', 'A/B', 'A/B/C', 'A/B/C', 'A/B/C', 'D')
+    const w = mountSettings()
+
+    expect(rowTexts(w)).toEqual(['A (1/6)', 'B (2/5)', 'C (3)', 'D (1)'])
+  })
+
+  it('shows only the number of torrents of a category when subcategories are not supported', () => {
+    useAppStore().webApiVersion = '2.8.19'
+    seedCategories('A', 'A/B')
+    seedTorrents('A', 'A/B', 'A/B')
+    const w = mountSettings()
+
+    expect(rowTexts(w)).toEqual(['A (1)', 'A/B (2)'])
   })
 
   it('expands a parent when its first subcategory appears, and keeps a collapsed parent collapsed', async () => {
     seedCategories('A', 'D', 'E', 'E/F')
     const w = mountSettings()
-    expect(rowTexts(w)).toEqual(['A (0)', 'D (0)', 'E (0)', 'F (0)'])
+    expect(rowTexts(w)).toEqual(['A (0)', 'D (0)', 'E (0/0)', 'F (0)'])
 
     await row(w, 2).find('.vt-tree-toggle').trigger('click')
-    expect(rowTexts(w)).toEqual(['A (0)', 'D (0)', 'E (0)'])
+    expect(rowTexts(w)).toEqual(['A (0)', 'D (0)', 'E (0/0)'])
 
     useCategoryStore().syncFromMaindata(false, [
       ['A/B', { name: 'A/B' }],
@@ -129,7 +154,7 @@ describe('TagsAndCategories.vue categories', () => {
     ])
     await nextTick()
 
-    expect(rowTexts(w)).toEqual(['A (0)', 'B (0)', 'D (0)', 'E (0)'])
+    expect(rowTexts(w)).toEqual(['A (0/0)', 'B (0)', 'D (0)', 'E (0/0)'])
   })
 
   it('does not nest anything when subcategories are not supported', () => {
