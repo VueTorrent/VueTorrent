@@ -26,6 +26,11 @@ enum KeyNames {
   PageDown = 'PageDown',
 }
 
+/** Space activates these natively, so the tree must not take it over. */
+function isInteractive(target: EventTarget | null) {
+  return target instanceof Element && target.closest('button, a[href], input, select, textarea, [role="button"], [contenteditable="true"]') !== null
+}
+
 /** Keyboard navigation over the visible rows of a tree. `cursor` holds the key of the current row. */
 export function useTreeViewKeyboardNavigation<T>(rows: MaybeRefOrGetter<TreeRow<T>[]>, cursor: Ref<string>, options: UseTreeViewKeyboardNavigationOptions<T>) {
   function findCursor() {
@@ -35,6 +40,9 @@ export function useTreeViewKeyboardNavigation<T>(rows: MaybeRefOrGetter<TreeRow<
   function handle(e: KeyboardEvent): TreeViewKeyboardNavigationResult {
     const pressedKey = e.key as KeyNames
     if (!Object.values(KeyNames).includes(pressedKey) || toValue(rows).length === 0) {
+      return { handled: false }
+    }
+    if (pressedKey === KeyNames.Spacebar && isInteractive(e.target)) {
       return { handled: false }
     }
 

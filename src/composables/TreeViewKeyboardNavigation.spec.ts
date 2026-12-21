@@ -85,6 +85,36 @@ describe('useTreeViewKeyboardNavigation', () => {
     expect(options.activate).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['button', 'a', 'input', 'textarea', 'select'])('leaves Space to a focused %s inside a row', tag => {
+    const { handle, options } = setup(many())
+    const element = document.createElement(tag)
+    if (tag === 'a') element.setAttribute('href', '#')
+    const preventDefault = vi.fn()
+
+    expect(handle({ key: ' ', target: element, preventDefault } as unknown as KeyboardEvent)).toEqual({ handled: false })
+    expect(preventDefault).not.toHaveBeenCalled()
+    expect(options.activate).not.toHaveBeenCalled()
+  })
+
+  it('leaves Space to an element inside a button', () => {
+    const { handle } = setup(many())
+    const button = document.createElement('button')
+    const icon = document.createElement('i')
+    button.append(icon)
+
+    expect(handle({ key: ' ', target: icon, preventDefault: vi.fn() } as unknown as KeyboardEvent)).toEqual({ handled: false })
+  })
+
+  it('still handles Space from a non-interactive element and arrows from a button', () => {
+    const { handle, options } = setup(many())
+    const row = document.createElement('div')
+    const button = document.createElement('button')
+
+    expect(handle({ key: ' ', target: row, preventDefault: vi.fn() } as unknown as KeyboardEvent)).toEqual({ handled: true, cursor: 0, moved: false })
+    expect(options.activate).toHaveBeenCalledTimes(1)
+    expect(handle({ key: 'ArrowDown', target: button, preventDefault: vi.fn() } as unknown as KeyboardEvent)).toEqual({ handled: true, cursor: 1, moved: true })
+  })
+
   it('does not fail without a current row', () => {
     const { handle, options } = setup(many(), 'missing')
     expect(handle(key('ArrowLeft'))).toMatchObject({ handled: true, moved: false })
