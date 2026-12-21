@@ -17,7 +17,7 @@ const CATEGORIES: Record<string, string> = {
   'Movies-old': '',
   Movies: '/data/movies',
   'Movies 2': '',
-  'Movies/Action/Marvel': '',
+  'Movies/Action/Test': '',
   Movies2: '',
   'Movies/Drama': '',
   Abs: '/abs',
@@ -85,7 +85,7 @@ describe('Dialogs/AddTorrentParamsForm.vue category list', () => {
       'Abs/Child',
       'Movies',
       'Movies/Action',
-      'Movies/Action/Marvel',
+      'Movies/Action/Test',
       'Movies/Drama',
       'Movies 2',
       'Movies-old',
@@ -117,8 +117,8 @@ describe('Dialogs/AddTorrentParamsForm.vue save path of the chosen category', ()
     await chooseCategory('Movies/Drama')
     expect(form.save_path).toBe('/data/movies/Drama')
 
-    await chooseCategory('Movies/Action/Marvel')
-    expect(form.save_path).toBe('/data/movies/Action/Marvel')
+    await chooseCategory('Movies/Action/Test')
+    expect(form.save_path).toBe('/data/movies/Action/Test')
 
     await chooseCategory('Abs/Child')
     expect(form.save_path).toBe('/abs/Child')

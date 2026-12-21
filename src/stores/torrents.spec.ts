@@ -125,9 +125,9 @@ describe('stores/torrents/identity stability', () => {
 })
 
 describe('stores/torrents/category filter', () => {
-  const categories = ['', 'Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies2', 'Music']
+  const categories = ['', 'Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies2', 'Music']
   const everything = [...categories].sort()
-  const movieTree = ['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama']
+  const movieTree = ['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama']
 
   function setupCategories(webApiVersion: string, useSubcategories?: boolean) {
     useAppStore().webApiVersion = webApiVersion

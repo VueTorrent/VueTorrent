@@ -14,7 +14,7 @@ describe('helpers/categories isCategoryOrDescendant', () => {
   test.each([
     ['Movies', 'Movies', true],
     ['Movies/Action', 'Movies', true],
-    ['Movies/Action/Marvel', 'Movies', true],
+    ['Movies/Action/Test', 'Movies', true],
     ['Movies2', 'Movies', false],
     ['Movies2/Action', 'Movies', false],
     ['Movie', 'Movies', false],
@@ -27,8 +27,8 @@ describe('helpers/categories isCategoryOrDescendant', () => {
 describe('helpers/categories buildCategoryTree', () => {
   test('nests categories and aggregates counts', () => {
     const tree = buildCategoryTree(
-      cats('Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Music'),
-      { 'Movies/Action': 2, 'Movies/Action/Marvel': 3, Music: 1, Movies: 1 },
+      cats('Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Music'),
+      { 'Movies/Action': 2, 'Movies/Action/Test': 3, Music: 1, Movies: 1 },
       true
     )
 
@@ -36,7 +36,7 @@ describe('helpers/categories buildCategoryTree', () => {
     expect(summary(tree)).toEqual([
       ['Movies', 'Movies', undefined, 1, 6],
       ['Movies/Action', 'Action', 'Movies', 2, 5],
-      ['Movies/Action/Marvel', 'Marvel', 'Movies/Action', 3, 3],
+      ['Movies/Action/Test', 'Test', 'Movies/Action', 3, 3],
       ['Movies/Drama', 'Drama', 'Movies', 0, 0],
       ['Music', 'Music', undefined, 1, 1],
     ])
@@ -118,7 +118,7 @@ describe('helpers/categories flattenCategoryTree', () => {
 describe('helpers/categories resolveCategorySavePath', () => {
   const paths: Record<string, string> = {
     Movies: '/data/movies',
-    'Movies/Action/Marvel': 'marvel',
+    'Movies/Action/Test': 'Test',
     Abs: '/abs',
     'Abs/Child': '',
     'Win/Child': '',
@@ -136,7 +136,7 @@ describe('helpers/categories resolveCategorySavePath', () => {
 
   test('a relative own path is resolved against the default save path, not the parent', () => {
     expect(resolve('Rel')).toBe('/downloads/relative/dir')
-    expect(resolve('Movies/Action/Marvel')).toBe('/downloads/marvel')
+    expect(resolve('Movies/Action/Test')).toBe('/downloads/Test')
   })
 
   test('without a path of its own, a category is its name under the default save path', () => {

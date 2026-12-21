@@ -14,7 +14,7 @@ vi.mock('@/stores/maindata', async () => {
   return { useMaindataStore: defineStore('maindata', () => ({ syncMaindata: vi.fn() })) }
 })
 
-const NAMES = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Marvel', 'Movies2', 'Movies/Drama']
+const NAMES = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Test', 'Movies2', 'Movies/Drama']
 
 let wrapper: VueWrapper | undefined
 
@@ -49,12 +49,12 @@ afterEach(() => {
 describe('TorrentDetail/TagsAndCategories.vue categories', () => {
   test('subcategories follow their parent directly', () => {
     mountList('2.15.0')
-    expect(categoryTitles()).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies 2', 'Movies-old', 'Movies2'])
+    expect(categoryTitles()).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies 2', 'Movies-old', 'Movies2'])
   })
 
   test('optional mode with the server flag on groups them too', () => {
     mountList('2.11.4', true)
-    expect(categoryTitles().slice(0, 4)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama'])
+    expect(categoryTitles().slice(0, 4)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama'])
   })
 
   test.each([

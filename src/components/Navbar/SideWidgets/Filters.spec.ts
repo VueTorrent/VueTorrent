@@ -10,7 +10,7 @@ import { useAppStore, useCategoryStore, useTorrentStore } from '@/stores'
 
 vi.mock('@/services/qbit', () => ({ default: {} }))
 
-const CATEGORIES = ['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies2', 'Music']
+const CATEGORIES = ['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies2', 'Music']
 
 let wrapper: VueWrapper | undefined
 
@@ -116,7 +116,7 @@ describe('Filters.vue category filter inherited states', () => {
 
     expect(rows['Movies']).toEqual({ icon: 'mdi-plus-box', state: 'green', dimmed: false, label: null })
     expect(rows['Movies/Action']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies') })
-    expect(rows['Movies/Action/Marvel']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies') })
+    expect(rows['Movies/Action/Test']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies') })
     expect(rows['Movies/Drama']).toMatchObject({ icon: 'mdi-plus-box-outline', dimmed: true })
   })
 
@@ -133,7 +133,7 @@ describe('Filters.vue category filter inherited states', () => {
 
     expect(rows['Movies']).toEqual({ icon: 'mdi-minus-box', state: 'red', dimmed: false, label: null })
     expect(rows['Movies/Action']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies') })
-    expect(rows['Movies/Action/Marvel']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies') })
+    expect(rows['Movies/Action/Test']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies') })
     expect(rows['Music']).toMatchObject({ state: 'none', dimmed: false })
   })
 
@@ -142,7 +142,7 @@ describe('Filters.vue category filter inherited states', () => {
 
     expect(rows['Movies']).toMatchObject({ icon: 'mdi-plus-box', dimmed: false })
     expect(rows['Movies/Action']).toEqual({ icon: 'mdi-minus-box', state: 'red', dimmed: false, label: null })
-    expect(rows['Movies/Action/Marvel']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies/Action') })
+    expect(rows['Movies/Action/Test']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies/Action') })
     expect(rows['Movies/Drama']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies') })
   })
 
@@ -150,7 +150,7 @@ describe('Filters.vue category filter inherited states', () => {
     const rows = await openCategoryRows({ include: ['Movies/Action'], exclude: ['Movies'] })
 
     expect(rows['Movies/Action']).toMatchObject({ icon: 'mdi-plus-box', dimmed: false })
-    expect(rows['Movies/Action/Marvel']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies/Action') })
+    expect(rows['Movies/Action/Test']).toEqual({ icon: 'mdi-plus-box-outline', state: 'green', dimmed: true, label: included('Movies/Action') })
     expect(rows['Movies/Drama']).toEqual({ icon: 'mdi-minus-box-outline', state: 'red', dimmed: true, label: excluded('Movies') })
   })
 
@@ -180,8 +180,8 @@ function openTooltips() {
 }
 
 describe('Filters.vue category filter counts', () => {
-  // Movies: 1 direct, Movies/Action: 2 direct, Movies/Action/Marvel: 1 direct, Music: 1 direct, uncategorized: 1.
-  const torrents = ['Movies', 'Movies/Action', 'Movies/Action', 'Movies/Action/Marvel', 'Music', '']
+  // Movies: 1 direct, Movies/Action: 2 direct, Movies/Action/Test: 1 direct, Music: 1 direct, uncategorized: 1.
+  const torrents = ['Movies', 'Movies/Action', 'Movies/Action', 'Movies/Action/Test', 'Music', '']
 
   test('categories with subcategories show their own and total count', async () => {
     const titles = await openCategoryTitles({ torrents })
@@ -190,7 +190,7 @@ describe('Filters.vue category filter counts', () => {
       `${t('navbar.side.filters.category.empty')} (1)`,
       'Movies (1/4)',
       'Movies/Action (2/3)',
-      'Movies/Action/Marvel (1)',
+      'Movies/Action/Test (1)',
       'Movies/Drama (0)',
       'Movies2 (0)',
       'Music (1)',
@@ -213,7 +213,7 @@ describe('Filters.vue category filter counts', () => {
       `${t('navbar.side.filters.category.empty')} (1)`,
       'Movies (1)',
       'Movies/Action (2)',
-      'Movies/Action/Marvel (1)',
+      'Movies/Action/Test (1)',
       'Movies/Drama (0)',
       'Movies2 (0)',
       'Music (1)',
@@ -227,7 +227,7 @@ describe('Filters.vue category filter counts', () => {
 
   describe('order', () => {
     // A plain sort on the full name puts "Movies 2" and "Movies-old" between "Movies" and "Movies/Action".
-    const names = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Marvel', 'Movies2', 'Movies/Drama']
+    const names = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Test', 'Movies2', 'Movies/Drama']
 
     async function openCategoryNames(options: MenuOptions) {
       return (await openCategoryTitles({ categories: names, ...options })).map(title => title.replace(/ \([\d/]+\)$/, ''))
@@ -238,7 +238,7 @@ describe('Filters.vue category filter counts', () => {
         t('navbar.side.filters.category.empty'),
         'Movies',
         'Movies/Action',
-        'Movies/Action/Marvel',
+        'Movies/Action/Test',
         'Movies/Drama',
         'Movies 2',
         'Movies-old',
@@ -248,7 +248,7 @@ describe('Filters.vue category filter counts', () => {
 
     test('optional mode with the server flag on groups them too', async () => {
       const order = await openCategoryNames({ webApi: '2.11.4', flag: true })
-      expect(order.slice(1, 5)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama'])
+      expect(order.slice(1, 5)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama'])
     })
 
     test.each([

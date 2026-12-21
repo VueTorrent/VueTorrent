@@ -66,10 +66,10 @@ export default class MockProvider implements IProvider {
     ISO: { name: 'ISO', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
     Music: { name: 'Music', savePath: faker.system.directoryPath(), download_path: false },
     'Movie/Action': { name: 'Movie/Action', savePath: '', download_path: false },
-    'Movie/Action/Marvel': { name: 'Movie/Action/Marvel', savePath: faker.system.directoryPath(), download_path: false },
+    'Movie/Action/Test': { name: 'Movie/Action/Test', savePath: faker.system.directoryPath(), download_path: false },
     'Movie/Comedy': { name: 'Movie/Comedy', savePath: '', download_path: false },
     'TV/Anime': { name: 'TV/Anime', savePath: '', download_path: false },
-    'TV/Anime/Seinen': { name: 'TV/Anime/Seinen', savePath: '', download_path: false },
+    'TV/Anime/Test': { name: 'TV/Anime/Test', savePath: '', download_path: false },
   }
   private readonly tags: string[] = ['pending', 'sorted', 'pending_sort']
   private readonly trackers: Record<string, string[]> = faker.helpers

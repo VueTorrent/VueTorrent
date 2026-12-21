@@ -20,7 +20,7 @@ vi.mock('@/stores/maindata', async () => {
   return { useMaindataStore: defineStore('maindata', () => ({ syncMaindata: vi.fn() })) }
 })
 
-const NAMES = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Marvel', 'Movies2', 'Movies/Drama']
+const NAMES = ['Movies/Action', 'Movies-old', 'Movies', 'Movies 2', 'Movies/Action/Test', 'Movies2', 'Movies/Drama']
 
 let wrapper: VueWrapper | undefined
 
@@ -57,7 +57,7 @@ afterEach(() => {
 describe('Dashboard/RightClick.vue set category', () => {
   test('subcategories follow their parent directly', () => {
     mountMenu('2.15.0')
-    expect(categoryEntry().children!.map(entry => entry.text)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies 2', 'Movies-old', 'Movies2'])
+    expect(categoryEntry().children!.map(entry => entry.text)).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies 2', 'Movies-old', 'Movies2'])
   })
 
   test('optional mode with the server flag on groups them too', () => {
@@ -66,7 +66,7 @@ describe('Dashboard/RightClick.vue set category', () => {
       categoryEntry()
         .children!.map(entry => entry.text)
         .slice(0, 4)
-    ).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama'])
+    ).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama'])
   })
 
   test.each([

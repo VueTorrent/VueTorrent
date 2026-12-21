@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createCategoryMatcher, migrateLegacyCategoryFilter, resolveCategoryRule } from './categoryFilter'
 
-const CATEGORIES = ['', 'Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Movies2', 'Music', 'Music/Rock']
+const CATEGORIES = ['', 'Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies2', 'Music', 'Music/Rock']
 
 function matched(include: string[], exclude: string[], nested = true) {
   const matches = createCategoryMatcher(include, exclude, nested)
@@ -19,13 +19,13 @@ describe('helpers/categoryFilter resolveCategoryRule', () => {
   })
 
   test('descendants inherit the state of an ancestor', () => {
-    expect(resolveCategoryRule('Movies/Action/Marvel', rules(['Movies'], []), true)).toEqual({ rule: 'include', source: 'Movies' })
-    expect(resolveCategoryRule('Movies/Action/Marvel', rules([], ['Movies/Action']), true)).toEqual({ rule: 'exclude', source: 'Movies/Action' })
+    expect(resolveCategoryRule('Movies/Action/Test', rules(['Movies'], []), true)).toEqual({ rule: 'include', source: 'Movies' })
+    expect(resolveCategoryRule('Movies/Action/Test', rules([], ['Movies/Action']), true)).toEqual({ rule: 'exclude', source: 'Movies/Action' })
   })
 
   test('the nearest explicit state wins', () => {
-    expect(resolveCategoryRule('Movies/Action/Marvel', rules(['Movies'], ['Movies/Action']), true)).toEqual({ rule: 'exclude', source: 'Movies/Action' })
-    expect(resolveCategoryRule('Movies/Action/Marvel', rules(['Movies/Action/Marvel'], ['Movies']), true)).toEqual({ rule: 'include', source: 'Movies/Action/Marvel' })
+    expect(resolveCategoryRule('Movies/Action/Test', rules(['Movies'], ['Movies/Action']), true)).toEqual({ rule: 'exclude', source: 'Movies/Action' })
+    expect(resolveCategoryRule('Movies/Action/Test', rules(['Movies/Action/Test'], ['Movies']), true)).toEqual({ rule: 'include', source: 'Movies/Action/Test' })
     expect(resolveCategoryRule('Movies/Action', rules(['Movies/Action'], ['Movies']), true)).toEqual({ rule: 'include', source: 'Movies/Action' })
   })
 
@@ -77,11 +77,11 @@ describe('helpers/categoryFilter createCategoryMatcher', () => {
   })
 
   test('including a parent includes its whole subtree and nothing else', () => {
-    expect(matched(['Movies'], [])).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama'])
+    expect(matched(['Movies'], [])).toEqual(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama'])
   })
 
   test('a deeper include overrides an excluded parent', () => {
-    expect(matched(['Movies/Action'], ['Movies'])).toEqual(['Movies/Action', 'Movies/Action/Marvel'])
+    expect(matched(['Movies/Action'], ['Movies'])).toEqual(['Movies/Action', 'Movies/Action/Test'])
     expect(matched([], ['Movies'])).toEqual(['', 'Movies2', 'Music', 'Music/Rock'])
   })
 

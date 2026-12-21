@@ -162,8 +162,8 @@ function seed(names: string[], torrentCategories: string[]) {
 }
 
 describe('stores/categories tree', () => {
-  const names = ['Music', 'Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama']
-  const torrentCategories = ['Movies/Action', 'Movies/Action', 'Movies/Action/Marvel', 'Music', '']
+  const names = ['Music', 'Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama']
+  const torrentCategories = ['Movies/Action', 'Movies/Action', 'Movies/Action/Test', 'Music', '']
 
   test('enabled: tree order, short names and aggregate counts', () => {
     useAppStore().webApiVersion = '2.15.0'
@@ -173,7 +173,7 @@ describe('stores/categories tree', () => {
     expect(store.categoryNodes.map(n => [n.name, n.shortName, n.ownCount, n.totalCount])).toEqual([
       ['Movies', 'Movies', 0, 3],
       ['Movies/Action', 'Action', 2, 3],
-      ['Movies/Action/Marvel', 'Marvel', 1, 1],
+      ['Movies/Action/Test', 'Test', 1, 1],
       ['Movies/Drama', 'Drama', 0, 0],
       ['Music', 'Music', 1, 1],
     ])
@@ -239,13 +239,13 @@ describe('stores/categories unusedCategories', () => {
 })
 
 describe('stores/categories getDescendantNames', () => {
-  const names = ['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies2', 'Music']
+  const names = ['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies2', 'Music']
 
   test('enabled: returns all descendants but not similar names or itself', () => {
     useAppStore().webApiVersion = '2.15.0'
     const store = seed(names, [])
-    expect(store.getDescendantNames('Movies')).toEqual(['Movies/Action', 'Movies/Action/Marvel'])
-    expect(store.getDescendantNames('Movies/Action')).toEqual(['Movies/Action/Marvel'])
+    expect(store.getDescendantNames('Movies')).toEqual(['Movies/Action', 'Movies/Action/Test'])
+    expect(store.getDescendantNames('Movies/Action')).toEqual(['Movies/Action/Test'])
     expect(store.getDescendantNames('Music')).toEqual([])
     expect(store.getDescendantNames('Unknown')).toEqual([])
   })
@@ -268,7 +268,7 @@ describe('stores/categories deleteUnusedCategories', () => {
   }
 
   test('a fully unused tree is removed through its top category only', async () => {
-    const calls = await deleted(['Movies', 'Movies/Action', 'Movies/Action/Marvel', 'Movies/Drama', 'Music'], [])
+    const calls = await deleted(['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Music'], [])
     expect(calls).toEqual([['Movies', 'Music']])
   })
 
