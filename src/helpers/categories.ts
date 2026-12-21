@@ -1,9 +1,61 @@
 import comparators from './comparators'
 import { joinPath } from './path'
-import type { Category } from '@/types/qbit/models'
+import { CATEGORY_FOLDER_NAME_WEBAPI_VERSION } from './subcategories'
+import type { BuildInfo, Category } from '@/types/qbit/models'
 import type { CategoryNode } from '@/types/vuetorrent'
 
 const SEPARATOR = '/'
+
+/**
+ * `legacy`: before qBittorrent 5.3, `Utils::Fs::toValidPath` replaced `: ? " * < > |` with a space on every platform.
+ * `current`: since qBittorrent 5.3, `Utils::Fs::toValidFileName` also depends on the platform of the server.
+ * See `src/base/utils/fs.cpp` in qBittorrent (at release-5.3.1 and release-5.2.0).
+ */
+type FolderNameRules = 'legacy' | 'current'
+
+const FOLDER_NAME_PAD = '_'
+const WINDOWS_RESERVED_CHARACTERS = new Set(['\\', '<', '>', ':', '"', '|', '?', '*'])
+
+function isReservedCharacter(char: string, platform: BuildInfo['platform'] | undefined) {
+  const code = char.codePointAt(0)!
+  if (code < 32 || code === 127 || char === '/') return true
+
+  switch (platform) {
+    case 'windows':
+      return WINDOWS_RESERVED_CHARACTERS.has(char)
+    case 'macos':
+      return char === ':'
+    default:
+      return false
+  }
+}
+
+export function resolveFolderNameRules(isWebApiVersionAtLeast: (version: string) => boolean): FolderNameRules {
+  return isWebApiVersionAtLeast(CATEGORY_FOLDER_NAME_WEBAPI_VERSION) ? 'current' : 'legacy'
+}
+
+/** The folder name that qBittorrent derives from one segment of a category name, to build the implicit save path of a category. */
+export function toServerFolderName(name: string, rules: FolderNameRules, platform?: BuildInfo['platform']): string {
+  if (rules === 'legacy') return name.replace(/[:?"*<>|]+/g, ' ')
+
+  const trimmed = name.trim()
+  if (trimmed === '' || trimmed === '.' || trimmed === '..') return FOLDER_NAME_PAD
+
+  let valid = ''
+  for (const char of trimmed) {
+    if (!isReservedCharacter(char, platform)) {
+      valid += char
+    } else if (!valid.endsWith(FOLDER_NAME_PAD)) {
+      valid += FOLDER_NAME_PAD
+    }
+  }
+
+  if (platform === 'windows') {
+    valid = valid.replace(/[. ]+$/, '')
+  }
+
+  return valid.trim()
+}
 
 export function isCategoryOrDescendant(category: string, ancestor: string) {
   return category === ancestor || category.startsWith(ancestor + SEPARATOR)
@@ -28,9 +80,15 @@ function isAbsolutePath(path: string) {
 /**
  * The save path qBittorrent gives a category: its own, or else its parent's path plus its own name.
  * A relative path is resolved against the default save path.
+ * Only the segments taken from category names are passed through `toFolderName`, as the server does. A save path that was set is used as it is.
  * @since WebAPI >= v2.10.4 (qBittorrent 5.0.0)
  */
-export function resolveCategorySavePath(category: string, getSavePath: (category: string) => string | undefined, defaultSavePath: string): string {
+export function resolveCategorySavePath(
+  category: string,
+  getSavePath: (category: string) => string | undefined,
+  defaultSavePath: string,
+  toFolderName: (segment: string) => string = segment => segment
+): string {
   const separator = defaultSavePath.includes('\\') && !defaultSavePath.includes('/') ? '\\' : '/'
 
   function resolve(name: string): string {
@@ -40,7 +98,7 @@ export function resolveCategorySavePath(category: string, getSavePath: (category
     if (own) return isAbsolutePath(own) ? own : joinPath(defaultSavePath, own, separator)
 
     const index = name.lastIndexOf('/')
-    return joinPath(index === -1 ? defaultSavePath : resolve(name.slice(0, index)), name.slice(index + 1), separator)
+    return joinPath(index === -1 ? defaultSavePath : resolve(name.slice(0, index)), toFolderName(name.slice(index + 1)), separator)
   }
 
   return resolve(category)

@@ -16,6 +16,13 @@ export const SUBCATEGORIES_ALWAYS_WEBAPI_VERSION = '2.15.0'
  */
 export const SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION = '2.10.4'
 
+/**
+ * First WebAPI version where qBittorrent turns a subcategory name into a folder name with `toValidFileName`, which depends on the platform of the server.
+ * The change landed just before WebAPI 2.16.0 was introduced and did not bump it.
+ * @since WebAPI >= v2.16.0 (qBittorrent 5.3.0)
+ */
+export const CATEGORY_FOLDER_NAME_WEBAPI_VERSION = '2.16.0'
+
 export type SubcategoriesMode = 'unsupported' | 'optional' | 'always'
 
 export function resolveSubcategoriesMode(isWebApiVersionAtLeast: (version: string) => boolean): SubcategoriesMode {

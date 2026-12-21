@@ -1,6 +1,16 @@
-import { describe, expect, test } from 'vitest'
-import { buildCategoryTree, flattenCategoryTree, formatCategoryCount, isCategoryOrDescendant, isValidCategoryName, resolveCategorySavePath } from './categories'
-import type { Category } from '@/types/qbit/models'
+import { describe, expect, test, vi } from 'vitest'
+import {
+  buildCategoryTree,
+  flattenCategoryTree,
+  formatCategoryCount,
+  isCategoryOrDescendant,
+  isValidCategoryName,
+  resolveCategorySavePath,
+  resolveFolderNameRules,
+  toServerFolderName,
+} from './categories'
+import { compareVersions } from './misc'
+import type { BuildInfo, Category } from '@/types/qbit/models'
 
 function cats(...names: string[]): Category[] {
   return names.map(name => ({ name, savePath: `/save/${name}` }))
@@ -184,6 +194,61 @@ describe('helpers/categories resolveCategorySavePath', () => {
   test('the uncategorized name is the default save path', () => {
     expect(resolve('')).toBe('/downloads')
   })
+
+  describe('folder names of the segments that are taken from category names', () => {
+    function toFolderName(segment: string) {
+      return segment.replace(/\?/g, '!')
+    }
+
+    function resolveWith(category: string, own: Record<string, string> = {}, convert = toFolderName) {
+      return resolveCategorySavePath(category, name => own[name], '/downloads', convert)
+    }
+
+    test('are converted for a category without a path', () => {
+      expect(resolveWith('Fre?sh')).toBe('/downloads/Fre!sh')
+    })
+
+    test('are converted at every level', () => {
+      expect(resolveWith('A?/B?/C?')).toBe('/downloads/A!/B!/C!')
+    })
+
+    test('are not converted for a path that was set, only below it', () => {
+      expect(resolveWith('Movies/Act?on', { Movies: '/data/mov?ies' })).toBe('/data/mov?ies/Act!on')
+    })
+
+    test('are not converted in a relative path that was set', () => {
+      expect(resolveWith('Rel', { Rel: 'rel?ative' })).toBe('/downloads/rel?ative')
+      expect(resolveWith('Rel/Sub?', { Rel: 'rel?ative' })).toBe('/downloads/rel?ative/Sub!')
+    })
+
+    test('are not converted when the category has its own path', () => {
+      expect(resolveWith('Movies', { Movies: '/data/mov?ies' })).toBe('/data/mov?ies')
+    })
+
+    test('are given to the conversion one by one, without the separators', () => {
+      const convert = vi.fn((segment: string) => segment)
+
+      resolveWith('A/B/C', {}, convert)
+
+      expect(convert.mock.calls.map(call => call[0])).toEqual(['A', 'B', 'C'])
+    })
+
+    test('are not converted for a category that only has a path of its own', () => {
+      const convert = vi.fn((segment: string) => segment)
+
+      resolveWith('Movies', { Movies: '/data/movies' }, convert)
+
+      expect(convert).not.toHaveBeenCalled()
+    })
+
+    test('keep the name when there is no conversion', () => {
+      expect(resolveCategorySavePath('Fre?sh', () => undefined, '/downloads')).toBe('/downloads/Fre?sh')
+    })
+
+    test('are joined with the separator of the default save path', () => {
+      expect(resolveCategorySavePath('A?/B', () => undefined, 'C:\\Downloads', toFolderName)).toBe('C:\\Downloads\\A!\\B')
+    })
+  })
 })
 
 describe('helpers/categories isValidCategoryName', () => {
@@ -261,5 +326,153 @@ describe('helpers/categories category names that every object has', () => {
       ['constructor/__proto__', '__proto__', 'constructor', 0, 2],
       ['constructor/__proto__/toString', 'toString', 'constructor/__proto__', 2, 2],
     ])
+  })
+})
+
+type Platform = BuildInfo['platform'] | undefined
+
+const PLATFORMS: Platform[] = ['linux', 'macos', 'windows', 'unknown', undefined]
+
+describe('helpers/categories resolveFolderNameRules', () => {
+  function rulesFor(webApi: string) {
+    return resolveFolderNameRules(version => compareVersions(webApi, version) >= 0)
+  }
+
+  test.each([
+    ['0.0.0', 'legacy'],
+    ['2.10.4', 'legacy'],
+    ['2.11.4', 'legacy'],
+    ['2.15.0', 'legacy'],
+    ['2.15.1', 'legacy'],
+    ['2.15.3', 'legacy'],
+    ['2.16.0', 'current'],
+    ['2.16.2', 'current'],
+    ['2.17.0', 'current'],
+    ['3.0.0', 'current'],
+  ])('WebAPI %s uses the %s rules', (webApi, expected) => {
+    expect(rulesFor(webApi)).toBe(expected)
+  })
+})
+
+describe('helpers/categories toServerFolderName with the rules before qBittorrent 5.3', () => {
+  function legacy(name: string, platform?: Platform) {
+    return toServerFolderName(name, 'legacy', platform)
+  }
+
+  test.each([':', '?', '"', '*', '<', '>', '|'])('replaces %s with a space', char => {
+    expect(legacy(`a${char}b`)).toBe('a b')
+  })
+
+  test('replaces a run of such characters with a single space', () => {
+    expect(legacy('a?*:b')).toBe('a b')
+    expect(legacy('Action?')).toBe('Action ')
+    expect(legacy('<a>|"b"')).toBe(' a b ')
+  })
+
+  test('does not trim and keeps everything else', () => {
+    expect(legacy(' a b ')).toBe(' a b ')
+    expect(legacy('Action')).toBe('Action')
+    expect(legacy('.')).toBe('.')
+    expect(legacy('')).toBe('')
+    expect(legacy('a\\b')).toBe('a\\b')
+    expect(legacy('Ünï 日本 😀')).toBe('Ünï 日本 😀')
+  })
+
+  test.each(PLATFORMS)('is the same on every platform (%s)', platform => {
+    expect(legacy('a?b:c.', platform)).toBe('a b c.')
+  })
+})
+
+describe('helpers/categories toServerFolderName with the rules since qBittorrent 5.3', () => {
+  function current(name: string, platform?: Platform) {
+    return toServerFolderName(name, 'current', platform)
+  }
+
+  describe.each(['linux', 'unknown', undefined] as Platform[])('on %s', platform => {
+    test('keeps the characters that other platforms reject', () => {
+      expect(current('Action?', platform)).toBe('Action?')
+      expect(current('a:b*c<d>e|f"g', platform)).toBe('a:b*c<d>e|f"g')
+      expect(current('a\\b', platform)).toBe('a\\b')
+    })
+
+    test('keeps the names that Windows reserves and trailing dots and spaces inside', () => {
+      expect(current('con', platform)).toBe('con')
+      expect(current('Action.', platform)).toBe('Action.')
+    })
+  })
+
+  describe.each(PLATFORMS)('on %s', platform => {
+    test('trims the name', () => {
+      expect(current('  Action  ', platform)).toBe('Action')
+      expect(current('\tAction\n', platform)).toBe('Action')
+    })
+
+    test.each(['', ' ', '  ', '.', ' . ', '..', ' .. '])('replaces the name %j with an underscore', name => {
+      expect(current(name, platform)).toBe('_')
+    })
+
+    test('keeps names made of more dots', () => {
+      expect(current('...', platform)).toBe(platform === 'windows' ? '' : '...')
+    })
+
+    test('replaces control characters and DEL, and a run of them with one underscore', () => {
+      expect(current('a\u0001b', platform)).toBe('a_b')
+      expect(current('a\u007fb', platform)).toBe('a_b')
+      expect(current('a\t\n\u0000b', platform)).toBe('a_b')
+    })
+
+    test('merges a reserved character into an underscore that is already there', () => {
+      expect(current('a_\tb', platform)).toBe('a_b')
+      expect(current('a\t_b', platform)).toBe('a__b')
+    })
+
+    test('keeps unicode characters and spaces inside', () => {
+      expect(current('Ünï 日本 😀', platform)).toBe('Ünï 日本 😀')
+      expect(current('Movies 2', platform)).toBe('Movies 2')
+    })
+  })
+
+  describe('on macOS', () => {
+    test('replaces the colon only', () => {
+      expect(current('a:b', 'macos')).toBe('a_b')
+      expect(current('a::b', 'macos')).toBe('a_b')
+      expect(current('Action?', 'macos')).toBe('Action?')
+      expect(current('a*b|c', 'macos')).toBe('a*b|c')
+    })
+
+    test('keeps the trailing dots', () => {
+      expect(current('Action.', 'macos')).toBe('Action.')
+    })
+  })
+
+  describe('on Windows', () => {
+    test.each(['\\', '<', '>', ':', '"', '|', '?', '*'])('replaces %s with an underscore', char => {
+      expect(current(`a${char}b`, 'windows')).toBe('a_b')
+    })
+
+    test('replaces a run of reserved characters with one underscore', () => {
+      expect(current('Action?', 'windows')).toBe('Action_')
+      expect(current('a?*:b', 'windows')).toBe('a_b')
+      expect(current('a?b*c', 'windows')).toBe('a_b_c')
+    })
+
+    test('removes trailing dots and spaces, but not the underscore that replaced a character', () => {
+      expect(current('Action.', 'windows')).toBe('Action')
+      expect(current('Action. .', 'windows')).toBe('Action')
+      expect(current('Action?.', 'windows')).toBe('Action_')
+      expect(current('a?', 'windows')).toBe('a_')
+      expect(current('...', 'windows')).toBe('')
+    })
+
+    test('keeps leading dots and inner dots', () => {
+      expect(current('.hidden', 'windows')).toBe('.hidden')
+      expect(current('a.b', 'windows')).toBe('a.b')
+    })
+
+    test('does not rename device names, as the server does', () => {
+      expect(current('CON', 'windows')).toBe('CON')
+      expect(current('com1', 'windows')).toBe('com1')
+      expect(current('Con.txt', 'windows')).toBe('Con.txt')
+    })
   })
 })

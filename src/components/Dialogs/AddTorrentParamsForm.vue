@@ -4,7 +4,7 @@ import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { isValidCategoryName, resolveCategorySavePath, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION } from '@/helpers'
+import { isValidCategoryName, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
 import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
@@ -103,6 +103,9 @@ const inactiveSeedingTimeLimit = computed({
 /** @since WebAPI >= v2.10.4 (qBittorrent 5.0.0) */
 const inheritsParentSavePath = computed(() => categoryStore.subcategoriesEnabled && appStore.isWebApiVersionAtLeast(SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION))
 
+/** @since WebAPI >= v2.16.0 (qBittorrent 5.3.0) */
+const folderNameRules = computed(() => resolveFolderNameRules(appStore.isWebApiVersionAtLeast))
+
 function onCategoryChanged() {
   if (!form.value.use_auto_tmm && savePathEdited.value) return
 
@@ -112,7 +115,12 @@ function onCategoryChanged() {
     form.value.save_path = category.savePath
   } else if (name && isValidCategoryName(name) && inheritsParentSavePath.value) {
     // Also for a name that does not exist yet: qBittorrent creates the category and its parents with that path.
-    form.value.save_path = resolveCategorySavePath(name, categoryName => categoryStore.getCategoryFromName(categoryName)?.savePath, preferenceStore.preferences!.save_path)
+    form.value.save_path = resolveCategorySavePath(
+      name,
+      categoryName => categoryStore.getCategoryFromName(categoryName)?.savePath,
+      preferenceStore.preferences!.save_path,
+      segment => toServerFolderName(segment, folderNameRules.value, appStore.buildInfo?.platform)
+    )
   } else if (!category) {
     form.value.save_path = preferenceStore.preferences!.save_path
   }
