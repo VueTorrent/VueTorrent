@@ -329,6 +329,31 @@ describe('helpers/categories category names that every object has', () => {
   })
 })
 
+describe('helpers/categories buildCategoryTree with names that only differ by Unicode normalization', () => {
+  const composed = 'é'
+  const decomposed = 'é'
+  const names = [composed, decomposed, `${composed}/X`, `${decomposed}/Y`]
+  const counts = new Map([
+    [`${composed}/X`, 2],
+    [`${decomposed}/Y`, 3],
+  ])
+
+  test.each([
+    ['in the order of the server', names],
+    ['in the reverse order', [...names].reverse()],
+    ['children first', [names[2], names[3], names[0], names[1]]],
+  ])('keeps every child under its own parent %s', (_, input) => {
+    const tree = buildCategoryTree(cats(...input), counts, true)
+
+    expect(summary(tree)).toEqual([
+      [decomposed, decomposed, undefined, 0, 3],
+      [`${decomposed}/Y`, 'Y', decomposed, 3, 3],
+      [composed, composed, undefined, 0, 2],
+      [`${composed}/X`, 'X', composed, 2, 2],
+    ])
+  })
+})
+
 type Platform = BuildInfo['platform'] | undefined
 
 const PLATFORMS: Platform[] = ['linux', 'macos', 'windows', 'unknown', undefined]

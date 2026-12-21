@@ -62,7 +62,7 @@ export function isCategoryOrDescendant(category: string, ancestor: string) {
 }
 
 function compareCategoryNames(a: string, b: string) {
-  return comparators.arrayText.asc(a.split(SEPARATOR), b.split(SEPARATOR))
+  return comparators.arrayTextStrict.asc(a.split(SEPARATOR), b.split(SEPARATOR))
 }
 
 /**
