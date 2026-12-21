@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
@@ -31,6 +31,14 @@ const stopConditionOptions = [
 const downloadPathField = ref<typeof ServerPathField>()
 const savePathField = ref<typeof ServerPathField>()
 const savePathEdited = ref(false)
+
+watch(
+  () => form.value.use_auto_tmm,
+  (automatic, wasAutomatic) => {
+    if (wasAutomatic && !automatic) savePathEdited.value = !!form.value.save_path
+  },
+  { flush: 'sync' }
+)
 
 const tagSearch = ref('')
 

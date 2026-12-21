@@ -79,6 +79,33 @@ describe('AddTorrentParamsForm.vue', () => {
     expect(form.save_path).toBe(MUSIC_SAVE_PATH)
   })
 
+  it('keeps a category save path after switching from automatic to manual mode', async () => {
+    const { form, categoryField } = mountForm({ use_auto_tmm: true })
+    await categoryField.setValue('TV')
+    expect(form.save_path).toBe(TV_SAVE_PATH)
+
+    form.use_auto_tmm = false
+    await categoryField.setValue('Music')
+    expect(form.save_path).toBe(TV_SAVE_PATH)
+    await categoryField.setValue(null)
+    expect(form.save_path).toBe(TV_SAVE_PATH)
+  })
+
+  it('uses the latest automatic path after switching modes again', async () => {
+    const { form, categoryField, savePathInput } = mountForm()
+    await savePathInput.setValue(TYPED_SAVE_PATH)
+    form.use_auto_tmm = true
+    await categoryField.setValue('Music')
+    expect(form.save_path).toBe(MUSIC_SAVE_PATH)
+
+    form.use_auto_tmm = false
+    await categoryField.setValue('TV')
+    expect(form.save_path).toBe(MUSIC_SAVE_PATH)
+    await savePathInput.setValue('')
+    await categoryField.setValue('Music')
+    expect(form.save_path).toBe(MUSIC_SAVE_PATH)
+  })
+
   it('fills in the category save path again after the typed path is cleared', async () => {
     const { form, categoryField, savePathInput } = mountForm()
     await savePathInput.setValue(TYPED_SAVE_PATH)
