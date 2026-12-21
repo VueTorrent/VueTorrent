@@ -156,4 +156,25 @@ describe('FilterSelectMulti inherited states', () => {
     expect(include).toEqual([])
     expect(exclude).toEqual([])
   })
+
+  test.each([
+    ['included', ['Movies'], [], [], []],
+    ['excluded', [], ['Movies'], [], []],
+    ['the last of several', ['Movies', 'Music'], ['Books'], ['Movies', 'Music'], []],
+  ])('removing the selection with Backspace disables %s value', async (_, include, exclude, expectedInclude, expectedExclude) => {
+    wrapper = mount(FilterSelectMulti, {
+      props: { title: 'Category Filter', items: ['Movies', 'Music', 'Books'].map(value => ({ title: value, value })), include, exclude },
+      global: { plugins: [createTestingPinia(), i18n, vuetify] },
+      attachTo: document.body,
+    })
+
+    const input = wrapper.find('input')
+    await input.trigger('focus')
+    await input.trigger('keydown', { key: 'Backspace' })
+    await input.trigger('keydown', { key: 'Backspace' })
+    await flushPromises()
+
+    expect(include).toEqual(expectedInclude)
+    expect(exclude).toEqual(expectedExclude)
+  })
 })

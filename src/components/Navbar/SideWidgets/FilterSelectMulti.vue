@@ -103,6 +103,14 @@ function disableFilter(value: T) {
   arrayRemove(includeValues.value, value)
   arrayRemove(excludeValues.value, value)
 }
+
+/** The autocomplete changes its selection with the keyboard (Backspace, Delete, Enter). The clicks are handled by `toggleValue`. */
+function onSelectionChange(values: T[]) {
+  const selected = [...includeValues.value, ...excludeValues.value]
+
+  selected.filter(value => !values.includes(value)).forEach(disableFilter)
+  values.filter(value => !selected.includes(value)).forEach(toggleValue)
+}
 </script>
 
 <template>
@@ -120,7 +128,8 @@ function disableFilter(value: T) {
       density="compact"
       hide-details
       multiple
-      variant="solo">
+      variant="solo"
+      @update:model-value="onSelectionChange">
       <template v-if="filterType !== undefined" #prepend>
         <v-tooltip location="right" :text="t(filterType === FilterType.CONJUNCTIVE ? 'constants.filter_type.conjunctive' : 'constants.filter_type.disjunctive')">
           <template #activator="{ props: tooltipProps }">
@@ -152,7 +161,7 @@ function disableFilter(value: T) {
       <template #item="{ item, props: itemProps }">
         <v-list-item
           v-on-long-press="() => disableFilter(item.value)"
-          v-bind="itemProps"
+          v-bind="{ ...itemProps, onClick: undefined }"
           data-custom-context-menu
           :class="[getClassColor(item), { 'inherited-state': getInherited(item) }]"
           @click="toggleValue(item.value)"
