@@ -66,6 +66,23 @@ function seedTorrents(...categories: string[]) {
   )
 }
 
+async function hover(element: ReturnType<VueWrapper['find']>) {
+  // Vuetify attaches the listeners of a tooltip that sits inside its activator after the mount.
+  await flushPromises()
+  await element.trigger('mouseenter')
+  await flushPromises()
+}
+
+/** The lines of each tooltip that is open. */
+function openTooltips() {
+  return [...document.body.querySelectorAll('.v-tooltip.v-overlay--active .v-overlay__content')].map(tooltip =>
+    [...tooltip.childNodes]
+      .filter(node => node.nodeType !== Node.COMMENT_NODE)
+      .map(node => node.textContent.trim())
+      .filter(line => line !== '')
+  )
+}
+
 function stubCreateDialog() {
   return vi.spyOn(useDialogStore(), 'createDialog').mockReturnValue('guid')
 }
@@ -95,12 +112,51 @@ describe('TagsAndCategories.vue categories', () => {
         disconnect() {}
       }
     )
+    vi.stubGlobal('visualViewport', { addEventListener: () => {}, removeEventListener: () => {}, width: 1024, height: 768 })
   })
 
   afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
     vi.unstubAllGlobals()
+  })
+
+  it('explains the create subcategory button when hovering it', async () => {
+    seedCategories('A', 'D')
+    const w = mountSettings()
+
+    await hover(row(w, 0).find(`[aria-label="${t('settings.tagsAndCategories.createSubcategory')}"]`))
+
+    expect(openTooltips()).toEqual([[t('settings.tagsAndCategories.createSubcategory')]])
+  })
+
+  it('shows the full name and explains the two counts when hovering a category with subcategories', async () => {
+    seedCategories('A', 'A/B', 'A/B/C', 'D')
+    seedTorrents('A', 'A/B', 'A/B', 'A/B/C', 'A/B/C', 'A/B/C', 'D')
+    const w = mountSettings()
+
+    await hover(row(w, 1).find('.text-truncate'))
+
+    expect(openTooltips()).toEqual([['A/B', i18n.global.t('navbar.side.filters.category.countTooltip', { own: 2, total: 5 })]])
+  })
+
+  it('shows only the full name when hovering a category without subcategories', async () => {
+    seedCategories('A', 'A/B', 'A/B/C', 'D')
+    const w = mountSettings()
+
+    await hover(row(w, 2).find('.text-truncate'))
+
+    expect(openTooltips()).toEqual([['A/B/C']])
+  })
+
+  it('shows only the name when hovering a category on a server without subcategories', async () => {
+    useAppStore().webApiVersion = '2.8.19'
+    seedCategories('A', 'A/B')
+    const w = mountSettings()
+
+    await hover(row(w, 1).find('.text-truncate'))
+
+    expect(openTooltips()).toEqual([['A/B']])
   })
 
   it('shows subcategories nested under their parent, expanded by default', () => {

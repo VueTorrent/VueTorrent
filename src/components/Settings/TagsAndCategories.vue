@@ -163,14 +163,24 @@ function openCategoryFormDialog(initialCategory?: Category, namePrefix?: string)
         @navigate="selectCategory">
         <template #row="{ node: category }">
           <div class="d-flex align-center py-1 pr-2">
-            <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="category.name">{{ category.shortName }} ({{ formatCategoryCount(category) }})</div>
+            <div class="flex-grow-1 text-truncate" style="min-width: 0">
+              {{ category.shortName }} ({{ formatCategoryCount(category) }})
+              <v-tooltip activator="parent" location="top">
+                <div>{{ category.name }}</div>
+                <div v-if="category.children.length > 0">{{ t('navbar.side.filters.category.countTooltip', { own: category.ownCount, total: category.totalCount }) }}</div>
+              </v-tooltip>
+            </div>
             <div class="d-flex">
-              <v-btn
-                v-if="categoryStore.subcategoriesEnabled"
-                icon="mdi-plus"
-                variant="plain"
-                :aria-label="t('settings.tagsAndCategories.createSubcategory')"
-                @click.stop="openCategoryFormDialog(undefined, category.name + '/')" />
+              <v-tooltip v-if="categoryStore.subcategoriesEnabled" :text="t('settings.tagsAndCategories.createSubcategory')" location="top">
+                <template #activator="{ props: tooltipProps }">
+                  <v-btn
+                    v-bind="tooltipProps"
+                    icon="mdi-plus"
+                    variant="plain"
+                    :aria-label="t('settings.tagsAndCategories.createSubcategory')"
+                    @click.stop="openCategoryFormDialog(undefined, category.name + '/')" />
+                </template>
+              </v-tooltip>
               <v-btn icon="mdi-pencil" variant="plain" :aria-label="t('common.edit')" @click.stop="openCategoryFormDialog(category)" />
               <v-btn icon="mdi-delete" color="red" variant="plain" :aria-label="t('common.delete')" @click.stop="deleteCategory(category)" />
             </div>
