@@ -55,7 +55,13 @@ function selectCategory(key: string) {
   selectedCategories.value = new Set([key])
 }
 
-function deleteCategory(category: Category) {
+async function deleteCategory(category: Category) {
+  try {
+    await maindataStore.syncMaindata()
+  } catch {
+    // The categories from the last update are used.
+  }
+
   const descendants = categoryStore.getDescendantNames(category.name)
 
   async function onConfirm() {

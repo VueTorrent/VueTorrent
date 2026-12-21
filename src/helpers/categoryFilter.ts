@@ -60,7 +60,7 @@ interface CategoryFilterFields {
 
 /** Convert a state saved before the category filter had include and exclude lists. Its single list becomes the includes. */
 export function migrateLegacyCategoryFilter<T extends CategoryFilterFields>(value: T): Omit<T, 'categoryFilter'> {
-  if (!('categoryFilter' in value)) return value
+  if (typeof value !== 'object' || value === null || !('categoryFilter' in value)) return value
 
   const { categoryFilter, ...rest } = value
   return {

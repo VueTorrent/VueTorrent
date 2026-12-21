@@ -2,6 +2,7 @@ import { createTestingPinia } from '@pinia/testing'
 import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import { setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { defineComponent, ref } from 'vue'
 import AddTorrentDialog from './AddTorrentDialog.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
@@ -16,6 +17,15 @@ vi.mock('@/stores/vuetorrent', async () => {
 
 let wrapper: VueWrapper | undefined
 
+// Stands in for the parameters form, which checks the category text that is typed but not chosen yet.
+const formCategoryValid = ref(true)
+const FormStub = defineComponent({
+  setup(_, { expose }) {
+    expose({ saveFields: vi.fn(), isCategoryValid: formCategoryValid })
+    return () => null
+  },
+})
+
 async function mountDialog(urls: string, category?: string) {
   const pinia = createTestingPinia({ stubActions: false })
   setActivePinia(pinia)
@@ -25,7 +35,7 @@ async function mountDialog(urls: string, category?: string) {
 
   wrapper = mount(AddTorrentDialog, {
     props: { guid: 'add-dialog' },
-    global: { plugins: [pinia, i18n, vuetify], stubs: { AddTorrentParamsForm: true, HistoryField: true } },
+    global: { plugins: [pinia, i18n, vuetify], stubs: { AddTorrentParamsForm: FormStub, HistoryField: true } },
     attachTo: document.body,
   })
 
@@ -41,6 +51,7 @@ function submitButton() {
 }
 
 beforeEach(() => {
+  formCategoryValid.value = true
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -89,5 +100,22 @@ describe('Dialogs/AddTorrentDialog.vue submit with a category', () => {
     await mountDialog('', 'Movies/Action')
 
     expect(submitButton().disabled).toBe(true)
+  })
+
+  test('cannot be submitted while the form finds the typed category invalid', async () => {
+    const { addTorrents } = await mountDialog('magnet:?xt=urn:btih:' + 'a'.repeat(40), 'Movies/Action')
+    expect(submitButton().disabled).toBe(false)
+
+    formCategoryValid.value = false
+    await flushPromises()
+
+    expect(submitButton().disabled).toBe(true)
+    submitButton().click()
+    await flushPromises()
+    expect(addTorrents).not.toHaveBeenCalled()
+
+    formCategoryValid.value = true
+    await flushPromises()
+    expect(submitButton().disabled).toBe(false)
   })
 })

@@ -1,12 +1,12 @@
 import { createTestingPinia } from '@pinia/testing'
-import { mount, VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import { setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import TagsAndCategories from './TagsAndCategories.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAppStore, useCategoryStore, useDialogStore, useTagStore } from '@/stores'
+import { useAppStore, useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'
 
 vi.mock('@/services/qbit', () => ({ default: {} }))
 vi.mock('@/stores/dashboard', async () => {
@@ -48,6 +48,14 @@ function seedCategories(...names: string[]) {
     true,
     names.map(name => [name, { name }])
   )
+}
+
+/** Replaces the refresh of the categories, which asks the server. */
+function stubRefresh(onRefresh: () => void = () => {}) {
+  return vi.spyOn(useMaindataStore(), 'syncMaindata').mockImplementation(() => {
+    onRefresh()
+    return Promise.resolve() as never
+  })
 }
 
 function stubCreateDialog() {
@@ -161,11 +169,13 @@ describe('TagsAndCategories.vue categories', () => {
     seedCategories('A', 'A/B', 'D')
     const confirmAction = vi.spyOn(useDialogStore(), 'confirmAction').mockImplementation(() => {})
     const confirmListAction = vi.spyOn(useDialogStore(), 'confirmListAction').mockImplementation(() => {})
+    stubRefresh()
     const w = mountSettings()
 
     await row(w, 2)
       .find(`[aria-label="${t('common.delete')}"]`)
       .trigger('click')
+    await flushPromises()
 
     expect(confirmAction).toHaveBeenCalledWith(expect.objectContaining({ title: t('dialogs.confirm.deleteCategory'), text: 'D' }))
     expect(confirmListAction).not.toHaveBeenCalled()
@@ -175,14 +185,63 @@ describe('TagsAndCategories.vue categories', () => {
     seedCategories('A', 'A/B', 'A/B/C', 'D')
     const confirmAction = vi.spyOn(useDialogStore(), 'confirmAction').mockImplementation(() => {})
     const confirmListAction = vi.spyOn(useDialogStore(), 'confirmListAction').mockImplementation(() => {})
+    stubRefresh()
     const w = mountSettings()
 
     await row(w, 0)
       .find(`[aria-label="${t('common.delete')}"]`)
       .trigger('click')
+    await flushPromises()
 
     expect(confirmAction).not.toHaveBeenCalled()
     expect(confirmListAction).toHaveBeenCalledWith(expect.objectContaining({ title: t('dialogs.confirm.deleteCategoryWithSubcategories'), items: ['A', 'A/B', 'A/B/C'] }))
+  })
+
+  it('refreshes the categories before listing the subcategories that go away', async () => {
+    seedCategories('A', 'A/B', 'D')
+    const confirmListAction = vi.spyOn(useDialogStore(), 'confirmListAction').mockImplementation(() => {})
+    stubRefresh(() => seedCategories('A', 'A/B', 'A/NEW', 'D'))
+    const w = mountSettings()
+
+    await row(w, 0)
+      .find(`[aria-label="${t('common.delete')}"]`)
+      .trigger('click')
+    await flushPromises()
+
+    expect(confirmListAction).toHaveBeenCalledWith(expect.objectContaining({ items: ['A', 'A/B', 'A/NEW'] }))
+  })
+
+  it('still asks for a confirmation when the refresh fails', async () => {
+    seedCategories('A', 'A/B', 'D')
+    const confirmListAction = vi.spyOn(useDialogStore(), 'confirmListAction').mockImplementation(() => {})
+    vi.spyOn(useMaindataStore(), 'syncMaindata').mockImplementation(() => {
+      throw new Error('offline')
+    })
+    const w = mountSettings()
+
+    await row(w, 0)
+      .find(`[aria-label="${t('common.delete')}"]`)
+      .trigger('click')
+    await flushPromises()
+
+    expect(confirmListAction).toHaveBeenCalledWith(expect.objectContaining({ items: ['A', 'A/B'] }))
+  })
+
+  it('removes only the chosen category after the confirmation', async () => {
+    seedCategories('A', 'A/B', 'D')
+    const confirmListAction = vi.spyOn(useDialogStore(), 'confirmListAction').mockImplementation(() => {})
+    vi.spyOn(useMaindataStore(), 'startMaindataSync').mockImplementation(() => {})
+    const deleteCategories = vi.spyOn(useCategoryStore(), 'deleteCategories').mockResolvedValue(undefined)
+    stubRefresh()
+    const w = mountSettings()
+
+    await row(w, 0)
+      .find(`[aria-label="${t('common.delete')}"]`)
+      .trigger('click')
+    await flushPromises()
+    await confirmListAction.mock.calls[0][0].onConfirm!()
+
+    expect(deleteCategories).toHaveBeenCalledWith(['A'])
   })
 
   it('highlights the clicked row without selecting it through its buttons', async () => {

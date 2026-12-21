@@ -29,8 +29,6 @@ const dialogStore = useDialogStore()
 
 const fileOverflowDisplayLimit = 2
 
-const isFormValid = computed(() => (urls.value.length > 0 || files.value.length > 0) && isCategoryValid.value)
-
 function isTorrentSource(url: string): boolean {
   return /^magnet:/i.test(url) || /^https?:\/\//i.test(url) || /^[0-9a-f]{40}$/i.test(url) || /^[0-9a-f]{64}$/i.test(url)
 }
@@ -45,6 +43,8 @@ const canPreview = computed(() => (torrentSources.value.length > 0 || files.valu
 
 const cookieField = ref<typeof HistoryField>()
 const addTorrentParamsForm = ref<typeof AddTorrentParamsForm>()
+
+const isFormValid = computed(() => (urls.value.length > 0 || files.value.length > 0) && isCategoryValid.value && (addTorrentParamsForm.value?.isCategoryValid ?? true))
 
 const cookie = computed({
   get: () => form.value.cookie,

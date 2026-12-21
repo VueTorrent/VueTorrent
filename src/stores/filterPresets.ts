@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { v4 as uuidv4 } from 'uuid'
 import { computed, ref } from 'vue'
 import { useTorrentStore } from './torrents'
-import { migrateLegacyCategoryFilter } from '@/helpers'
+import { migrateLegacyCategoryFilter, parsePersistedObject } from '@/helpers'
 import { FilterPreset } from '@/types/vuetorrent'
 
 type FilterPresetValues = Omit<FilterPreset, 'id' | 'name'>
@@ -177,8 +177,11 @@ export const useFilterPresetStore = defineStore(
         serializer: {
           serialize: state => JSON.stringify(state),
           deserialize: value => {
-            const state = JSON.parse(value)
-            return Array.isArray(state.filterPresets) ? { ...state, filterPresets: state.filterPresets.map(migrateLegacyCategoryFilter) } : state
+            const { filterPresets, ...rest } = parsePersistedObject(value)
+            if (!Array.isArray(filterPresets)) return rest
+
+            const presets = filterPresets.filter(preset => typeof preset === 'object' && preset !== null)
+            return { ...rest, filterPresets: presets.map(migrateLegacyCategoryFilter) }
           },
         },
       },

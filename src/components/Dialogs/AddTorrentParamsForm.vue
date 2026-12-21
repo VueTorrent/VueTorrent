@@ -42,7 +42,8 @@ const category = computed<string | undefined>({
   set: value => (form.value.category = value || undefined),
 })
 
-const categoryErrors = computed(() => (isValidCategoryName(category.value ?? '') ? [] : [t('dialogs.category.nameInvalid')]))
+const isCategoryValid = computed(() => isValidCategoryName(category.value ?? ''))
+const categoryErrors = computed(() => (isCategoryValid.value ? [] : [t('dialogs.category.nameInvalid')]))
 
 const downloadPath = computed<string | undefined>({
   get: () => form.value.download_path || undefined,
@@ -120,7 +121,7 @@ function saveFields() {
   savePathField.value?.saveValueToHistory()
 }
 
-defineExpose({ saveFields })
+defineExpose({ saveFields, isCategoryValid })
 </script>
 
 <template>

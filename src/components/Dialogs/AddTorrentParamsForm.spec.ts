@@ -299,6 +299,22 @@ describe('Dialogs/AddTorrentParamsForm.vue category name validation', () => {
     expect(wrapper!.find('.v-messages').text()).toBe('')
   })
 
+  test('the form tells its validity to the dialog, typed text included', async () => {
+    mountForm('2.15.0')
+    function isValid() {
+      return (wrapper!.vm as unknown as { isCategoryValid: boolean }).isCategoryValid
+    }
+    expect(isValid()).toBe(true)
+
+    categoryCombobox().vm.$emit('update:search', 'Movies/')
+    await flushPromises()
+    expect(isValid()).toBe(false)
+
+    categoryCombobox().vm.$emit('update:search', 'Movies/Action')
+    await flushPromises()
+    expect(isValid()).toBe(true)
+  })
+
   test('an invalid name is also reported on a server without subcategories', async () => {
     mountForm('2.8.19')
     await chooseCategory('Movies/')

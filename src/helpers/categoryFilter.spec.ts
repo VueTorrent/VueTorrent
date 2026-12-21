@@ -139,3 +139,9 @@ describe('helpers/categoryFilter migrateLegacyCategoryFilter', () => {
     expect(migrateLegacyCategoryFilter(state)).toBe(state)
   })
 })
+
+describe('helpers/categoryFilter migrateLegacyCategoryFilter with unexpected values', () => {
+  test.each([null, undefined, 'text', 12, true])('returns %j as it is', value => {
+    expect(migrateLegacyCategoryFilter(value as never)).toBe(value)
+  })
+})

@@ -4,7 +4,7 @@ export { buildCategoryTree, flattenCategoryTree, isCategoryOrDescendant, isValid
 export { createCategoryMatcher, migrateLegacyCategoryFilter, resolveCategoryRule } from './categoryFilter'
 export { formatData, formatDataUnit, formatDataValue } from './data'
 export { formatDuration, formatEta, formatTimeMs, formatTimeSec } from './datetime'
-export { jsonDeserialize, jsonSerialize } from './json'
+export { jsonDeserialize, jsonSerialize, parsePersistedObject } from './json'
 export { arrayRemove, compareVersions } from './misc'
 export { formatPercent, formatRawNumber, toPrecision, safeDiv } from './number'
 export {

@@ -1,7 +1,7 @@
 import { createTestingPinia } from '@pinia/testing'
 import { createPinia, setActivePinia } from 'pinia'
 import { createPersistedState } from 'pinia-plugin-persistedstate'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import { useAppStore } from './app'
 import { useCategoryStore } from './categories'
@@ -9,6 +9,7 @@ import { useTorrentStore } from './torrents'
 import { useTrackerStore } from './trackers'
 import { TorrentState } from '@/constants/qbit'
 import { TrackerSpecialFilter } from '@/constants/vuetorrent'
+import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 
 beforeEach(() => {
@@ -230,6 +231,36 @@ describe('stores/torrents/category filter', () => {
   })
 })
 
+describe('stores/torrents/addTorrents category check', () => {
+  function spyOnRequest() {
+    return vi.spyOn(qbit, 'addTorrents').mockResolvedValue(undefined)
+  }
+
+  test.each(['Movies/', '/Movies', 'a//b', 'a\\b'])('rejects the invalid category %j without sending anything', async category => {
+    const request = spyOnRequest()
+
+    await expect(useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc', { category })).rejects.toThrow('not a valid category name')
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  test.each([undefined, '', 'Movies', 'Movies/Action'])('sends a request with the category %j', async category => {
+    const request = spyOnRequest()
+
+    await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc', { category })
+
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0][2]).toEqual({ category })
+  })
+
+  test('sends a request without any parameters, as dropping a torrent on the page does', async () => {
+    const request = spyOnRequest()
+
+    await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc')
+
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('stores/torrents/persisted state', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -257,5 +288,15 @@ describe('stores/torrents/persisted state', () => {
     expect(torrentStore.categoryFilterExclude).toEqual([])
     expect(torrentStore.textFilter).toBe('peaky')
     expect('categoryFilter' in torrentStore.$state).toBe(false)
+  })
+
+  test.each(['null', '[]', '"text"', '12', 'not json'])('starts with the defaults when the saved value is %j', saved => {
+    localStorage.setItem('vuetorrent_torrents', saved)
+
+    const torrentStore = useTorrentStore()
+
+    expect(torrentStore.categoryFilterInclude).toEqual([])
+    expect(torrentStore.categoryFilterExclude).toEqual([])
+    expect(torrentStore.textFilter).toBe('')
   })
 })

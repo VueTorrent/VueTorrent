@@ -417,4 +417,18 @@ describe('stores/filterPresets/persisted state', () => {
   test('starts without presets when nothing was saved', () => {
     expect(useFilterPresetStore().filterPresets).toEqual([])
   })
+
+  test.each(['null', '[]', '"text"', '12', 'not json', '{"filterPresets":null}', '{"filterPresets":"x"}'])('starts without presets when the saved value is %j', saved => {
+    localStorage.setItem('vuetorrent_filterPresets', saved)
+    expect(useFilterPresetStore().filterPresets).toEqual([])
+  })
+
+  test('keeps the valid presets and drops entries that are not objects', () => {
+    localStorage.setItem('vuetorrent_filterPresets', JSON.stringify({ filterPresets: [null, 'x', 3, { ...base, categoryFilter: ['tv'] }] }))
+
+    const presets = useFilterPresetStore().filterPresets
+
+    expect(presets).toHaveLength(1)
+    expect(presets[0]).toMatchObject({ id: 'id', categoryFilterInclude: ['tv'], categoryFilterExclude: [] })
+  })
 })
