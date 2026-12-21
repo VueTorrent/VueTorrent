@@ -1,9 +1,9 @@
 import { MaybeRefOrGetter, Ref, toValue } from 'vue'
 import type { TreeRow } from '@/types/vuetorrent'
 
-export type TreeKeyboardResult = { handled: false } | { handled: true; cursor: number; moved: boolean }
+export type TreeViewKeyboardNavigationResult = { handled: false } | { handled: true; cursor: number; moved: boolean }
 
-export interface UseTreeKeyboardOptions<T> {
+export interface UseTreeViewKeyboardNavigationOptions<T> {
   /** Expand the row. Called for ArrowRight. */
   expand: (row: TreeRow<T>, e: KeyboardEvent) => void
   /** Collapse the row, or its parent. Called for ArrowLeft. The rows are re-read afterwards. */
@@ -27,12 +27,12 @@ enum KeyNames {
 }
 
 /** Keyboard navigation over the visible rows of a tree. `cursor` holds the key of the current row. */
-export function useTreeKeyboard<T>(rows: MaybeRefOrGetter<TreeRow<T>[]>, cursor: Ref<string>, options: UseTreeKeyboardOptions<T>) {
+export function useTreeViewKeyboardNavigation<T>(rows: MaybeRefOrGetter<TreeRow<T>[]>, cursor: Ref<string>, options: UseTreeViewKeyboardNavigationOptions<T>) {
   function findCursor() {
     return toValue(rows).findIndex(row => row.key === cursor.value)
   }
 
-  function handle(e: KeyboardEvent): TreeKeyboardResult {
+  function handle(e: KeyboardEvent): TreeViewKeyboardNavigationResult {
     const pressedKey = e.key as KeyNames
     if (!Object.values(KeyNames).includes(pressedKey) || toValue(rows).length === 0) {
       return { handled: false }

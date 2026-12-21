@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, shallowRef, watch } from 'vue'
-import TreeView from '@/components/Core/TreeView'
+import TreeView from '@/components/Core/TreeView.vue'
 import { useI18nUtils } from '@/composables'
 import { formatCategoryCount } from '@/helpers'
 import { useCategoryStore, useDialogStore, useMaindataStore, useTagStore } from '@/stores'

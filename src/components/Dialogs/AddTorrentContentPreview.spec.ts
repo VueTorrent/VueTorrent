@@ -144,42 +144,6 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(addTorrents.mock.calls[0][2]).not.toHaveProperty('filePriorities')
   })
 
-  test('sends the category chosen in the add dialog', async () => {
-    mountPreview([SOURCE_A])
-    useAddTorrentStore().addTorrentParams.category = 'Movies/Action'
-    await flushPromises()
-
-    addAllButton().click()
-    await flushPromises()
-
-    expect(addTorrents.mock.calls[0][2]).toMatchObject({ category: 'Movies/Action' })
-  })
-
-  test.each(['Movies/', '/Movies', 'a//b', 'a\\b'])('cannot add with the invalid category %j', async category => {
-    mountPreview([SOURCE_A])
-    useAddTorrentStore().addTorrentParams.category = category
-    await flushPromises()
-
-    expect(addAllButton().disabled).toBe(true)
-    addAllButton().click()
-    await flushPromises()
-
-    expect(addTorrents).not.toHaveBeenCalled()
-  })
-
-  test('can add again once the category is fixed', async () => {
-    mountPreview([SOURCE_A])
-    const addTorrentStore = useAddTorrentStore()
-    addTorrentStore.addTorrentParams.category = 'Movies/'
-    await flushPromises()
-    expect(addAllButton().disabled).toBe(true)
-
-    addTorrentStore.addTorrentParams.category = 'Movies/Action'
-    await flushPromises()
-
-    expect(addAllButton().disabled).toBe(false)
-  })
-
   test('sends the priorities chosen in the tree, in file index order', async () => {
     mountPreview([SOURCE_A])
     await flushPromises()

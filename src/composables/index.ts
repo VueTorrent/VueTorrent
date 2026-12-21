@@ -19,8 +19,8 @@ import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 import { useTableResize } from './TableResize'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
-import { useTreeKeyboard } from './TreeKeyboard'
-import type { TreeKeyboardResult, UseTreeKeyboardOptions } from './TreeKeyboard'
+import { useTreeViewKeyboardNavigation } from './TreeViewKeyboardNavigation'
+import type { TreeViewKeyboardNavigationResult, UseTreeViewKeyboardNavigationOptions } from './TreeViewKeyboardNavigation'
 
 export type {
   ServerDirectoryFetcher,
@@ -28,11 +28,11 @@ export type {
   TorrentPreviewInput,
   TorrentPreviewLinkInput,
   TorrentPreviewStatus,
-  TreeKeyboardResult,
+  TreeViewKeyboardNavigationResult,
   UseFileTreeOptions,
   UseFileTreeReturn,
   UseServerPathTextBrowserReturn,
-  UseTreeKeyboardOptions,
+  UseTreeViewKeyboardNavigationOptions,
 }
 export {
   APP_BAR_CONTENT_HEIGHT,
@@ -58,6 +58,6 @@ export {
   useServerPathTextBrowser,
   useTimer,
   useTorrentBuilder,
-  useTreeKeyboard,
+  useTreeViewKeyboardNavigation,
   useServerPathVisualBrowser,
 }

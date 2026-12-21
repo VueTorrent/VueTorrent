@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
-import { useTreeKeyboard } from './TreeKeyboard'
+import { useTreeViewKeyboardNavigation } from './TreeViewKeyboardNavigation'
 import type { TreeRow } from '@/types/vuetorrent'
 
 function row(key: string, expandable = false, expanded = false): TreeRow<string> {
@@ -15,7 +15,7 @@ function setup(rows: TreeRow<string>[], cursorKey = rows[0]?.key ?? '') {
   const rowsRef = shallowRef(rows)
   const cursor = shallowRef(cursorKey)
   const options = { expand: vi.fn(), collapse: vi.fn(), activate: vi.fn(), onNavigate: vi.fn() }
-  const { handle } = useTreeKeyboard(rowsRef, cursor, options)
+  const { handle } = useTreeViewKeyboardNavigation(rowsRef, cursor, options)
   return { rowsRef, cursor, options, handle }
 }
 
@@ -23,7 +23,7 @@ function many() {
   return Array.from({ length: 8 }, (_, i) => row(`r${i}`))
 }
 
-describe('useTreeKeyboard', () => {
+describe('useTreeViewKeyboardNavigation', () => {
   it('ignores unknown keys and empty lists', () => {
     expect(setup(many()).handle(key('a'))).toEqual({ handled: false })
     expect(setup([]).handle(key('ArrowDown'))).toEqual({ handled: false })

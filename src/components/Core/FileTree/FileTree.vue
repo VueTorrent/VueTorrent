@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, provide, ref } from 'vue'
 import { fileTreeKey } from './context'
 import FileTreeNode from './FileTreeNode.vue'
-import TreeView from '@/components/Core/TreeView'
+import TreeView from '@/components/Core/TreeView.vue'
 import { fileTreeNodeAccessors, UseFileTreeReturn } from '@/composables'
 import { useDialogStore } from '@/stores'
 import { TreeNode } from '@/types/vuetorrent'

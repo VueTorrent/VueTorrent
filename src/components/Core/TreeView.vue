@@ -4,7 +4,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { VVirtualScroll } from 'vuetify/components/VVirtualScroll'
-import { useTreeKeyboard } from '@/composables'
+import { useTreeViewKeyboardNavigation } from '@/composables'
 import { flattenTree } from '@/helpers'
 import type { TreeRow } from '@/types/vuetorrent'
 
@@ -109,7 +109,7 @@ function onToggleClick(e: MouseEvent, row: TreeRow<T>) {
   toggle(row)
 }
 
-const { handle } = useTreeKeyboard(rows, cursorKey, {
+const { handle } = useTreeViewKeyboardNavigation(rows, cursorKey, {
   expand: row => {
     expandedKeys.value = new Set(expandedKeys.value).add(row.key)
   },

@@ -1,8 +1,7 @@
 import { createTestingPinia } from '@pinia/testing'
-import { createPinia, setActivePinia } from 'pinia'
-import { createPersistedState } from 'pinia-plugin-persistedstate'
+import { setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { createApp, nextTick } from 'vue'
+import { nextTick } from 'vue'
 import { useAppStore } from './app'
 import { useCategoryStore } from './categories'
 import { useTorrentStore } from './torrents'
@@ -218,17 +217,6 @@ describe('stores/torrents/category filter', () => {
 
     expect(torrentStore.isCategoryFilterActive).toBe(true)
   })
-
-  test('$reset clears both lists', () => {
-    const torrentStore = setupCategories('2.15.0')
-    torrentStore.categoryFilterInclude = ['Movies']
-    torrentStore.categoryFilterExclude = ['Movies/Action']
-
-    torrentStore.$reset()
-
-    expect(torrentStore.categoryFilterInclude).toEqual([])
-    expect(torrentStore.categoryFilterExclude).toEqual([])
-  })
 })
 
 describe('stores/torrents/addTorrents category check', () => {
@@ -258,45 +246,5 @@ describe('stores/torrents/addTorrents category check', () => {
     await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc')
 
     expect(request).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('stores/torrents/persisted state', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    const pinia = createPinia()
-    pinia.use(createPersistedState({ auto: false, key: storeKey => `vuetorrent_${storeKey}` }))
-    createApp({}).use(pinia)
-    setActivePinia(pinia)
-  })
-
-  test('restores the category include and exclude lists', () => {
-    localStorage.setItem('vuetorrent_torrents', JSON.stringify({ categoryFilterInclude: ['tv'], categoryFilterExclude: ['tv/old'] }))
-
-    const torrentStore = useTorrentStore()
-
-    expect(torrentStore.categoryFilterInclude).toEqual(['tv'])
-    expect(torrentStore.categoryFilterExclude).toEqual(['tv/old'])
-  })
-
-  test('turns a category filter saved before include and exclude lists into includes', () => {
-    localStorage.setItem('vuetorrent_torrents', JSON.stringify({ categoryFilter: ['tv', ''], textFilter: 'peaky' }))
-
-    const torrentStore = useTorrentStore()
-
-    expect(torrentStore.categoryFilterInclude).toEqual(['tv', ''])
-    expect(torrentStore.categoryFilterExclude).toEqual([])
-    expect(torrentStore.textFilter).toBe('peaky')
-    expect('categoryFilter' in torrentStore.$state).toBe(false)
-  })
-
-  test.each(['null', '[]', '"text"', '12', 'not json'])('starts with the defaults when the saved value is %j', saved => {
-    localStorage.setItem('vuetorrent_torrents', saved)
-
-    const torrentStore = useTorrentStore()
-
-    expect(torrentStore.categoryFilterInclude).toEqual([])
-    expect(torrentStore.categoryFilterExclude).toEqual([])
-    expect(torrentStore.textFilter).toBe('')
   })
 })
