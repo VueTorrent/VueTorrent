@@ -97,6 +97,7 @@ Checkout the [wiki](https://github.com/VueTorrent/VueTorrent/wiki/Installation)!
 - Extra features the default WebUI doesn't have
   - mobile friendly! (can be installed as a PWA)
   - Configureable Dashboard: choose which torrent properties are shown for both busy and completed torrents
+  - Customize the navbar branding text and colors in Settings > VueTorrent > General
 - Optimized for the latest version of qBittorrent
 - Additional backend for improved experience, [see the repo for more info](https://github.com/VueTorrent/vuetorrent-backend)
   - This is a work in progress, and is not required to use VueTorrent

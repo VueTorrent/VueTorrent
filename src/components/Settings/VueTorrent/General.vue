@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, readonly, ref , defineAsyncComponent } from 'vue'
 import { toast } from 'vue3-toastify'
+import { useTheme } from 'vuetify'
 import { useI18nUtils } from '@/composables'
 import { defaultDateFormat, defaultDurationFormat, FilterType, TitleOptions, TorrentDetailTab } from '@/constants/vuetorrent'
 import { downloadBlobData, openLink } from '@/helpers'
@@ -10,6 +11,7 @@ import { backend } from '@/services/backend'
 import { Github } from '@/services/Github'
 import { useAppStore, useDialogStore, useHistoryStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { DarkLegacy, DarkOled, DarkRedesigned, LightLegacy, LightRedesigned } from '@/themes'
+import { getVariables } from '@/themes/global'
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
@@ -17,6 +19,7 @@ const dialogStore = useDialogStore()
 const historyStore = useHistoryStore()
 const { filterType } = storeToRefs(useTorrentStore())
 const vueTorrentStore = useVueTorrentStore()
+const vuetifyTheme = useTheme()
 
 const github = new Github()
 
@@ -260,6 +263,39 @@ function openDurationFormatHelp() {
             :disabled="vueTorrentStore.uiTitleType !== TitleOptions.CUSTOM"
             hide-details
             :label="t('settings.vuetorrent.general.customTitle')" />
+        </v-col>
+
+        <v-col cols="12" md="6">
+          <div class="d-flex align-center ga-2">
+            <v-text-field v-model="vueTorrentStore.uiBrandPreText" hide-details :label="t('settings.vuetorrent.general.customBrandPreText')" />
+            <v-menu :close-on-content-click="false">
+              <template #activator="{ props }">
+                <v-btn v-bind="props" icon="mdi-palette" variant="outlined" :aria-label="t('settings.vuetorrent.general.customBrandPreColor')" :title="t('settings.vuetorrent.general.customBrandPreColor')" />
+              </template>
+              <v-card>
+                <v-color-picker :model-value="vueTorrentStore.uiBrandPreColor ?? getVariables(false).accent" @update:model-value="vueTorrentStore.uiBrandPreColor = $event" />
+                <v-card-actions>
+                  <v-btn @click="vueTorrentStore.uiBrandPreColor = null">{{ t('settings.vuetorrent.general.brandColorDefault') }}</v-btn>
+                </v-card-actions>
+              </v-card>
+            </v-menu>
+          </div>
+        </v-col>
+        <v-col cols="12" md="6">
+          <div class="d-flex align-center ga-2">
+            <v-text-field v-model="vueTorrentStore.uiBrandPostText" hide-details :label="t('settings.vuetorrent.general.customBrandPostText')" />
+            <v-menu :close-on-content-click="false">
+              <template #activator="{ props }">
+                <v-btn v-bind="props" icon="mdi-palette" variant="outlined" :aria-label="t('settings.vuetorrent.general.customBrandPostColor')" :title="t('settings.vuetorrent.general.customBrandPostColor')" />
+              </template>
+              <v-card>
+                <v-color-picker :model-value="vueTorrentStore.uiBrandPostColor ?? (vuetifyTheme.current.value.dark ? '#FFFFFF' : '#000000')" @update:model-value="vueTorrentStore.uiBrandPostColor = $event" />
+                <v-card-actions>
+                  <v-btn @click="vueTorrentStore.uiBrandPostColor = null">{{ t('settings.vuetorrent.general.brandColorDefault') }}</v-btn>
+                </v-card-actions>
+              </v-card>
+            </v-menu>
+          </div>
         </v-col>
 
         <v-col cols="12" md="6">

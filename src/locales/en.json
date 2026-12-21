@@ -1298,7 +1298,12 @@
     "vuetorrent": {
       "general": {
         "check_new": "Check for new version",
+        "brandColorDefault": "Use theme color",
         "currentVersion": "Current Version",
+        "customBrandPreText": "Brand text - first half",
+        "customBrandPostText": "Brand text - second half",
+        "customBrandPreColor": "Brand color - first half",
+        "customBrandPostColor": "Brand color - second half",
         "customTitle": "Custom title",
         "darkVariants": "Dark theme variant",
         "dateFormat": "Date Format",
