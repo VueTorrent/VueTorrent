@@ -814,7 +814,18 @@ export default class QBitProvider implements IProvider {
       savePath: cat.savePath,
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
+      ...this.categoryShareLimitParams(cat),
     }).then(res => res.data)
+  }
+
+  private categoryShareLimitParams(cat: Category) {
+    const params: Record<string, string | number> = {}
+    if (cat.ratioLimit !== undefined) params.ratioLimit = cat.ratioLimit
+    if (cat.seedingTimeLimit !== undefined) params.seedingTimeLimit = cat.seedingTimeLimit
+    if (cat.inactiveSeedingTimeLimit !== undefined) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
+    if (cat.shareLimitsMode !== undefined) params.shareLimitsMode = cat.shareLimitsMode
+    if (cat.shareLimitAction !== undefined) params.shareLimitAction = cat.shareLimitAction
+    return params
   }
 
   async setCategory(hashes: string[], category: string): Promise<void> {
@@ -830,6 +841,7 @@ export default class QBitProvider implements IProvider {
       savePath: cat.savePath,
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
+      ...this.categoryShareLimitParams(cat),
     }
 
     return this.post('/torrents/editCategory', params).then(res => res.data)

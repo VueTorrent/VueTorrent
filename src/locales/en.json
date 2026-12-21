@@ -371,6 +371,12 @@
       "nameRequired": "Category name is required",
       "oldName": "Old category name",
       "savePath": "Save Path",
+      "shareLimits": {
+        "custom": "Custom",
+        "invalid": "Must be 0 or more",
+        "title": "Share limits",
+        "unlimited": "Unlimited"
+      },
       "title": {
         "create": "Create Category",
         "edit": "Edit Category"
