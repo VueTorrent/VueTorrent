@@ -17,7 +17,7 @@ import {
   TorrentDetailTab,
   TorrentProperty,
 } from '@/constants/vuetorrent'
-import { jsonDeserialize, jsonSerialize } from '@/helpers'
+import { jsonDeserialize, jsonSerialize } from '@/helpers/json'
 import { applyLocale } from '@/helpers/locale'
 import { DarkLegacy, LightLegacy } from '@/themes'
 import type { SearchPreset, SearchSortBy } from '@/types/vuetorrent'
@@ -36,6 +36,10 @@ export const useVueTorrentStore = defineStore(
     const deleteWithFiles = ref(false)
     const uiTitleType = ref(TitleOptions.DEFAULT)
     const uiTitleCustom = ref('')
+    const uiBrandPreText = ref('Vue')
+    const uiBrandPostText = ref('Torrent')
+    const uiBrandPreColor = ref<string | null>(null)
+    const uiBrandPostColor = ref<string | null>(null)
     const hideChipIfUnset = ref(false)
     const enableRatioColors = ref(true)
     const enableHashColors = ref(true)
@@ -301,6 +305,10 @@ export const useVueTorrentStore = defineStore(
       showSpeedInTitle,
       uiTitleType,
       uiTitleCustom,
+      uiBrandPreText,
+      uiBrandPostText,
+      uiBrandPreColor,
+      uiBrandPostColor,
       useBinarySize,
       useBitSpeed,
       useIdForRssLinks,
@@ -357,6 +365,10 @@ export const useVueTorrentStore = defineStore(
         deleteWithFiles.value = false
         uiTitleType.value = TitleOptions.DEFAULT
         uiTitleCustom.value = ''
+        uiBrandPreText.value = 'Vue'
+        uiBrandPostText.value = 'Torrent'
+        uiBrandPreColor.value = null
+        uiBrandPostColor.value = null
         hideChipIfUnset.value = false
         enableRatioColors.value = true
         enableRawValueTooltips.value = true
