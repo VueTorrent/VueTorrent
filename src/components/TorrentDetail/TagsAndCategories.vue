@@ -45,7 +45,7 @@ async function toggleTag(tag: string) {
             <v-list-subheader>{{ $t('torrentDetail.tagsAndCategories.categories') }}</v-list-subheader>
 
             <v-list-item
-              v-for="category in categoryStore.categories"
+              v-for="category in categoryStore.categoryNodes"
               :key="category.name"
               variant="text"
               color="accent"

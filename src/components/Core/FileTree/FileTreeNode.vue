@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { vOnLongPress } from '@vueuse/components'
 import { computed, inject, toValue } from 'vue'
-import { useDisplay } from 'vuetify'
 import { fileTreeKey } from './context'
 import RawNumberTooltip from '@/components/Core/RawNumberTooltip.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
@@ -11,32 +9,20 @@ import { TreeNode } from '@/types/vuetorrent'
 
 const props = defineProps<{
   node: TreeNode
-}>()
-
-defineEmits<{
-  rightClick: [e: MouseEvent, node: TreeNode]
+  expanded: boolean
+  toggle: () => void
 }>()
 
 const folderColor = '#ffe476'
 
-const { mobile } = useDisplay()
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
 
 const context = inject(fileTreeKey)
 if (!context) throw new Error('FileTreeNode must be used inside a FileTree')
 const { tree } = context
-const { internalSelection, openedItems } = tree
 
 const showProgress = computed(() => toValue(context.showProgress))
-
-const depth = computed(() => {
-  if (props.node.fullName === '') return 0
-
-  const effectiveDepth = props.node.fullName.split('/').length
-  const depthStep = mobile.value ? 12 : 24
-  return effectiveDepth * depthStep
-})
 
 function getNodeColor(node: TreeNode) {
   if (!node.wanted) {
@@ -62,15 +48,7 @@ function getNodeDeepCount(node: TreeNode) {
 </script>
 
 <template>
-  <div
-    v-on-long-press="e => $emit('rightClick', e, node)"
-    data-custom-context-menu
-    :class="['d-flex flex-column py-2 pr-3', node.isSelected(internalSelection) ? 'selected' : '']"
-    :style="`padding-left: ${depth}px`"
-    :title="showProgress ? `${formatPercent(node.progress)} / ${formatPercent(node.availability)}` : undefined"
-    @click.stop="tree.select($event, node)"
-    @contextmenu="$emit('rightClick', $event, node)"
-    @dblclick.stop="tree.toggleSelection(node)">
+  <div class="d-flex flex-column py-2 pr-3" :title="showProgress ? `${formatPercent(props.node.progress)} / ${formatPercent(props.node.availability)}` : undefined">
     <div class="d-flex">
       <!-- Selection checkbox -->
       <div class="d-flex align-center cursor-pointer" @click.stop="tree.toggleSelection(node)">
@@ -80,11 +58,9 @@ function getNodeDeepCount(node: TreeNode) {
       </div>
 
       <!-- Node icon -->
-      <div v-if="node.type === 'folder'" class="d-flex align-center spacer cursor-pointer" @click="tree.toggleNode($event, node)">
-        <v-icon>{{ openedItems.has(node.fullName) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-
+      <div v-if="node.type === 'folder'" class="d-flex align-center spacer cursor-pointer" @click.stop="toggle()">
         <v-icon v-if="node.fullName === ''" icon="mdi-file-tree" />
-        <v-icon v-else-if="openedItems.has(node.fullName)" icon="mdi-folder-open" :color="folderColor" />
+        <v-icon v-else-if="expanded" icon="mdi-folder-open" :color="folderColor" />
         <v-icon v-else icon="mdi-folder" :color="folderColor" />
       </div>
       <div v-else class="d-flex align-center spacer">
@@ -141,15 +117,5 @@ function getNodeDeepCount(node: TreeNode) {
 .spacer {
   margin-left: 8px;
   margin-right: 16px;
-}
-
-[class*='v-theme--dark-'] .selected {
-  background-color: rgb(var(--v-theme-surface));
-  filter: brightness(135%);
-}
-
-[class*='v-theme--light-'] .selected {
-  background-color: rgb(var(--v-theme-surface));
-  filter: brightness(75%);
 }
 </style>

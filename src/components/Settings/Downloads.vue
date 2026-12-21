@@ -7,13 +7,17 @@ import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { ScanDirs, ScanDirsEnum } from '@/constants/qbit/AppPreferences'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { useAppStore, usePreferenceStore } from '@/stores'
+import { useAppStore, useCategoryStore, usePreferenceStore } from '@/stores'
 
 type MonitoredFolder = { monitoredFolderPath: string; saveType: ScanDirs | -1; otherPath: string }
 
 const { t } = useI18nUtils()
 const appStore = useAppStore()
+const categoryStore = useCategoryStore()
 const { draft: pref } = storeToRefs(usePreferenceStore())
+
+/** @since WebAPI >= v2.9.0 (qBittorrent 4.6.0), removed in WebAPI >= v2.15.0 (qBittorrent 5.2.0) */
+const hasSubcategoriesOption = computed(() => categoryStore.subcategoriesMode === 'optional')
 
 const autoDeleteModeOptions = [
   { title: t('constants.auto_delete_mode.never'), value: AppPreferences.AutoDeleteMode.NEVER },
@@ -255,6 +259,10 @@ defineExpose({
 
         <v-col v-if="appStore.usesQbit5" cols="12" class="py-0">
           <v-checkbox v-model="pref!.use_category_paths_in_manual_mode" hide-details :label="t('settings.downloads.saveManagement.useCategoryPathInManualMode')" />
+        </v-col>
+
+        <v-col v-if="hasSubcategoriesOption" cols="12" class="py-0">
+          <v-checkbox v-model="pref!.use_subcategories" hide-details :label="t('settings.downloads.saveManagement.useSubcategories')" />
         </v-col>
 
         <v-col cols="12">

@@ -15,3 +15,13 @@ export function jsonDeserialize(value: string): Record<string, any> {
   }
   return state
 }
+
+/** Parse a persisted state. Anything that is not a JSON object is treated as no state. */
+export function parsePersistedObject(value: string): Record<string, any> {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}

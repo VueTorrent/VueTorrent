@@ -2,11 +2,11 @@ import { useArrayFilter, whenever } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, MaybeRefOrGetter, ref, shallowRef, toValue, triggerRef } from 'vue'
 import { useAppStore } from './app'
-
+import { useCategoryStore } from './categories'
 import { useTrackerStore } from './trackers'
 import { useSearchQuery, useTorrentBuilder } from '@/composables'
 import { comparatorMap, FilterType, MAX_TORRENT_FILE_SIZE, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
-import { reuseIfSame, reuseIfSameRecord, sortFromPrevious } from '@/helpers'
+import { createCategoryMatcher, isValidCategoryName, migrateLegacyCategoryFilter, parsePersistedObject, reuseIfSame, reuseIfSameRecord, sortFromPrevious } from '@/helpers'
 import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
@@ -97,9 +97,10 @@ export const useTorrentStore = defineStore(
     )
 
     const isCategoryFilterActive = shallowRef(true)
-    const categoryFilter = ref<string[]>([])
+    const categoryFilterInclude = ref(new Array<string>())
+    const categoryFilterExclude = ref(new Array<string>())
     whenever(
-      () => categoryFilter.value.length === 0,
+      () => categoryFilterInclude.value.length + categoryFilterExclude.value.length === 0,
       () => (isCategoryFilterActive.value = true)
     )
 
@@ -162,8 +163,10 @@ export const useTorrentStore = defineStore(
     function matchStatus(t: VtTorrent): boolean {
       return statusFilter.value.includes(t.state)
     }
+    // Read lazily: the category store depends on this one.
+    const categoryMatcher = computed(() => createCategoryMatcher(categoryFilterInclude.value, categoryFilterExclude.value, useCategoryStore().subcategoriesEnabled))
     function matchCategory(t: VtTorrent): boolean {
-      return categoryFilter.value.includes(t.category)
+      return categoryMatcher.value(t.category)
     }
     function matchTag(t: VtTorrent): boolean {
       function matcher(tag: string | null) {
@@ -214,7 +217,7 @@ export const useTorrentStore = defineStore(
       if (statusFilter.value.length > 0 && isStatusFilterActive.value) {
         matchResults.push(matchStatus(torrent))
       }
-      if (categoryFilter.value.length > 0 && isCategoryFilterActive.value) {
+      if (categoryFilterInclude.value.length + categoryFilterExclude.value.length > 0 && isCategoryFilterActive.value) {
         matchResults.push(matchCategory(torrent))
       }
       if (tagFilterInclude.value.length + tagFilterExclude.value.length > 0 && isTagFilterActive.value) {
@@ -319,6 +322,11 @@ export const useTorrentStore = defineStore(
     }
 
     async function addTorrents(torrents: File[], urls: string | string[], payload?: AddTorrentPayload) {
+      // qBittorrent silently drops on invalid category.
+      if (!isValidCategoryName(payload?.category ?? '')) {
+        throw new Error(`"${payload?.category}" is not a valid category name`)
+      }
+
       const torrentCopies = await prepareTorrentFiles(torrents)
       const links = Array.isArray(urls) ? urls.join('\n') : urls
       return qbit.addTorrents(torrentCopies, links, payload)
@@ -410,7 +418,8 @@ export const useTorrentStore = defineStore(
       isTrackerFilterActive,
       textFilter,
       statusFilter,
-      categoryFilter,
+      categoryFilterInclude,
+      categoryFilterExclude,
       tagFilterInclude,
       tagFilterExclude,
       trackerFilterInclude,
@@ -462,7 +471,8 @@ export const useTorrentStore = defineStore(
         statusFilter.value = []
 
         isCategoryFilterActive.value = true
-        categoryFilter.value = []
+        categoryFilterInclude.value = []
+        categoryFilterExclude.value = []
 
         isTagFilterActive.value = true
         tagFilterInclude.value = []
@@ -477,7 +487,15 @@ export const useTorrentStore = defineStore(
     }
   },
   {
-    persist: [{ storage: localStorage }],
+    persist: [
+      {
+        storage: localStorage,
+        serializer: {
+          serialize: state => JSON.stringify(state),
+          deserialize: value => migrateLegacyCategoryFilter(parsePersistedObject(value)),
+        },
+      },
+    ],
   }
 )
 

@@ -57,8 +57,12 @@ export default interface ServerState {
   up_rate_limit: number
   /** Whether alt speed limit modifier is enabled */
   use_alt_speed_limits: boolean
-  /** Whether sub-categories should be iterpreted separately */
-  use_subcategories: boolean
+  /**
+   * Whether sub-categories should be interpreted separately.
+   * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0)
+   * @deprecated Removed in WebAPI >= v2.15.0 (qBittorrent 5.2.0), subcategories are always enabled.
+   */
+  use_subcategories?: boolean
   /** TODO */
   write_cache_overload: string
 }

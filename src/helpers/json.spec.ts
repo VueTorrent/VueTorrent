@@ -1,4 +1,4 @@
-import { jsonDeserialize, jsonSerialize } from './json'
+import { jsonDeserialize, jsonSerialize, parsePersistedObject } from './json'
 
 describe('helpers/json', () => {
   describe('jsonSerialize', () => {
@@ -67,5 +67,15 @@ describe('helpers/json', () => {
       expect(state.myObject).toEqual({ a: 1 })
       expect(state.myArray).toEqual([1, 2, 3])
     })
+  })
+})
+
+describe('helpers/json parsePersistedObject', () => {
+  test('returns a saved object as it is', () => {
+    expect(parsePersistedObject('{"a":1,"b":[1,2]}')).toEqual({ a: 1, b: [1, 2] })
+  })
+
+  test.each(['null', '[]', '[1,2]', '"text"', '12', 'true', 'not json', '{"a":', ''])('treats %j as no state', value => {
+    expect(parsePersistedObject(value)).toEqual({})
   })
 })

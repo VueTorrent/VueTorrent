@@ -23,6 +23,10 @@ const { filterPresets, activeFilterPresetId } = storeToRefs(filterPresetStore)
 type SummaryValue = { text: string; icon?: string }
 type SummaryItem = { key: string; label: string; color: string; values: SummaryValue[] }
 
+function getCategoryLabel(category: string) {
+  return category === '' ? t('navbar.side.filters.category.empty') : category
+}
+
 function getTagLabel(tag: string | null) {
   return tag === null ? t('navbar.side.filters.tag.empty') : tag
 }
@@ -45,12 +49,15 @@ function getSummary(preset: FilterPreset) {
       values: preset.statusFilter.map(state => ({ text: getTorrentStateString(state) })),
     })
   }
-  if (preset.categoryFilter.length) {
+  if (preset.categoryFilterInclude.length + preset.categoryFilterExclude.length) {
     items.push({
       key: 'category',
       label: t('navbar.top.quick_filters.summary.category'),
       color: 'active-category',
-      values: preset.categoryFilter.map(category => ({ text: category === '' ? t('navbar.side.filters.category.empty') : category })),
+      values: [
+        ...preset.categoryFilterInclude.map(category => ({ text: getCategoryLabel(category), icon: 'mdi-filter-plus' })),
+        ...preset.categoryFilterExclude.map(category => ({ text: getCategoryLabel(category), icon: 'mdi-filter-minus' })),
+      ],
     })
   }
   if (preset.tagFilterInclude.length + preset.tagFilterExclude.length) {

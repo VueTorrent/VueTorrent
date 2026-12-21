@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, reactive, ref, shallowRef, triggerRef } from 'vue'
 import { useAppStore } from './app'
 import { usePreferenceStore } from './preferences'
-import { SEED_MODE_WEBAPI_VERSION, seedModePayload } from '@/helpers'
+import { isValidCategoryName, SEED_MODE_WEBAPI_VERSION, seedModePayload } from '@/helpers'
 import { AddTorrentParams } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
 
@@ -24,6 +24,8 @@ export const useAddTorrentStore = defineStore(
       sequentialDownload: false,
     })
     const addTorrentParams = reactive<AddTorrentParams>({})
+
+    const isCategoryValid = computed(() => isValidCategoryName(addTorrentParams.category ?? ''))
 
     const pendingTorrentsCount = computed(() => files.value.length + urls.value.split('\n').filter(url => url.trim() !== '').length)
 
@@ -120,6 +122,7 @@ export const useAddTorrentStore = defineStore(
       urls,
       form,
       addTorrentParams,
+      isCategoryValid,
       pendingTorrentsCount,
       pushTorrentToQueue,
       buildPayload,

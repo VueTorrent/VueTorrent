@@ -1,3 +1,4 @@
+import type CategoryNode from './CategoryNode'
 import Cookie from './Cookie'
 import type FilterPreset from './FilterPreset'
 import type { RightClickMenuEntryType } from './RightClickMenuEntryType'
@@ -17,6 +18,7 @@ import type SidebarWidget from './SidebarWidget'
 import type Torrent from './Torrent'
 import { TreeFile, TreeFolder, isNodeFile, isNodeFolder } from './TreeObjects'
 import type { FileTreeSource, TreeNode } from './TreeObjects'
+import type { TreeRow } from './TreeView'
 
 export {
   Cookie,
@@ -32,6 +34,7 @@ export {
   isNodeFolder,
 }
 export type {
+  CategoryNode,
   FileTreeSource,
   FilterPreset,
   RssArticle,
@@ -43,6 +46,7 @@ export type {
   SearchSortBy,
   Torrent,
   TreeNode,
+  TreeRow,
   RightClickMenuEntryType,
   RightClickProperties,
   SearchResult,

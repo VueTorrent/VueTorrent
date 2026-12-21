@@ -5,10 +5,18 @@ import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType } from '@/constants/vuetorrent'
 import { arrayRemove } from '@/helpers'
 
+type Item = {
+  title: string
+  value: T
+  /** Set when the value is implicitly included or excluded through `source`, e.g. a parent category. */
+  inherited?: { state: FilterState.INCLUDED | FilterState.EXCLUDED; source: string }
+  tooltip?: string
+}
+
 defineProps<{
   title: string
-  items: { title: string; value: T }[]
-  filterType: FilterType
+  items: Item[]
+  filterType?: FilterType
 }>()
 
 defineEmits<{
@@ -33,20 +41,31 @@ function getValueState(value: T) {
   }
 }
 
-function getIcon(value: T) {
-  switch (getValueState(value)) {
+function getInherited(item: Item) {
+  return getValueState(item.value) === FilterState.DISABLED ? item.inherited : undefined
+}
+
+function getDisplayedState(item: Item) {
+  const state = getValueState(item.value)
+  return state === FilterState.DISABLED ? (getInherited(item)?.state ?? state) : state
+}
+
+function getIcon(item: Item) {
+  const inherited = getInherited(item) !== undefined
+
+  switch (getDisplayedState(item)) {
     case FilterState.INCLUDED:
-      return 'mdi-plus-box'
+      return inherited ? 'mdi-plus-box-outline' : 'mdi-plus-box'
     case FilterState.EXCLUDED:
-      return 'mdi-minus-box'
+      return inherited ? 'mdi-minus-box-outline' : 'mdi-minus-box'
     case FilterState.DISABLED:
     default:
       return 'mdi-checkbox-blank-outline'
   }
 }
 
-function getClassColor(value: T) {
-  switch (getValueState(value)) {
+function getClassColor(item: Item) {
+  switch (getDisplayedState(item)) {
     case FilterState.INCLUDED:
       return 'text-green'
     case FilterState.EXCLUDED:
@@ -54,6 +73,12 @@ function getClassColor(value: T) {
     default:
       return undefined
   }
+}
+
+function getInheritedLabel(item: Item) {
+  const inherited = getInherited(item)
+  if (!inherited) return undefined
+  return t(inherited.state === FilterState.INCLUDED ? 'navbar.side.filters.inherited.include' : 'navbar.side.filters.inherited.exclude', { name: inherited.source })
 }
 
 function toggleValue(value: T) {
@@ -78,6 +103,14 @@ function disableFilter(value: T) {
   arrayRemove(includeValues.value, value)
   arrayRemove(excludeValues.value, value)
 }
+
+/** The autocomplete changes its selection with the keyboard (Backspace, Delete, Enter). The clicks are handled by `toggleValue`. */
+function onSelectionChange(values: T[]) {
+  const selected = [...includeValues.value, ...excludeValues.value]
+
+  selected.filter(value => !values.includes(value)).forEach(disableFilter)
+  values.filter(value => !selected.includes(value)).forEach(toggleValue)
+}
 </script>
 
 <template>
@@ -95,8 +128,9 @@ function disableFilter(value: T) {
       density="compact"
       hide-details
       multiple
-      variant="solo">
-      <template #prepend>
+      variant="solo"
+      @update:model-value="onSelectionChange">
+      <template v-if="filterType !== undefined" #prepend>
         <v-tooltip location="right" :text="t(filterType === FilterType.CONJUNCTIVE ? 'constants.filter_type.conjunctive' : 'constants.filter_type.disjunctive')">
           <template #activator="{ props: tooltipProps }">
             <button
@@ -127,13 +161,17 @@ function disableFilter(value: T) {
       <template #item="{ item, props: itemProps }">
         <v-list-item
           v-on-long-press="() => disableFilter(item.value)"
-          v-bind="itemProps"
+          v-bind="{ ...itemProps, onClick: undefined }"
           data-custom-context-menu
-          :class="getClassColor(item.value)"
+          :class="[getClassColor(item), { 'inherited-state': getInherited(item) }]"
           @click="toggleValue(item.value)"
           @contextmenu="disableFilter(item.value)">
           <template #prepend>
-            <v-icon :icon="getIcon(item.value)" />
+            <v-icon :icon="getIcon(item)" :title="getInheritedLabel(item)" :aria-label="getInheritedLabel(item)" />
+          </template>
+          <template #title>
+            {{ item.title }}
+            <v-tooltip v-if="item.tooltip" activator="parent" location="right" :text="item.tooltip" />
           </template>
         </v-list-item>
       </template>
@@ -158,6 +196,10 @@ function disableFilter(value: T) {
 .filter-type-button:focus-visible {
   outline: 2px solid rgb(var(--v-theme-on-secondary));
   outline-offset: 2px;
+}
+
+.inherited-state {
+  opacity: 0.85;
 }
 
 .text-nowrap-hide {

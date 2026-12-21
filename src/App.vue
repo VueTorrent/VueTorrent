@@ -8,7 +8,7 @@ import Navbar from './components/Navbar/Navbar.vue'
 import Sidebar from './components/Navbar/Sidebar.vue'
 import { useBackendSync, useI18nUtils, useNumberFormatter } from './composables'
 import { TitleOptions } from './constants/vuetorrent'
-import { formatPercent } from './helpers'
+import { formatPercent, migrateLegacyFilterPresets } from './helpers'
 import { backend } from './services/backend'
 import {
   useAddTorrentStore,
@@ -54,6 +54,7 @@ const backendSyncObjects = [
   }),
   useBackendSync(filterPresetStore, 'vuetorrent_filterPresets', {
     whitelist: ['filterPresets'],
+    migrate: migrateLegacyFilterPresets,
   }),
   useBackendSync(sidebarStore, 'vuetorrent_sidebarSettings', {
     migrate: migrateBackendState,

@@ -38,6 +38,8 @@ export const useMaindataStore = defineStore('maindata', () => {
       serverState.value = { ...serverState.value, ...obj }
     }
 
+    categoryStore.serverUseSubcategories = serverState.value?.use_subcategories
+
     navbarStore.pushTimeData()
     navbarStore.pushDownloadData(serverState.value?.dl_info_speed ?? 0)
     navbarStore.pushUploadData(serverState.value?.up_info_speed ?? 0)
