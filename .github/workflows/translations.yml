@@ -31,6 +31,22 @@ jobs:
           unzip -o -d ./src/locales locales.zip
           rm locales.zip
 
+      - name: Detect keys removed from en.json
+        id: guard
+        run: |
+          keys() { jq -r '[paths(scalars) | map(tostring) | join(".")] | .[]' "$1" | LC_ALL=C sort; }
+          git show HEAD:src/locales/en.json > "$RUNNER_TEMP/en.base.json"
+          removed=$(LC_ALL=C comm -23 <(keys "$RUNNER_TEMP/en.base.json") <(keys src/locales/en.json))
+          {
+            if [ -n "$removed" ]; then
+              echo '> [!CAUTION]'
+              echo '> This Tolgee export removes the following keys from `en.json` (it is probably missing them):'
+              echo '>'
+              echo "$removed" | sed 's/.*/> - `&`/'
+            fi
+          } > "$RUNNER_TEMP/pr-body.md"
+          echo "removed=$([ -n "$removed" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Update locales metadata
         uses: VueTorrent/tolgee-action@main
         with:
@@ -47,3 +63,5 @@ jobs:
           branch: 'update-tolgee-translations'
           title: 'chore: update translations'
           delete-branch: true
+          draft: ${{ steps.guard.outputs.removed == 'true' }}
+          body-path: ${{ runner.temp }}/pr-body.md
