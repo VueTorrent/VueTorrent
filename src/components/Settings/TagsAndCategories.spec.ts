@@ -78,7 +78,7 @@ function openTooltips() {
   return [...document.body.querySelectorAll('.v-tooltip.v-overlay--active .v-overlay__content')].map(tooltip =>
     [...tooltip.childNodes]
       .filter(node => node.nodeType !== Node.COMMENT_NODE)
-      .map(node => node.textContent.trim())
+      .map(node => node.textContent?.trim() ?? '')
       .filter(line => line !== '')
   )
 }
