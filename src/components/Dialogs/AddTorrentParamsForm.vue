@@ -106,22 +106,38 @@ const inheritsParentSavePath = computed(() => categoryStore.subcategoriesEnabled
 /** @since WebAPI >= v2.16.0 (qBittorrent 5.3.0) */
 const folderNameRules = computed(() => resolveFolderNameRules(appStore.isWebApiVersionAtLeast))
 
-function onCategoryChanged() {
-  if (!form.value.use_auto_tmm && savePathEdited.value) return
-
-  const name = form.value.category
+function getCategorySavePath(name?: string) {
   const category = categoryStore.getCategoryFromName(name)
   if (category && category.savePath.length > 0) {
-    form.value.save_path = category.savePath
-  } else if (name && isValidCategoryName(name) && inheritsParentSavePath.value) {
-    // Also for a name that does not exist yet: qBittorrent creates the category and its parents with that path.
-    form.value.save_path = resolveCategorySavePath(
+    return category.savePath
+  }
+  if (name && isValidCategoryName(name) && inheritsParentSavePath.value) {
+    // qBittorrent also derives paths for categories that do not exist yet.
+    return resolveCategorySavePath(
       name,
       categoryName => categoryStore.getCategoryFromName(categoryName)?.savePath,
       preferenceStore.preferences!.save_path,
       segment => toServerFolderName(segment, folderNameRules.value, appStore.buildInfo?.platform)
     )
-  } else if (!category) {
+  }
+}
+
+function onAutomaticModeChanged(automatic: boolean | null) {
+  if (automatic) return
+  const path = getCategorySavePath(form.value.category)
+  if (path !== undefined && form.value.save_path === path) {
+    savePathEdited.value = true
+  }
+}
+
+function onCategoryChanged() {
+  if (!form.value.use_auto_tmm && savePathEdited.value) return
+
+  const name = form.value.category
+  const path = getCategorySavePath(name)
+  if (path !== undefined) {
+    form.value.save_path = path
+  } else if (!categoryStore.getCategoryFromName(name)) {
     form.value.save_path = preferenceStore.preferences!.save_path
   }
 }
@@ -131,7 +147,11 @@ function saveFields() {
   savePathField.value?.saveValueToHistory()
 }
 
-defineExpose({ saveFields, isCategoryValid })
+function resetSavePathEdited() {
+  savePathEdited.value = false
+}
+
+defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
 </script>
 
 <template>
@@ -257,7 +277,13 @@ defineExpose({ saveFields, isCategoryValid })
       <v-checkbox v-model="form.seed_mode" :label="t('dialogs.add.params.skip_checking')" color="accent" density="compact" hide-details />
     </v-col>
     <v-col cols="12" md="6">
-      <v-checkbox v-model="form.use_auto_tmm" :label="t('dialogs.add.params.use_auto_tmm')" color="accent" density="compact" hide-details />
+      <v-checkbox
+        v-model="form.use_auto_tmm"
+        :label="t('dialogs.add.params.use_auto_tmm')"
+        color="accent"
+        density="compact"
+        hide-details
+        @update:model-value="onAutomaticModeChanged" />
     </v-col>
     <v-col v-if="appStore.isFeatureAvailable('5.1.0')" cols="12" md="6">
       <v-checkbox v-model="form.forced" :label="t('dialogs.add.params.forced')" color="accent" density="compact" hide-details />
