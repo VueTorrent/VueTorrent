@@ -1,9 +1,17 @@
 import { createTestingPinia } from '@pinia/testing'
-import { setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { createPersistedState } from 'pinia-plugin-persistedstate'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { createApp } from 'vue'
 import { useFilterPresetStore } from './filterPresets'
 import { useTorrentStore } from './torrents'
+import { useBackendSync } from '@/composables/BackendSync'
 import { FilterType, TorrentState } from '@/constants/vuetorrent'
+import { migrateLegacyFilterPresets } from '@/helpers'
+
+const backendMock = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }))
+
+vi.mock('@/services/backend', () => ({ backend: backendMock }))
 
 beforeEach(() => {
   setActivePinia(createTestingPinia({ stubActions: false }))
@@ -12,7 +20,8 @@ beforeEach(() => {
 function setupFilters(torrents: ReturnType<typeof useTorrentStore>) {
   torrents.textFilter = 'peaky'
   torrents.statusFilter = [TorrentState.UPLOADING, TorrentState.UL_STALLED]
-  torrents.categoryFilter = ['tv']
+  torrents.categoryFilterInclude = ['tv']
+  torrents.categoryFilterExclude = ['tv/old']
   torrents.tagFilterInclude = ['hd']
   torrents.tagFilterExclude = ['1080p']
   torrents.tagFilterType = FilterType.CONJUNCTIVE
@@ -125,7 +134,8 @@ describe('stores/filterPresets', () => {
     expect(preset.name).toBe('Peaky Blinders')
     expect(preset.textFilter).toBe('peaky')
     expect(preset.statusFilter).toEqual([TorrentState.UPLOADING, TorrentState.UL_STALLED])
-    expect(preset.categoryFilter).toEqual(['tv'])
+    expect(preset.categoryFilterInclude).toEqual(['tv'])
+    expect(preset.categoryFilterExclude).toEqual(['tv/old'])
     expect(preset.tagFilterInclude).toEqual(['hd'])
     expect(preset.tagFilterExclude).toEqual(['1080p'])
     expect(preset.tagFilterType).toBe(FilterType.CONJUNCTIVE)
@@ -180,7 +190,8 @@ describe('stores/filterPresets', () => {
     const preset = presets.saveFilterPreset('Without states')
 
     expect(preset.textFilter).toBe('peaky')
-    expect(preset.categoryFilter).toEqual(['tv'])
+    expect(preset.categoryFilterInclude).toEqual(['tv'])
+    expect(preset.categoryFilterExclude).toEqual(['tv/old'])
     expect(preset.statusFilter).toEqual([])
     expect(preset.tagFilterInclude).toEqual([])
     expect(preset.tagFilterExclude).toEqual([])
@@ -236,9 +247,42 @@ describe('stores/filterPresets', () => {
     const preset = presets.saveFilterPreset('Peaky Blinders')
 
     presets.applyFilterPreset(preset.id)
-    torrents.categoryFilter.push('movies')
+    torrents.categoryFilterInclude.push('movies')
+    torrents.categoryFilterExclude.push('movies/old')
 
-    expect(presets.filterPresets[0].categoryFilter).toEqual(['tv'])
+    expect(presets.filterPresets[0].categoryFilterInclude).toEqual(['tv'])
+    expect(presets.filterPresets[0].categoryFilterExclude).toEqual(['tv/old'])
+  })
+
+  test('applies and matches the category include and exclude lists', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    setupFilters(torrents)
+    const preset = presets.saveFilterPreset('Categories')
+
+    presets.clearFilters()
+    expect(torrents.categoryFilterInclude).toEqual([])
+    expect(torrents.categoryFilterExclude).toEqual([])
+    expect(presets.activeFilterPresetId).toBeNull()
+
+    presets.applyFilterPreset(preset.id)
+    expect(torrents.categoryFilterInclude).toEqual(['tv'])
+    expect(torrents.categoryFilterExclude).toEqual(['tv/old'])
+    expect(presets.activeFilterPresetId).toBe(preset.id)
+
+    torrents.categoryFilterExclude = []
+    expect(presets.activeFilterPresetId).toBeNull()
+  })
+
+  test('a category exclude alone counts as a filter and is saved without its disabled state', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    torrents.categoryFilterExclude = ['tv/old']
+    expect(presets.hasAnyFilter).toBe(true)
+
+    torrents.isCategoryFilterActive = false
+    expect(presets.hasAnyFilter).toBe(false)
+    expect(presets.saveFilterPreset('Disabled', true)).toMatchObject({ categoryFilterInclude: [], categoryFilterExclude: [] })
   })
 
   test('ignores unknown preset ids', () => {
@@ -328,5 +372,144 @@ describe('stores/filterPresets', () => {
 
     expect(presets.filterPresets).toHaveLength(1)
     expect(presets.hasAnyFilter).toBe(false)
+  })
+})
+
+describe('stores/filterPresets/persisted state', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    const pinia = createPinia()
+    pinia.use(createPersistedState({ auto: false, key: storeKey => `vuetorrent_${storeKey}` }))
+    createApp({}).use(pinia)
+    setActivePinia(pinia)
+  })
+
+  const base = {
+    id: 'id',
+    name: 'Saved',
+    filterType: FilterType.CONJUNCTIVE,
+    textFilter: '',
+    statusFilter: [],
+    tagFilterInclude: [],
+    tagFilterExclude: [],
+    tagFilterType: FilterType.DISJUNCTIVE,
+  }
+
+  test('restores saved presets with category include and exclude lists', () => {
+    const saved = { ...base, categoryFilterInclude: ['tv'], categoryFilterExclude: ['tv/old'] }
+    localStorage.setItem('vuetorrent_filterPresets', JSON.stringify({ filterPresets: [saved] }))
+
+    expect(useFilterPresetStore().filterPresets).toEqual([saved])
+  })
+
+  test('turns presets saved with a single category list into includes', () => {
+    localStorage.setItem(
+      'vuetorrent_filterPresets',
+      JSON.stringify({
+        filterPresets: [
+          { ...base, categoryFilter: ['tv', ''] },
+          { ...base, id: 'other', categoryFilter: [] },
+        ],
+      })
+    )
+
+    const presets = useFilterPresetStore().filterPresets
+
+    expect(presets[0]).toMatchObject({ id: 'id', categoryFilterInclude: ['tv', ''], categoryFilterExclude: [] })
+    expect(presets[1]).toMatchObject({ id: 'other', categoryFilterInclude: [], categoryFilterExclude: [] })
+    expect(presets.some(p => 'categoryFilter' in p)).toBe(false)
+  })
+
+  test('starts without presets when nothing was saved', () => {
+    expect(useFilterPresetStore().filterPresets).toEqual([])
+  })
+
+  test.each(['null', '[]', '"text"', '12', 'not json', '{"filterPresets":null}', '{"filterPresets":"x"}'])('starts without presets when the saved value is %j', saved => {
+    localStorage.setItem('vuetorrent_filterPresets', saved)
+    expect(useFilterPresetStore().filterPresets).toEqual([])
+  })
+
+  test('keeps the valid presets and drops entries that are not objects', () => {
+    localStorage.setItem('vuetorrent_filterPresets', JSON.stringify({ filterPresets: [null, 'x', 3, { ...base, categoryFilter: ['tv'] }] }))
+
+    const presets = useFilterPresetStore().filterPresets
+
+    expect(presets).toHaveLength(1)
+    expect(presets[0]).toMatchObject({ id: 'id', categoryFilterInclude: ['tv'], categoryFilterExclude: [] })
+  })
+})
+
+describe('stores/filterPresets/restore from the backend', () => {
+  const legacy = {
+    id: 'old',
+    name: 'Old preset',
+    filterType: FilterType.CONJUNCTIVE,
+    textFilter: '',
+    statusFilter: [],
+    categoryFilter: ['tv', ''],
+    tagFilterInclude: [],
+    tagFilterExclude: [],
+    tagFilterType: FilterType.DISJUNCTIVE,
+    trackerFilterInclude: [],
+    trackerFilterExclude: [],
+    trackerFilterType: FilterType.DISJUNCTIVE,
+  }
+
+  let sync: ReturnType<typeof useBackendSync>
+
+  async function restore(presets: unknown[]) {
+    backendMock.get.mockResolvedValue(JSON.stringify({ filterPresets: presets }))
+    const store = useFilterPresetStore()
+    // The same options as in App.vue.
+    sync = useBackendSync(store, 'vuetorrent_filterPresets', { whitelist: ['filterPresets'], migrate: migrateLegacyFilterPresets })
+    await sync.loadState()
+    return store
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    backendMock.set.mockResolvedValue(true)
+  })
+
+  test('a preset saved before the category include and exclude lists has them after the restore', async () => {
+    const store = await restore([legacy])
+
+    expect(store.filterPresets[0]).toMatchObject({ id: 'old', categoryFilterInclude: ['tv', ''], categoryFilterExclude: [] })
+    expect(store.filterPresets[0]).not.toHaveProperty('categoryFilter')
+  })
+
+  test('the restored preset can be applied', async () => {
+    const store = await restore([legacy])
+    const torrents = useTorrentStore()
+
+    store.applyFilterPreset('old')
+
+    expect(torrents.categoryFilterInclude).toEqual(['tv', ''])
+    expect(torrents.categoryFilterExclude).toEqual([])
+    expect(store.activeFilterPresetId).toBe('old')
+  })
+
+  test('the restored preset does not break matching when the filters are something else', async () => {
+    const store = await restore([legacy])
+    useTorrentStore().textFilter = 'peaky'
+
+    expect(store.activeFilterPresetId).toBeNull()
+  })
+
+  test('presets that already have the lists, and old ones, can be restored together', async () => {
+    const current = { ...legacy, id: 'new', categoryFilter: undefined, categoryFilterInclude: ['a'], categoryFilterExclude: ['a/b'] }
+    const store = await restore([legacy, current])
+
+    expect(store.filterPresets.map(p => [p.id, p.categoryFilterInclude, p.categoryFilterExclude])).toEqual([
+      ['old', ['tv', ''], []],
+      ['new', ['a'], ['a/b']],
+    ])
+  })
+
+  test('restoring does not rewrite the record kept in the backend', async () => {
+    await restore([legacy])
+    await sync.saveState()
+
+    expect(backendMock.set).not.toHaveBeenCalled()
   })
 })

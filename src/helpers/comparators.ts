@@ -78,6 +78,18 @@ const comparators = {
     }
     return a.length - b.length
   }),
+
+  /** Like `arrayText`, but two different strings are never equal. */
+  arrayTextStrict: new Comparator((a: string[], b: string[]) => {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (a[i] === b[i]) continue
+
+      const diff = a[i].localeCompare(b[i])
+      if (diff) return diff
+      return a[i] < b[i] ? -1 : 1
+    }
+    return a.length - b.length
+  }),
 }
 
 export default comparators

@@ -427,8 +427,12 @@ export default interface AppPreferences {
   use_category_paths_in_manual_mode: boolean
   /** True if WebUI HTTPS access is enabled */
   use_https: boolean
-  /** Whether to use subcategories */
-  use_subcategories: boolean
+  /**
+   * Whether to use subcategories.
+   * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0)
+   * @deprecated Removed in WebAPI >= v2.15.0 (qBittorrent 5.2.0), subcategories are always enabled.
+   */
+  use_subcategories?: boolean
   /** μTP-TCP mixed mode algorithm (see list of possible values below) */
   utp_tcp_mixed_mode: UtpTcpMixedMode
   /** Validate HTTPS tracker certificates */

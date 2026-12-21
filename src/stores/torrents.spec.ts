@@ -1,11 +1,14 @@
 import { createTestingPinia } from '@pinia/testing'
 import { setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { useAppStore } from './app'
+import { useCategoryStore } from './categories'
 import { useTorrentStore } from './torrents'
 import { useTrackerStore } from './trackers'
 import { TorrentState } from '@/constants/qbit'
 import { TrackerSpecialFilter } from '@/constants/vuetorrent'
+import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 
 beforeEach(() => {
@@ -117,5 +120,131 @@ describe('stores/torrents/identity stability', () => {
     torrentStore.syncFromMaindata(false, [['new', makeTorrent({ name: 'brand new' })]])
 
     expect(torrentStore.torrents.find(t => t.hash === 'new')?.name).toBe('brand new')
+  })
+})
+
+describe('stores/torrents/category filter', () => {
+  const categories = ['', 'Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama', 'Movies2', 'Music']
+  const everything = [...categories].sort()
+  const movieTree = ['Movies', 'Movies/Action', 'Movies/Action/Test', 'Movies/Drama']
+
+  function setupCategories(webApiVersion: string, useSubcategories?: boolean) {
+    useAppStore().webApiVersion = webApiVersion
+    useCategoryStore().serverUseSubcategories = useSubcategories
+    const torrentStore = useTorrentStore()
+    torrentStore.syncFromMaindata(
+      true,
+      categories.map((category, i) => [`h${i}`, makeTorrent({ name: `t${i}`, category })])
+    )
+    return torrentStore
+  }
+
+  async function shown(torrentStore: ReturnType<typeof useTorrentStore>) {
+    await nextTick()
+    return torrentStore.processedTorrents.map(t => t.category).sort()
+  }
+
+  test('shows everything without a category filter', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    expect(await shown(torrentStore)).toEqual(everything)
+  })
+
+  test.each([
+    ['always mode', '2.15.0', undefined],
+    ['optional mode with the server flag on', '2.11.4', true],
+  ] as const)('%s: includes subcategories of a selected parent', async (_, webApi, flag) => {
+    const torrentStore = setupCategories(webApi, flag)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(movieTree)
+  })
+
+  test('a parent minus one subcategory, plus another category', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['Movies', 'Music']
+    torrentStore.categoryFilterExclude = ['Movies/Action']
+    expect(await shown(torrentStore)).toEqual(['Movies', 'Movies/Drama', 'Music'])
+  })
+
+  test('excluding a subcategory tree keeps everything else, including uncategorized', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterExclude = ['Movies/Action']
+    expect(await shown(torrentStore)).toEqual(['', 'Movies', 'Movies/Drama', 'Movies2', 'Music'])
+  })
+
+  test('uncategorized is matched explicitly', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['']
+    expect(await shown(torrentStore)).toEqual([''])
+  })
+
+  test.each([
+    ['unsupported server', '2.8.19', undefined],
+    ['optional mode with the server flag off', '2.11.4', false],
+  ] as const)('%s: only exact categories match', async (_, webApi, flag) => {
+    const torrentStore = setupCategories(webApi, flag)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(['Movies'])
+
+    torrentStore.categoryFilterInclude = []
+    torrentStore.categoryFilterExclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(everything.filter(c => c !== 'Movies'))
+  })
+
+  test('follows changes of the server flag', async () => {
+    const torrentStore = setupCategories('2.11.4', false)
+    torrentStore.categoryFilterInclude = ['Movies']
+    expect(await shown(torrentStore)).toEqual(['Movies'])
+
+    useCategoryStore().serverUseSubcategories = true
+    expect(await shown(torrentStore)).toEqual(movieTree)
+  })
+
+  test('is ignored while the category filter is disabled', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterInclude = ['Music']
+    torrentStore.isCategoryFilterActive = false
+    expect(await shown(torrentStore)).toEqual(everything)
+  })
+
+  test('is enabled again once both lists are empty', async () => {
+    const torrentStore = setupCategories('2.15.0')
+    torrentStore.categoryFilterExclude = ['Music']
+    await nextTick()
+    torrentStore.isCategoryFilterActive = false
+
+    torrentStore.categoryFilterExclude = []
+    await nextTick()
+
+    expect(torrentStore.isCategoryFilterActive).toBe(true)
+  })
+})
+
+describe('stores/torrents/addTorrents category check', () => {
+  function spyOnRequest() {
+    return vi.spyOn(qbit, 'addTorrents').mockResolvedValue(undefined)
+  }
+
+  test.each(['Movies/', '/Movies', 'a//b', 'a\\b'])('rejects the invalid category %j without sending anything', async category => {
+    const request = spyOnRequest()
+
+    await expect(useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc', { category })).rejects.toThrow('not a valid category name')
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  test.each([undefined, '', 'Movies', 'Movies/Action'])('sends a request with the category %j', async category => {
+    const request = spyOnRequest()
+
+    await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc', { category })
+
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(request.mock.calls[0][2]).toEqual({ category })
+  })
+
+  test('sends a request without any parameters, as dropping a torrent on the page does', async () => {
+    const request = spyOnRequest()
+
+    await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc')
+
+    expect(request).toHaveBeenCalledTimes(1)
   })
 })

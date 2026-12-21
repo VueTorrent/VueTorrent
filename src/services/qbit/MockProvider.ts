@@ -65,6 +65,11 @@ export default class MockProvider implements IProvider {
     Other: { name: 'Other', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
     ISO: { name: 'ISO', savePath: faker.system.directoryPath(), download_path: faker.system.directoryPath() },
     Music: { name: 'Music', savePath: faker.system.directoryPath(), download_path: false },
+    'Movie/Action': { name: 'Movie/Action', savePath: '', download_path: false },
+    'Movie/Action/Test': { name: 'Movie/Action/Test', savePath: faker.system.directoryPath(), download_path: false },
+    'Movie/Comedy': { name: 'Movie/Comedy', savePath: '', download_path: false },
+    'TV/Anime': { name: 'TV/Anime', savePath: '', download_path: false },
+    'TV/Anime/Test': { name: 'TV/Anime/Test', savePath: '', download_path: false },
   }
   private readonly tags: string[] = ['pending', 'sorted', 'pending_sort']
   private readonly trackers: Record<string, string[]> = faker.helpers
@@ -420,7 +425,6 @@ export default class MockProvider implements IProvider {
         upnp_lease_duration: 0,
         use_category_paths_in_manual_mode: false,
         use_https: false,
-        use_subcategories: false,
         use_unwanted_folder: true,
         utp_tcp_mixed_mode: 0,
         validate_https_tracker_certificate: true,
@@ -1238,7 +1242,6 @@ export default class MockProvider implements IProvider {
       up_info_speed: faker.number.int({ min: 0, max: up_rate_limit || 125_000_000 }), // [0 b/s; 1 Gb/s]
       up_rate_limit,
       use_alt_speed_limits: false,
-      use_subcategories: false,
       write_cache_overload: faker.number.int({ min: 0, max: 100 }).toString(),
     }
 

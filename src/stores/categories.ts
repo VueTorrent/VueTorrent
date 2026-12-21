@@ -1,8 +1,9 @@
 import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
-import { computed, shallowRef, triggerRef } from 'vue'
+import { computed, ref, shallowRef, triggerRef } from 'vue'
+import { useAppStore } from './app'
 import { useTorrentStore } from './torrents'
-import { comparators, reuseIfSameRecord } from '@/helpers'
+import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameMap } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
 
@@ -15,26 +16,41 @@ export const useCategoryStore = defineStore('categories', () => {
   )
 
   const { torrents } = storeToRefs(useTorrentStore())
+  const appStore = useAppStore()
 
-  const torrentsByCategory = computed<Record<string, number>>(previous =>
-    reuseIfSameRecord(
-      previous,
-      torrents.value.reduce(
-        (acc, torrent) => {
-          if (!acc[torrent.category]) {
-            acc[torrent.category] = 0
-          }
-          acc[torrent.category] += 1
-          return acc
-        },
-        {} as Record<string, number>
-      )
-    )
-  )
-  const unusedCategories = computed(() => {
-    const usedCategories = Object.keys(torrentsByCategory.value)
-    return categories.value.filter(c => !usedCategories.includes(c.name)).map(c => c.name)
+  /**
+   * Raw `use_subcategories` from `server_state`, fed by the maindata store.
+   * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0), removed in WebAPI >= v2.15.0 (qBittorrent 5.2.0)
+   */
+  const serverUseSubcategories = ref<boolean>()
+
+  const subcategoriesMode = computed(() => resolveSubcategoriesMode(appStore.isWebApiVersionAtLeast))
+  const subcategoriesEnabled = computed(() => isSubcategoriesEnabled(subcategoriesMode.value, serverUseSubcategories.value))
+
+  const torrentsByCategory = computed<ReadonlyMap<string, number>>(previous => {
+    const counts = new Map<string, number>()
+    for (const torrent of torrents.value) {
+      counts.set(torrent.category, (counts.get(torrent.category) ?? 0) + 1)
+    }
+    return reuseIfSameMap(previous, counts)
   })
+  const categoryTree = computed(() => buildCategoryTree(categories.value, torrentsByCategory.value, subcategoriesEnabled.value))
+  const categoryNodes = computed(() => flattenCategoryTree(categoryTree.value))
+
+  const unusedCategories = computed(() => categoryNodes.value.filter(c => c.totalCount === 0).map(c => c.name))
+
+  /** Removing a category also removes its subcategories. */
+  const topLevelUnusedCategories = computed(() => {
+    if (!subcategoriesEnabled.value) return unusedCategories.value
+
+    const unused = new Set(unusedCategories.value)
+    return categoryNodes.value.filter(c => unused.has(c.name) && (c.parent === undefined || !unused.has(c.parent))).map(c => c.name)
+  })
+
+  function getDescendantNames(name: string) {
+    if (!subcategoriesEnabled.value) return []
+    return categories.value.filter(c => c.name !== name && isCategoryOrDescendant(c.name, name)).map(c => c.name)
+  }
 
   function normalizeCategory(catName: string, qbitCat: Partial<Category>, oldCat?: Category): Category {
     return {
@@ -104,13 +120,20 @@ export const useCategoryStore = defineStore('categories', () => {
   }
 
   async function deleteUnusedCategories() {
-    await deleteCategories(unusedCategories.value)
+    if (topLevelUnusedCategories.value.length === 0) return
+    await deleteCategories(topLevelUnusedCategories.value)
   }
 
   return {
+    serverUseSubcategories,
+    subcategoriesMode,
+    subcategoriesEnabled,
     categories,
     torrentsByCategory,
+    categoryTree,
+    categoryNodes,
     unusedCategories,
+    getDescendantNames,
     syncFromMaindata,
     getCategoryFromName,
     createCategory,
@@ -118,6 +141,7 @@ export const useCategoryStore = defineStore('categories', () => {
     deleteCategories,
     deleteUnusedCategories,
     $reset: () => {
+      serverUseSubcategories.value = undefined
       _categoryMap.value.clear()
       triggerRef(_categoryMap)
     },

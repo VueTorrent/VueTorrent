@@ -7,7 +7,7 @@ import AddTorrentDialog from './AddTorrentDialog.vue'
 import AddTorrentParamsForm from './AddTorrentParamsForm.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAddTorrentStore, useCategoryStore } from '@/stores'
+import { useAddTorrentStore, useAppStore, useCategoryStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
 const DEFAULT_SAVE_PATH = '/downloads'
@@ -126,6 +126,18 @@ describe('AddTorrentParamsForm.vue', () => {
     await automaticField.setValue(false)
     await categoryField.setValue('Music')
     expect(form.save_path).toBe(DEFAULT_SAVE_PATH)
+  })
+
+  it.each(['TV/Episodes', 'TV/New'])('preserves the inherited path for %s when switching to manual mode', async name => {
+    useAppStore().webApiVersion = '2.15.0'
+    useCategoryStore().syncFromMaindata(false, [['TV/Episodes', { name: 'TV/Episodes', savePath: '' }]])
+    const { form, categoryField, automaticField } = mountForm({ use_auto_tmm: true })
+    await categoryField.setValue(name)
+    const inheritedPath = `${TV_SAVE_PATH}/${name.split('/')[1]}`
+    expect(form.save_path).toBe(inheritedPath)
+    await automaticField.setValue(false)
+    await categoryField.setValue('Music')
+    expect(form.save_path).toBe(inheritedPath)
   })
 
   it('does not mark the default path as edited when the form is reset', async () => {

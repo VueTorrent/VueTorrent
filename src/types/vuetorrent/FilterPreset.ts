@@ -7,7 +7,8 @@ export default interface FilterPreset {
   filterType: FilterType
   textFilter: string
   statusFilter: TorrentState[]
-  categoryFilter: string[]
+  categoryFilterInclude: string[]
+  categoryFilterExclude: string[]
   tagFilterInclude: (string | null)[]
   tagFilterExclude: (string | null)[]
   tagFilterType: FilterType

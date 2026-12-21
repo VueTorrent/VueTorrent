@@ -1,8 +1,19 @@
 export { getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
 export { default as comparators, type Comparator, isObjectEqual } from './comparators'
+export {
+  buildCategoryTree,
+  flattenCategoryTree,
+  formatCategoryCount,
+  isCategoryOrDescendant,
+  isValidCategoryName,
+  resolveCategorySavePath,
+  resolveFolderNameRules,
+  toServerFolderName,
+} from './categories'
+export { createCategoryMatcher, migrateLegacyCategoryFilter, migrateLegacyFilterPresets, resolveCategoryRule } from './categoryFilter'
 export { formatData, formatDataUnit, formatDataValue } from './data'
 export { formatDuration, formatEta, formatTimeMs, formatTimeSec } from './datetime'
-export { jsonDeserialize, jsonSerialize } from './json'
+export { jsonDeserialize, jsonSerialize, parsePersistedObject } from './json'
 export { arrayRemove, compareVersions } from './misc'
 export { formatPercent, formatRawNumber, toPrecision, safeDiv } from './number'
 export {
@@ -20,9 +31,18 @@ export {
 } from './path'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
 export { sortFromPrevious } from './sort'
+export {
+  isSubcategoriesEnabled,
+  resolveSubcategoriesMode,
+  SUBCATEGORIES_ALWAYS_WEBAPI_VERSION,
+  SUBCATEGORIES_OPTIONAL_WEBAPI_VERSION,
+  SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION,
+  type SubcategoriesMode,
+} from './subcategories'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
-export { reuseIfSame, reuseIfSameRecord } from './stable'
+export { reuseIfSame, reuseIfSameMap, reuseIfSameRecord } from './stable'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'
 export { buildFilePriorities, getMetadataInfohash, metadataToFileTreeSources, withFilePriority } from './torrentMetadata'
 export { getTouchPoint, type TouchEventLike, type TouchPoint } from './touch'
+export { flattenTree, type FlattenTreeOptions } from './tree'

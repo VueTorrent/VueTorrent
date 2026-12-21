@@ -32,7 +32,7 @@ const activeInput = computed(() => inputs.value[activeTab.value])
 
 const selectItems = computed(() => inputs.value.map((input, index) => ({ title: tabLabel(input, index), value: index })))
 
-const canAddAll = computed(() => inputs.value.some(input => input.status === 'ready'))
+const canAddAll = computed(() => addTorrentStore.isCategoryValid && inputs.value.some(input => input.status === 'ready'))
 
 async function loadMetadata(input: TorrentPreviewInput) {
   if (input.type === 'file') return torrentStore.parseMetadata(input.torrentFile)

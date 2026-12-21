@@ -114,6 +114,46 @@ describe('helpers/comparators', () => {
     })
   })
 
+  describe('arrayTextStrict', () => {
+    const composed = 'é'
+    const decomposed = 'é'
+
+    test('asc orders like arrayText for strings that differ', () => {
+      const data = [['b'], ['a', 'b'], ['a'], []]
+      data.sort(comparators.arrayTextStrict.asc)
+      expect(data).toEqual([[], ['a'], ['a', 'b'], ['b']])
+    })
+
+    test('desc', () => {
+      const data = [['a'], ['a', 'b'], []]
+      data.sort(comparators.arrayTextStrict.desc)
+      expect(data).toEqual([['a', 'b'], ['a'], []])
+    })
+
+    test('equal arrays are equal', () => {
+      expect(comparators.arrayTextStrict.asc([composed, 'x'], [composed, 'x'])).toBe(0)
+      expect(comparators.arrayTextStrict.asc([], [])).toBe(0)
+    })
+
+    test('canonically equal strings are not equal', () => {
+      expect(composed.localeCompare(decomposed)).toBe(0)
+      expect(comparators.arrayTextStrict.asc([composed], [decomposed])).not.toBe(0)
+      expect(comparators.arrayTextStrict.asc([composed], [decomposed])).toBe(-comparators.arrayTextStrict.asc([decomposed], [composed]))
+    })
+
+    test('strings that differ by an ignorable character are not equal', () => {
+      expect(comparators.arrayTextStrict.asc(['a'], ['a​'])).not.toBe(0)
+    })
+
+    test('the tie is broken before the next element and the length', () => {
+      const data = [[composed, 'X'], [decomposed, 'Y'], [composed], [decomposed]]
+
+      for (const input of [data, [...data].reverse()]) {
+        expect([...input].sort(comparators.arrayTextStrict.asc)).toEqual([[decomposed], [decomposed, 'Y'], [composed], [composed, 'X']])
+      }
+    })
+  })
+
   describe('isObjectEqual', () => {
     test('copy', () => {
       const a = { a: 1, b: 2 }

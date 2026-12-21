@@ -4,6 +4,7 @@ import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { isValidCategoryName } from '@/helpers'
 import { useAppStore, useCategoryStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 import { ShareLimitActionString, ShareLimitsModeString } from '@/types/vuetorrent'
@@ -17,6 +18,8 @@ const CATEGORY_SHARE_LIMITS_WEBAPI_VERSION = '2.16.2'
 const props = defineProps<{
   guid: string
   initialCategory?: Category
+  /** Pre-filled name when creating a category, e.g. `Parent/` for a subcategory. */
+  initialName?: string
 }>()
 
 const emit = defineEmits<{
@@ -29,7 +32,8 @@ const categoryStore = useCategoryStore()
 const { isOpened } = useDialog(props.guid)
 
 const isFormValid = ref(false)
-const nameRules = [(v: string) => !!v || t('dialogs.category.nameRequired')]
+const nameRules = [(v: string) => !!v || t('dialogs.category.nameRequired'), (v: string) => isValidCategoryName(v) || t('dialogs.category.nameInvalid')]
+const isNameLocked = computed(() => !!props.initialCategory && categoryStore.subcategoriesEnabled)
 const downloadPathField = ref<InstanceType<typeof ServerPathField>>()
 const savePathField = ref<InstanceType<typeof ServerPathField>>()
 
@@ -129,7 +133,7 @@ function close() {
 }
 
 onBeforeMount(() => {
-  formData.name = props.initialCategory?.name || ''
+  formData.name = props.initialCategory?.name || props.initialName || ''
   formData.savePath = props.initialCategory?.savePath || ''
   formData.downloadPathEnabled = props.initialCategory?.downloadPathEnabled || false
   formData.downloadPath = props.initialCategory?.downloadPath || ''
@@ -148,8 +152,8 @@ onBeforeMount(() => {
       <v-card-title>{{ $t(`dialogs.category.title.${initialCategory ? 'edit' : 'create'}`) }}</v-card-title>
       <v-card-text>
         <v-form ref="form" v-model="isFormValid" @submit.prevent @keydown.enter.prevent="submit">
-          <v-text-field v-if="!!initialCategory" :model-value="initialCategory.name" disabled :label="$t('dialogs.category.oldName')" />
-          <v-text-field v-model="formData.name" :rules="nameRules" :autofocus="!initialCategory" :label="$t('dialogs.category.name')" />
+          <v-text-field v-if="!!initialCategory && !isNameLocked" :model-value="initialCategory.name" disabled :label="$t('dialogs.category.oldName')" />
+          <v-text-field v-model="formData.name" :rules="nameRules" :autofocus="!initialCategory" :disabled="isNameLocked" :label="$t('dialogs.category.name')" />
           <server-path-field
             ref="savePathField"
             v-model="formData.savePath"

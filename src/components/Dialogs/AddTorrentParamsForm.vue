@@ -4,6 +4,7 @@ import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
+import { isValidCategoryName, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
 import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
@@ -35,11 +36,14 @@ const savePathEdited = ref(false)
 const tagSearch = ref('')
 
 const categorySearch = ref('')
-const categoryNames = computed(() => categoryStore.categories.map(cat => cat.name))
+const categoryNames = computed(() => categoryStore.categoryNodes.map(cat => cat.name))
 const category = computed<string | undefined>({
   get: () => form.value.category || categorySearch.value || undefined,
   set: value => (form.value.category = value || undefined),
 })
+
+const isCategoryValid = computed(() => isValidCategoryName(category.value ?? ''))
+const categoryErrors = computed(() => (isCategoryValid.value ? [] : [t('dialogs.category.nameInvalid')]))
 
 const downloadPath = computed<string | undefined>({
   get: () => form.value.download_path || undefined,
@@ -96,9 +100,32 @@ const inactiveSeedingTimeLimit = computed({
   set: val => (form.value.inactive_seeding_time_limit = val || undefined),
 })
 
+/** @since WebAPI >= v2.10.4 (qBittorrent 5.0.0) */
+const inheritsParentSavePath = computed(() => categoryStore.subcategoriesEnabled && appStore.isWebApiVersionAtLeast(SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION))
+
+/** @since WebAPI >= v2.16.0 (qBittorrent 5.3.0) */
+const folderNameRules = computed(() => resolveFolderNameRules(appStore.isWebApiVersionAtLeast))
+
+function getCategorySavePath(name?: string) {
+  const category = categoryStore.getCategoryFromName(name)
+  if (category && category.savePath.length > 0) {
+    return category.savePath
+  }
+  if (name && isValidCategoryName(name) && inheritsParentSavePath.value) {
+    // qBittorrent also derives paths for categories that do not exist yet.
+    return resolveCategorySavePath(
+      name,
+      categoryName => categoryStore.getCategoryFromName(categoryName)?.savePath,
+      preferenceStore.preferences!.save_path,
+      segment => toServerFolderName(segment, folderNameRules.value, appStore.buildInfo?.platform)
+    )
+  }
+}
+
 function onAutomaticModeChanged(automatic: boolean | null) {
-  const category = categoryStore.getCategoryFromName(form.value.category)
-  if (!automatic && category?.savePath && form.value.save_path === category.savePath) {
+  if (automatic) return
+  const path = getCategorySavePath(form.value.category)
+  if (path !== undefined && form.value.save_path === path) {
     savePathEdited.value = true
   }
 }
@@ -106,10 +133,11 @@ function onAutomaticModeChanged(automatic: boolean | null) {
 function onCategoryChanged() {
   if (!form.value.use_auto_tmm && savePathEdited.value) return
 
-  const category = categoryStore.getCategoryFromName(form.value.category)
-  if (category && category.savePath.length > 0) {
-    form.value.save_path = category.savePath
-  } else if (!category) {
+  const name = form.value.category
+  const path = getCategorySavePath(name)
+  if (path !== undefined) {
+    form.value.save_path = path
+  } else if (!categoryStore.getCategoryFromName(name)) {
     form.value.save_path = preferenceStore.preferences!.save_path
   }
 }
@@ -123,7 +151,7 @@ function resetSavePathEdited() {
   savePathEdited.value = false
 }
 
-defineExpose({ saveFields, resetSavePathEdited })
+defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
 </script>
 
 <template>
@@ -163,8 +191,9 @@ defineExpose({ saveFields, resetSavePathEdited })
         :hide-no-data="false"
         :items="categoryNames"
         :label="$t('dialogs.add.params.category')"
+        :error-messages="categoryErrors"
         clearable
-        hide-details
+        hide-details="auto"
         autocomplete="categories"
         @update:model-value="onCategoryChanged">
         <template #prepend>
