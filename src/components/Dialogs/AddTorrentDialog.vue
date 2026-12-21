@@ -56,6 +56,10 @@ const rename = computed({
   set: value => (form.value.rename = value || undefined),
 })
 
+function resetForm() {
+  if (addTorrentStore.resetForm()) addTorrentParamsForm.value?.resetSavePathEdited()
+}
+
 function submit() {
   if (!isFormValid.value) return
 
@@ -77,7 +81,7 @@ function submit() {
     .then(() => {
       cookieField.value?.saveValueToHistory()
       addTorrentParamsForm.value?.saveFields()
-      addTorrentStore.resetForm()
+      resetForm()
       close()
     })
 }
@@ -184,7 +188,7 @@ onBeforeMount(() => {
       </v-card-text>
 
       <v-card-actions class="mb-2">
-        <v-btn :text="$t('dialogs.add.reset_form')" color="error" variant="flat" @click="addTorrentStore.resetForm()" />
+        <v-btn :text="$t('dialogs.add.reset_form')" color="error" variant="flat" @click="resetForm" />
         <v-spacer />
         <v-btn :disabled="!isFormValid" :text="$t('dialogs.add.submit')" color="accent" type="submit" variant="elevated" @click="submit" />
         <v-btn :disabled="!canPreview" :text="$t('dialogs.add.preview')" color="accent" variant="tonal" @click="openPreview" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
@@ -31,14 +31,6 @@ const stopConditionOptions = [
 const downloadPathField = ref<typeof ServerPathField>()
 const savePathField = ref<typeof ServerPathField>()
 const savePathEdited = ref(false)
-
-watch(
-  () => form.value.use_auto_tmm,
-  (automatic, wasAutomatic) => {
-    if (wasAutomatic && !automatic) savePathEdited.value = !!form.value.save_path
-  },
-  { flush: 'sync' }
-)
 
 const tagSearch = ref('')
 
@@ -104,6 +96,13 @@ const inactiveSeedingTimeLimit = computed({
   set: val => (form.value.inactive_seeding_time_limit = val || undefined),
 })
 
+function onAutomaticModeChanged(automatic: boolean | null) {
+  const category = categoryStore.getCategoryFromName(form.value.category)
+  if (!automatic && category?.savePath && form.value.save_path === category.savePath) {
+    savePathEdited.value = true
+  }
+}
+
 function onCategoryChanged() {
   if (!form.value.use_auto_tmm && savePathEdited.value) return
 
@@ -120,7 +119,11 @@ function saveFields() {
   savePathField.value?.saveValueToHistory()
 }
 
-defineExpose({ saveFields })
+function resetSavePathEdited() {
+  savePathEdited.value = false
+}
+
+defineExpose({ saveFields, resetSavePathEdited })
 </script>
 
 <template>
@@ -245,7 +248,13 @@ defineExpose({ saveFields })
       <v-checkbox v-model="form.seed_mode" :label="t('dialogs.add.params.skip_checking')" color="accent" density="compact" hide-details />
     </v-col>
     <v-col cols="12" md="6">
-      <v-checkbox v-model="form.use_auto_tmm" :label="t('dialogs.add.params.use_auto_tmm')" color="accent" density="compact" hide-details />
+      <v-checkbox
+        v-model="form.use_auto_tmm"
+        :label="t('dialogs.add.params.use_auto_tmm')"
+        color="accent"
+        density="compact"
+        hide-details
+        @update:model-value="onAutomaticModeChanged" />
     </v-col>
     <v-col v-if="appStore.isFeatureAvailable('5.1.0')" cols="12" md="6">
       <v-checkbox v-model="form.forced" :label="t('dialogs.add.params.forced')" color="accent" density="compact" hide-details />
