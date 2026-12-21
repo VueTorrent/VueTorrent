@@ -3,22 +3,29 @@ import { DurationUnitType } from 'dayjs/plugin/duration'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import InfoBase from './InfoBase.vue'
+import { useI18nUtils, useShareLimitFormatter } from '@/composables'
 import { formatDuration } from '@/helpers'
 import { useTorrentDetailStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
 const props = defineProps<{ torrent: Torrent }>()
 
+const { t } = useI18nUtils()
 const { properties } = storeToRefs(useTorrentDetailStore())
 const { durationFormat } = storeToRefs(useVueTorrentStore())
+const { formatSeedingTimeLimit, formatInactiveSeedingTimeLimit } = useShareLimitFormatter()
 
-const torrentValues = computed<{ title: string; unit: DurationUnitType; value: number }[]>(() => [
-  { title: 'seeding_time', unit: 's', value: props.torrent.seeding_time },
-  { title: 'seeding_time_limit', unit: 'm', value: props.torrent.seeding_time_limit },
-  { title: 'inactive_seeding_time_limit', unit: 'm', value: props.torrent.inactive_seeding_time_limit },
-  { title: 'time_active', unit: 's', value: props.torrent.time_active },
-  { title: 'time_inactive', unit: 's', value: props.torrent.last_activity > 0 ? Math.floor(Date.now() / 1000) - props.torrent.last_activity : 0 },
-  { title: 'reannounce', unit: 's', value: properties.value?.reannounce ?? 0 },
+function duration(value: number, unit: DurationUnitType) {
+  return value > 0 ? formatDuration(value, unit, durationFormat.value) : t('common.NA')
+}
+
+const torrentValues = computed<{ title: string; text: string }[]>(() => [
+  { title: 'seeding_time', text: duration(props.torrent.seeding_time, 's') },
+  { title: 'seeding_time_limit', text: formatSeedingTimeLimit(props.torrent) },
+  { title: 'inactive_seeding_time_limit', text: formatInactiveSeedingTimeLimit(props.torrent) },
+  { title: 'time_active', text: duration(props.torrent.time_active, 's') },
+  { title: 'time_inactive', text: duration(props.torrent.last_activity > 0 ? Math.floor(Date.now() / 1000) - props.torrent.last_activity : 0, 's') },
+  { title: 'reannounce', text: duration(properties.value?.reannounce ?? 0, 's') },
 ])
 </script>
 
@@ -30,11 +37,8 @@ const torrentValues = computed<{ title: string; unit: DurationUnitType; value: n
           <template #title>
             {{ $t(`torrent.properties.${ppt.title}`) }}
           </template>
-          <template v-if="ppt.value > 0" #text>
-            {{ formatDuration(ppt.value, ppt.unit, durationFormat) }}
-          </template>
-          <template v-else #text>
-            {{ $t('common.NA') }}
+          <template #text>
+            {{ ppt.text }}
           </template>
         </InfoBase>
       </v-row>

@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { DashboardProperty } from './DashboardProperty'
 import { DashboardPropertyType } from './DashboardPropertyType'
 import { QBIT_MAX_ETA } from './values'
-import { useI18nUtils } from '@/composables'
+import { useI18nUtils, useShareLimitFormatter } from '@/composables'
 import { formatDuration, formatEta, getDomainBody, getRatioColor, getTorrentStateColor } from '@/helpers'
 import { useTrackerStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
@@ -442,11 +442,10 @@ export const propsMetadata: PropertyMetadata = {
   [DashboardProperty.INACTIVE_SEEDING_TIME_LIMIT]: {
     props: {
       titleKey: 'torrent.properties.inactive_seeding_time_limit',
-      unit: 'm',
-      value: t => t.inactive_seeding_time_limit
+      value: t => useShareLimitFormatter().formatInactiveSeedingTimeLimit(t)
     },
-    sortKey: 'inactive_seeding_time_limit',
-    type: DashboardPropertyType.DURATION
+    sortKey: 'max_inactive_seeding_time',
+    type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.INFOHASH_V1]: {
     props: { titleKey: 'torrent.properties.infohash_v1', value: t => t.infohash_v1 },
@@ -519,14 +518,9 @@ export const propsMetadata: PropertyMetadata = {
   [DashboardProperty.RATIO_LIMIT]: {
     props: {
       titleKey: 'torrent.properties.ratio_limit',
-      value: torrent => {
-        const { t } = useI18nUtils()
-        if (torrent.ratio_limit === -1) return t('common.disabled')
-        else if (torrent.ratio_limit === -2) return t('common.global_value')
-        else return torrent.ratio_limit.toString()
-      }
+      value: torrent => useShareLimitFormatter().formatRatioLimit(torrent)
     },
-    sortKey: 'ratio_limit',
+    sortKey: 'max_ratio',
     type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.REANNOUNCE]: {
@@ -555,9 +549,9 @@ export const propsMetadata: PropertyMetadata = {
     type: DashboardPropertyType.DURATION
   },
   [DashboardProperty.SEEDING_TIME_LIMIT]: {
-    props: { titleKey: 'torrent.properties.seeding_time_limit', unit: 'm', value: t => t.seeding_time_limit },
-    sortKey: 'seeding_time_limit',
-    type: DashboardPropertyType.DURATION
+    props: { titleKey: 'torrent.properties.seeding_time_limit', value: t => useShareLimitFormatter().formatSeedingTimeLimit(t) },
+    sortKey: 'max_seeding_time',
+    type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.SEEDS]: {
     props: { titleKey: 'torrent.properties.seeds', value: t => t.num_seeds, total: t => t.available_seeds },

@@ -44,6 +44,12 @@ export default interface Torrent {
   infohash_v2: string
   last_activity: number
   magnet: string
+  /** Limit applied by qBittorrent after resolving category and global fallbacks. -1 means disabled. */
+  max_inactive_seeding_time?: number
+  /** Limit applied by qBittorrent after resolving category and global fallbacks. -1 means disabled. */
+  max_ratio?: number
+  /** Limit applied by qBittorrent after resolving category and global fallbacks. -1 means disabled. */
+  max_seeding_time?: number
   name: string
   num_leechs: number
   num_seeds: number

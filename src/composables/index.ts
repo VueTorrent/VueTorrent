@@ -16,6 +16,7 @@ import { ServerDirectoryFetcher, useServerDirectoryFetcher } from './ServerDirec
 import { useServerPathConfig } from './ServerPathConfig'
 import { sortPathSuggestions, UseServerPathTextBrowserReturn, useServerPathTextBrowser } from './ServerPathTextBrowser'
 import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
+import { useShareLimitFormatter } from './ShareLimitFormatter'
 import { useTableResize } from './TableResize'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
@@ -54,6 +55,7 @@ export {
   useSafeArea,
   useSearchQuery,
   useServerPathConfig,
+  useShareLimitFormatter,
   useTableResize,
   useServerPathTextBrowser,
   useTimer,
