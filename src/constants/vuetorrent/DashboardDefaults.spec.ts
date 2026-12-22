@@ -9,6 +9,7 @@ import { DashboardPropertyType } from './DashboardPropertyType'
 import { TorrentState } from "."
 import { useI18nUtils } from '@/composables'
 import { formatDuration, formatEta, getRatioColor, getTorrentStateColor } from '@/helpers'
+import { useCategoryStore } from '@/stores'
 
 import type { Torrent } from '@/types/vuetorrent'
 
@@ -95,6 +96,45 @@ describe('torrent ratio limit string', () => {
     expect(ratioLimitMetadata.props.value({ ratio_limit: -2 } as Torrent)).toBe(t('common.global_value'))
     expect(ratioLimitMetadata.props.value({ ratio_limit: 1 } as Torrent)).toBe('1')
     expect(ratioLimitMetadata.props.value({ ratio_limit: 2 } as Torrent)).toBe('2')
+  })
+
+  it('marks inherited values with the resolved limit', () => {
+    const ratioLimitMetadata = propsMetadata[DashboardProperty.RATIO_LIMIT] as pptMetadataText
+    const { t } = useI18nUtils()
+
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: 2 } as Torrent)).toBe(`2 ${t('common.global_default_marker')}`)
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: -1 } as Torrent)).toBe(`${t('common.disabled')} ${t('common.global_default_marker')}`)
+  })
+
+  it('marks limits set by the category or a parent category', () => {
+    const ratioLimitMetadata = propsMetadata[DashboardProperty.RATIO_LIMIT] as pptMetadataText
+    const { t } = useI18nUtils()
+    useCategoryStore().syncFromMaindata(true, [
+      ['TV', { name: 'TV', ratio_limit: 3 }],
+      ['TV/Series', { name: 'TV/Series', ratio_limit: -2 }],
+      ['Movies', { name: 'Movies', ratio_limit: -2 }],
+    ])
+
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: 3, category: 'TV' } as Torrent)).toBe(`3 ${t('common.category_default_marker')}`)
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: 3, category: 'TV/Series' } as Torrent)).toBe(`3 ${t('common.category_default_marker')}`)
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: 1, category: 'Movies' } as Torrent)).toBe(`1 ${t('common.global_default_marker')}`)
+    expect(ratioLimitMetadata.props.value({ ratio_limit: -2, max_ratio: 1, category: '' } as Torrent)).toBe(`1 ${t('common.global_default_marker')}`)
+  })
+})
+
+describe('torrent time limit strings', () => {
+  it.each([
+    [DashboardProperty.SEEDING_TIME_LIMIT, 'seeding_time_limit', 'max_seeding_time'],
+    [DashboardProperty.INACTIVE_SEEDING_TIME_LIMIT, 'inactive_seeding_time_limit', 'max_inactive_seeding_time'],
+  ] as const)('%s formats own, disabled, global and inherited limits', (prop, limitKey, effectiveKey) => {
+    const metadata = propsMetadata[prop] as pptMetadataText
+    const { t } = useI18nUtils()
+
+    expect(metadata.props.value({ [limitKey]: -1 } as unknown as Torrent)).toBe(t('common.disabled'))
+    expect(metadata.props.value({ [limitKey]: -2 } as unknown as Torrent)).toBe(t('common.global_value'))
+    expect(metadata.props.value({ [limitKey]: 30 } as unknown as Torrent)).toBe('formatted_duration_30_m')
+    expect(metadata.props.value({ [limitKey]: -2, [effectiveKey]: 60 } as unknown as Torrent)).toBe(`formatted_duration_60_m ${t('common.global_default_marker')}`)
+    expect(metadata.props.value({ [limitKey]: -2, [effectiveKey]: -1 } as unknown as Torrent)).toBe(`${t('common.disabled')} ${t('common.global_default_marker')}`)
   })
 })
 
@@ -341,11 +381,9 @@ describe('DashboardDefaults Extended Coverage', () => {
         { prop: DashboardProperty.DOWNLOADED_SESSION },
         { prop: DashboardProperty.GLOBAL_SPEED },
         { prop: DashboardProperty.GLOBAL_VOLUME },
-        { prop: DashboardProperty.INACTIVE_SEEDING_TIME_LIMIT, unit: 'm' },
         { prop: DashboardProperty.LAST_ACTIVITY },
         { prop: DashboardProperty.PRIORITY },
         { prop: DashboardProperty.SEEDING_TIME, unit: 's' },
-        { prop: DashboardProperty.SEEDING_TIME_LIMIT, unit: 'm' },
         { prop: DashboardProperty.SEEN_COMPLETE },
         { prop: DashboardProperty.SIZE },
         { prop: DashboardProperty.TIME_ACTIVE, unit: 's' },

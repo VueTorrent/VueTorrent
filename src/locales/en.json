@@ -3,6 +3,7 @@
   "common": {
     "auto": "Auto",
     "cancel": "Cancel",
+    "category_default_marker": "(category default)",
     "close": "Close",
     "create": "Create",
     "delete": "Delete",
@@ -10,6 +11,7 @@
     "disabled": "Disabled",
     "edit": "Edit",
     "emptyList": "Nothing to see here!",
+    "global_default_marker": "(global default)",
     "global_value": "Global Value",
     "NA": "N/A",
     "no": "No",
