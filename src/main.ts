@@ -3,12 +3,14 @@ import 'unfonts.css' // eslint-disable-line import-x/no-unresolved -- Import gen
 import './styles/styles.scss'
 import Vue3Toastify from 'vue3-toastify'
 import App from './App.vue'
-import { jsonDeserialize } from './helpers'
+import { jsonDeserialize, trackPreloadErrors } from './helpers'
 import i18n, { setI18nLocale } from './plugins/i18n'
 import pinia from './plugins/pinia'
 import router from './plugins/router'
 import toastifyOptions from './plugins/toastify'
 import vuetify from './plugins/vuetify'
+
+trackPreloadErrors()
 
 const app = createApp(App)
 

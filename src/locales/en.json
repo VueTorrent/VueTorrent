@@ -1485,6 +1485,10 @@
       "action": "Reload",
       "message": "Network error occurred"
     },
+    "outdated_app": {
+      "action": "Reload",
+      "message": "VueTorrent has been updated. Reload the page to use the new version."
+    },
     "qbit": {
       "not_supported": "Only available for qbit >= {version}"
     },
