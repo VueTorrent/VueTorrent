@@ -19,6 +19,7 @@ import {
 } from '@/constants/vuetorrent'
 import { jsonDeserialize, jsonSerialize } from '@/helpers/json'
 import { applyLocale } from '@/helpers/locale'
+import { migrateShareLimitSortKeys } from '@/helpers/sort'
 import { DarkLegacy, LightLegacy } from '@/themes'
 import type { SearchPreset, SearchSortBy } from '@/types/vuetorrent'
 
@@ -415,7 +416,7 @@ export const useVueTorrentStore = defineStore(
         key: 'webuiSettings',
         serializer: {
           serialize: jsonSerialize,
-          deserialize: jsonDeserialize,
+          deserialize: value => migrateShareLimitSortKeys(jsonDeserialize(value)),
         },
       },
     ],

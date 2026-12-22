@@ -6,7 +6,16 @@ import { useCategoryStore } from './categories'
 import { useTrackerStore } from './trackers'
 import { useSearchQuery, useTorrentBuilder } from '@/composables'
 import { comparatorMap, FilterType, MAX_TORRENT_FILE_SIZE, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
-import { createCategoryMatcher, isValidCategoryName, migrateLegacyCategoryFilter, parsePersistedObject, reuseIfSame, reuseIfSameRecord, sortFromPrevious } from '@/helpers'
+import {
+  createCategoryMatcher,
+  isValidCategoryName,
+  migrateLegacyCategoryFilter,
+  migrateShareLimitSortKeys,
+  parsePersistedObject,
+  reuseIfSame,
+  reuseIfSameRecord,
+  sortFromPrevious,
+} from '@/helpers'
 import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
@@ -492,7 +501,7 @@ export const useTorrentStore = defineStore(
         storage: localStorage,
         serializer: {
           serialize: state => JSON.stringify(state),
-          deserialize: value => migrateLegacyCategoryFilter(parsePersistedObject(value)),
+          deserialize: value => migrateShareLimitSortKeys(migrateLegacyCategoryFilter(parsePersistedObject(value))),
         },
       },
     ],
