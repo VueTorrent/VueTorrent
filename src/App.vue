@@ -8,7 +8,7 @@ import Navbar from './components/Navbar/Navbar.vue'
 import Sidebar from './components/Navbar/Sidebar.vue'
 import { useBackendSync, useI18nUtils, useNumberFormatter } from './composables'
 import { TitleOptions } from './constants/vuetorrent'
-import { formatPercent, migrateLegacyFilterPresets, migrateShareLimitSortKeys } from './helpers'
+import { formatPercent, migrateLegacyFilterPresets, migrateShareLimitSortKeys, preloadErrorCount } from './helpers'
 import { backend } from './services/backend'
 import {
   useAddTorrentStore,
@@ -79,19 +79,28 @@ async function checkAuthentication() {
   await authStatus.finally(() => clearTimeout(timer))
 }
 
-function handleNetworkError() {
-  if (toast.isActive('network-unknown-error')) return
+// `toast.isActive` only turns true a few ticks after a toast is requested: remember those in between so that a burst of errors shows a single one
+const openingReloadToasts = new Set<string>()
 
-  toast.error(
-    () =>
-      h('div', { class: 'd-flex flex-column align-center ga-2' }, [h('div', t('toast.network_error.message')), h('button', { type: 'button' }, t('toast.network_error.action'))]),
-    {
-      onClick: () => window.location.reload(),
-      autoClose: false,
-      closeOnClick: false,
-      toastId: 'network-unknown-error',
-    }
-  )
+function showReloadToast(toastId: string, key: 'network_error' | 'outdated_app') {
+  if (openingReloadToasts.has(toastId) || toast.isActive(toastId)) return
+  openingReloadToasts.add(toastId)
+
+  toast.error(() => h('div', { class: 'd-flex flex-column align-center ga-2' }, [h('div', t(`toast.${key}.message`)), h('button', { type: 'button' }, t(`toast.${key}.action`))]), {
+    onClick: () => window.location.reload(),
+    onOpen: () => openingReloadToasts.delete(toastId),
+    autoClose: false,
+    closeOnClick: false,
+    toastId,
+  })
+}
+
+function handleNetworkError() {
+  showReloadToast('network-unknown-error', 'network_error')
+}
+
+function handleOutdatedApp(failedChunks: number) {
+  if (failedChunks) showReloadToast('outdated-app-error', 'outdated_app')
 }
 
 function blockContextMenu(event: Event) {
@@ -131,6 +140,7 @@ onMounted(() => {
   sessionStorage.setItem('vuetorrent_mounted', 'true')
 
   window.addEventListener('vuetorrent:network-unknown-error', handleNetworkError)
+  watch(preloadErrorCount, handleOutdatedApp, { immediate: true })
   void checkAuthentication()
 })
 

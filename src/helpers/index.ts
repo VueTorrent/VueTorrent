@@ -29,6 +29,7 @@ export {
   stripTrailingSeparator,
   withTrailingSeparator,
 } from './path'
+export { preloadErrorCount, trackPreloadErrors } from './preloadError'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
 export { migrateShareLimitSortKeys, sortFromPrevious } from './sort'
 export {
