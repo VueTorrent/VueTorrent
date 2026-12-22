@@ -100,23 +100,17 @@ function onTorrentClick(e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boole
   }
 }
 
-async function onTorrentRightClick(e: Pick<MouseEvent, 'pageX' | 'pageY'>, torrent: TorrentType) {
+async function onTorrentRightClick(e: Pick<MouseEvent, 'pageX' | 'pageY'> & Partial<Pick<MouseEvent, 'shiftKey'>>, torrent: TorrentType) {
   if (rightClickProperties.value.isVisible) {
     rightClickProperties.value.isVisible = false
     await nextTick()
   }
 
+  dashboardStore.selectTorrentForContextMenu(torrent.hash, e.shiftKey)
   rightClickProperties.value = {
     target: torrent.hash,
     isVisible: true,
     offset: [e.pageX, e.pageY],
-  }
-
-  if (!isSelectionMultiple.value) {
-    dashboardStore.unselectAllTorrents()
-    dashboardStore.selectTorrent(torrent.hash)
-  } else if (selectedTorrents.value.length === 0) {
-    dashboardStore.selectTorrent(torrent.hash)
   }
 }
 

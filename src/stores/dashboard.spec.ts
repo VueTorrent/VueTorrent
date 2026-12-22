@@ -101,3 +101,74 @@ describe('stores/dashboard/selection', () => {
     expect(dashboard.isTorrentInSelection('a')).toBe(false)
   })
 })
+
+describe('stores/dashboard/context menu selection', () => {
+  test('replaces the selection outside multi-select mode', () => {
+    const dashboard = setup(['a', 'b'])
+    dashboard.selectTorrent('a')
+    dashboard.selectTorrentForContextMenu('b')
+
+    expect(dashboard.selectedTorrents).toEqual(['b'])
+    expect(dashboard.isSelectionMultiple).toBe(false)
+  })
+
+  test('adds the clicked torrent to a multi-selection', () => {
+    const dashboard = setup(['a', 'b', 'c'])
+    dashboard.selectTorrents('a', 'b')
+    dashboard.selectTorrentForContextMenu('c')
+
+    expect(dashboard.selectedTorrents).toEqual(['a', 'b', 'c'])
+  })
+
+  test('keeps the existing selection and anchor when the clicked torrent is already selected', () => {
+    const dashboard = setup(['a', 'b', 'c'])
+    dashboard.selectTorrents('a', 'b')
+    dashboard.selectTorrentForContextMenu('a')
+
+    expect(dashboard.selectedTorrents).toEqual(['a', 'b'])
+    expect(dashboard.latestSelectedTorrent).toBe('b')
+  })
+
+  test('preserves the previous anchor for the context menu Extend up to here action', async () => {
+    const dashboard = setup(['a', 'b', 'c', 'd'])
+    await nextTick()
+    const order = useTorrentStore().processedTorrents.map(t => t.hash)
+    dashboard.selectTorrents(order[0])
+    dashboard.selectTorrentForContextMenu(order[2])
+
+    expect(dashboard.selectedTorrents).toEqual([order[0], order[2]])
+    expect(dashboard.latestSelectedTorrent).toBe(order[0])
+
+    dashboard.spanTorrentSelection(order[2])
+    expect(dashboard.selectedTorrents).toHaveLength(3)
+    expect(dashboard.selectedTorrents).toContain(order[1])
+  })
+
+  test('adds a range on shift-right-click in multi-select mode', async () => {
+    const dashboard = setup(['a', 'b', 'c', 'd'])
+    await nextTick()
+    const order = useTorrentStore().processedTorrents.map(t => t.hash)
+    dashboard.selectTorrents(order[0])
+    dashboard.selectTorrentForContextMenu(order[2], true)
+
+    expect(dashboard.selectedTorrents).toEqual(order.slice(0, 3))
+  })
+
+  test('selects the clicked torrent when multi-select mode has no anchor', () => {
+    const dashboard = setup(['a', 'b'])
+    dashboard.isSelectionMultiple = true
+    dashboard.selectTorrentForContextMenu('b', true)
+
+    expect(dashboard.selectedTorrents).toEqual(['b'])
+  })
+
+  test('adds the clicked torrent when the previous anchor is outside the filtered list', async () => {
+    const dashboard = setup(['a', 'b', 'c'])
+    await nextTick()
+    const firstHash = useTorrentStore().processedTorrents[0].hash
+    dashboard.selectTorrents('hidden')
+    dashboard.selectTorrentForContextMenu(firstHash, true)
+
+    expect(dashboard.selectedTorrents).toEqual(['hidden', firstHash])
+  })
+})

@@ -47,12 +47,14 @@ export const useDashboardStore = defineStore(
       return selectedTorrentSet.value.has(hash)
     }
 
-    function selectTorrent(hash: string) {
+    function selectTorrent(hash: string, preserveAnchor = false) {
       if (!isTorrentInSelection(hash)) {
         selectedTorrents.value.push(hash)
       }
 
-      latestSelectedTorrent.value = hash
+      if (!preserveAnchor || latestSelectedTorrent.value === undefined) {
+        latestSelectedTorrent.value = hash
+      }
     }
 
     function selectTorrents(...hashes: string[]) {
@@ -101,6 +103,17 @@ export const useDashboardStore = defineStore(
       selectTorrents(...hashes)
     }
 
+    function selectTorrentForContextMenu(hash: string, shiftKey = false) {
+      if (!isSelectionMultiple.value) {
+        unselectAllTorrents()
+        selectTorrent(hash)
+      } else if (shiftKey && selectedTorrents.value.length > 0 && latestSelectedTorrent.value && torrentStore.getTorrentIndexByHash(latestSelectedTorrent.value) !== -1) {
+        spanTorrentSelection(hash)
+      } else if (!isTorrentInSelection(hash)) {
+        selectTorrent(hash, selectedTorrents.value.length > 0)
+      }
+    }
+
     function selectAllTorrents() {
       isSelectionMultiple.value = true
       selectedTorrents.value = processedTorrents.value.map(t => t.hash)
@@ -138,6 +151,7 @@ export const useDashboardStore = defineStore(
       torrentCountString,
       isTorrentInSelection,
       selectTorrent,
+      selectTorrentForContextMenu,
       selectTorrents,
       spanTorrentSelection,
       selectAllTorrents,
