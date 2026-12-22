@@ -129,6 +129,21 @@ describe('stores/dashboard/context menu selection', () => {
     expect(dashboard.latestSelectedTorrent).toBe('b')
   })
 
+  test('preserves the previous anchor for the context menu Extend up to here action', async () => {
+    const dashboard = setup(['a', 'b', 'c', 'd'])
+    await nextTick()
+    const order = useTorrentStore().processedTorrents.map(t => t.hash)
+    dashboard.selectTorrents(order[0])
+    dashboard.selectTorrentForContextMenu(order[2])
+
+    expect(dashboard.selectedTorrents).toEqual([order[0], order[2]])
+    expect(dashboard.latestSelectedTorrent).toBe(order[0])
+
+    dashboard.spanTorrentSelection(order[2])
+    expect(dashboard.selectedTorrents).toHaveLength(3)
+    expect(dashboard.selectedTorrents).toContain(order[1])
+  })
+
   test('adds a range on shift-right-click in multi-select mode', async () => {
     const dashboard = setup(['a', 'b', 'c', 'd'])
     await nextTick()
