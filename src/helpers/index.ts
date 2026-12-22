@@ -30,7 +30,7 @@ export {
   withTrailingSeparator,
 } from './path'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
-export { sortFromPrevious } from './sort'
+export { migrateShareLimitSortKeys, sortFromPrevious } from './sort'
 export {
   isSubcategoriesEnabled,
   resolveSubcategoriesMode,

@@ -40,3 +40,39 @@ export function sortFromPrevious<T>(items: readonly T[], previous: readonly T[],
 
   return seeded.sort(compare)
 }
+
+/** Share limit sort keys used before sorting switched to the limit that qBittorrent applies. */
+const LEGACY_SHARE_LIMIT_SORT_KEYS = new Map([
+  ['ratio_limit', 'max_ratio'],
+  ['seeding_time_limit', 'max_seeding_time'],
+  ['inactive_seeding_time_limit', 'max_inactive_seeding_time'],
+])
+
+function migrateSortKey(key: unknown) {
+  return typeof key === 'string' ? (LEGACY_SHARE_LIMIT_SORT_KEYS.get(key) ?? key) : key
+}
+
+function migrateSortCriterias(criterias: unknown) {
+  if (!Array.isArray(criterias)) return criterias
+  return criterias.map(criteria => (typeof criteria === 'object' && criteria !== null ? { ...criteria, value: migrateSortKey(criteria.value) } : criteria))
+}
+
+function migrateSortFavourites(favourites: unknown) {
+  if (favourites instanceof Set) return new Set([...favourites].map(migrateSortKey))
+  if (Array.isArray(favourites)) return [...new Set(favourites.map(migrateSortKey))]
+  return favourites
+}
+
+export function migrateShareLimitSortKeys(state: Record<string, any>): Record<string, any> {
+  const migrated = { ...state }
+
+  if ('sortCriterias' in migrated) migrated.sortCriterias = migrateSortCriterias(migrated.sortCriterias)
+  if ('torrentSortFavourites' in migrated) migrated.torrentSortFavourites = migrateSortFavourites(migrated.torrentSortFavourites)
+  if (Array.isArray(migrated.filterPresets)) {
+    migrated.filterPresets = migrated.filterPresets.map(preset =>
+      typeof preset === 'object' && preset !== null && 'sortCriterias' in preset ? { ...preset, sortCriterias: migrateSortCriterias(preset.sortCriterias) } : preset
+    )
+  }
+
+  return migrated
+}
