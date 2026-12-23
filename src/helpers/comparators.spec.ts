@@ -84,6 +84,34 @@ describe('helpers/comparators', () => {
       data.sort(comparators.textWithNumbers.desc)
       expect(data).toEqual(['a10', 'a2', 'a1'])
     })
+
+    test('canonically equal prefixes do not hide the numeric chunks', () => {
+      const composed = 'café'
+      const decomposed = 'café'
+
+      expect(composed.localeCompare(decomposed)).toBe(0)
+      expect(comparators.textWithNumbers.asc(`${composed}2`, `${decomposed}10`)).toBeLessThan(0)
+      expect(comparators.textWithNumbers.asc(`${decomposed}10`, `${composed}2`)).toBeGreaterThan(0)
+    })
+
+    test('different strings are never equal', () => {
+      const composed = 'café2'
+      const decomposed = 'café2'
+
+      expect(comparators.textWithNumbers.asc('file01', 'file1')).not.toBe(0)
+      expect(comparators.textWithNumbers.asc('file01', 'file1')).toBe(-comparators.textWithNumbers.asc('file1', 'file01'))
+      expect(comparators.textWithNumbers.asc(composed, decomposed)).not.toBe(0)
+      expect(comparators.textWithNumbers.asc(composed, decomposed)).toBe(-comparators.textWithNumbers.asc(decomposed, composed))
+      expect(comparators.textWithNumbers.asc('file1', 'file1')).toBe(0)
+    })
+
+    test('zero-padded names sort the same regardless of input order', () => {
+      const data = ['file1', 'file001', 'file01', 'file2']
+
+      for (const input of [data, [...data].reverse()]) {
+        expect([...input].sort(comparators.textWithNumbers.asc)).toEqual(['file001', 'file01', 'file1', 'file2'])
+      }
+    })
   })
 
   describe('arrayNumeric', () => {
