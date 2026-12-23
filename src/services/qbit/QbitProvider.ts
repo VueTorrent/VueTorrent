@@ -92,7 +92,7 @@ export default class QBitProvider implements IProvider {
   }
 
   async getWebAPIVersion(): Promise<WebAPIVersion> {
-    return this.axios.get('/app/webapiVersion').then(res => res.data)
+    return this.axios.get('/app/webapiVersion', { responseType: 'text' }).then(res => res.data)
   }
 
   async getPreferences(): Promise<AppPreferences> {
@@ -511,6 +511,12 @@ export default class QBitProvider implements IProvider {
     return this.axios
       .post('/torrents/fetchMetadata', new URLSearchParams(params), { validateStatus: code => code === 200 || code === 202 })
       .then(res => (res.status === 200 ? res.data : undefined))
+  }
+
+  /** @since WebAPI >= v2.17.0 (qBittorrent 5.4.0) */
+  async cancelFetchMetadata(source: string): Promise<void> {
+    // qBittorrent percent-decodes the source once more after decoding the form.
+    return this.axios.post('/torrents/cancelFetchMetadata', new URLSearchParams({ source: encodeURIComponent(source) }))
   }
 
   async parseMetadata(file: File): Promise<TorrentMetadata> {

@@ -8,7 +8,7 @@ import { fileTreeNodeAccessors, useFileTreeBuilder } from './FileTreeBuilder'
 import { useI18nUtils } from './i18n'
 import { useNumberFormatter } from './NumberFormatter'
 import { createFileInput, createLinkInput } from './PreviewInput'
-import type { TorrentPreviewFileInput, TorrentPreviewInput, TorrentPreviewLinkInput, TorrentPreviewStatus } from './PreviewInput'
+import type { TorrentPreviewFileInput, TorrentPreviewInput, TorrentPreviewLinkInput, TorrentPreviewSettings, TorrentPreviewStatus } from './PreviewInput'
 import { useRelativeTime } from './RelativeTime'
 import { APP_BAR_CONTENT_HEIGHT, useSafeArea } from './SafeArea'
 import { useSearchQuery } from './SearchQuery'
@@ -28,6 +28,7 @@ export type {
   TorrentPreviewFileInput,
   TorrentPreviewInput,
   TorrentPreviewLinkInput,
+  TorrentPreviewSettings,
   TorrentPreviewStatus,
   TreeViewKeyboardNavigationResult,
   UseFileTreeOptions,

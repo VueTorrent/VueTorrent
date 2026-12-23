@@ -7,7 +7,7 @@ import { UseFileTreeReturn } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAddTorrentStore, useDialogStore, useVueTorrentStore } from '@/stores'
+import { useAddTorrentStore, useAppStore, useDialogStore, useVueTorrentStore } from '@/stores'
 import { TorrentMetadata } from '@/types/qbit/models'
 import { FileTreeSource } from '@/types/vuetorrent'
 
@@ -16,15 +16,16 @@ interface FilterDialogProps {
   setPriority: (ids: number[], priority: FilePriority) => void | Promise<void>
 }
 
-const { fetchMetadata, parseMetadata, addTorrents, toast } = vi.hoisted(() => ({
+const { fetchMetadata, cancelFetchMetadata, parseMetadata, addTorrents, toast } = vi.hoisted(() => ({
   fetchMetadata: vi.fn<(source: string) => Promise<TorrentMetadata | undefined>>(),
+  cancelFetchMetadata: vi.fn<(source: string) => Promise<void>>(),
   parseMetadata: vi.fn<(file: File) => Promise<TorrentMetadata>>(),
   addTorrents: vi.fn<(torrents: File[], urls: string, params?: Record<string, unknown>) => Promise<void>>(),
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
 vi.mock('@/services/qbit', () => ({
-  default: { fetchMetadata, parseMetadata, addTorrents },
+  default: { fetchMetadata, cancelFetchMetadata, parseMetadata, addTorrents },
 }))
 
 vi.mock('vue3-toastify', () => ({ toast }))
@@ -62,13 +63,29 @@ function activeTree() {
   return wrapper.findComponent(FileTree).props('tree') as UseFileTreeReturn
 }
 
-function addAllButton() {
-  const label = i18n.global.t('dialogs.preview.add_all')
+function button(key: string) {
+  const label = i18n.global.t(key)
   return [...document.body.querySelectorAll('button')].find(button => button.textContent?.trim() === label)!
 }
 
+function addAllButton() {
+  return button('dialogs.preview.add_all')
+}
+
+function addOneButton() {
+  return button('dialogs.preview.add_one')
+}
+
+function inputSelect() {
+  return wrapper.findAllComponents({ name: 'VSelect' }).find(select => select.classes('preview-select'))!
+}
+
+function inputItems() {
+  return inputSelect().props('items') as { title: string; value: number }[]
+}
+
 async function selectInput(index: number) {
-  wrapper.findComponent({ name: 'VSelect' }).vm.$emit('update:modelValue', index)
+  inputSelect().vm.$emit('update:modelValue', inputItems()[index].value)
   await flushPromises()
 }
 
@@ -80,6 +97,8 @@ describe('AddTorrentContentPreview.vue', () => {
     addTorrents.mockReset()
     Object.values(toast).forEach(fn => fn.mockReset())
     addTorrents.mockResolvedValue()
+    cancelFetchMetadata.mockReset()
+    cancelFetchMetadata.mockResolvedValue()
     fetchMetadata.mockImplementation(source => Promise.resolve(source === SOURCE_A ? metadataA : metadataB))
     // jsdom has no ResizeObserver/visualViewport, which VOverlay/FileTree need.
     vi.stubGlobal(
@@ -104,12 +123,11 @@ describe('AddTorrentContentPreview.vue', () => {
     document.body.innerHTML = ''
   })
 
-  test('fetches only the first input and shows its files in a FileTree', async () => {
+  test('fetches every input at once and shows the files of the first one in a FileTree', async () => {
     mountPreview([SOURCE_A, SOURCE_B])
     await flushPromises()
 
-    expect(fetchMetadata).toHaveBeenCalledTimes(1)
-    expect(fetchMetadata).toHaveBeenCalledWith(SOURCE_A)
+    expect(fetchMetadata.mock.calls).toEqual([[SOURCE_A], [SOURCE_B]])
     expect(wrapper.findComponent(FileTree).exists()).toBe(true)
     expect(activeTree().filteredFiles.value.map(file => file.name)).toEqual(metadataA.info.files!.map(file => file.path))
   })
@@ -120,7 +138,103 @@ describe('AddTorrentContentPreview.vue', () => {
     await flushPromises()
 
     expect(wrapper.findComponent(FileTree).exists()).toBe(false)
-    expect(addAllButton().disabled).toBe(true)
+  })
+
+  test('adds an input whose metadata failed, without priorities', async () => {
+    fetchMetadata.mockRejectedValue(new Error('nope'))
+    mountPreview([SOURCE_A])
+    await flushPromises()
+
+    addAllButton().click()
+    await flushPromises()
+
+    expect(addTorrents).toHaveBeenCalledWith([], SOURCE_A, expect.not.objectContaining({ filePriorities: expect.anything() }))
+  })
+
+  test('waits for the request in flight before adding, and cancels the lookup', async () => {
+    let resolve!: (value: undefined) => void
+    fetchMetadata.mockImplementation(() => new Promise(r => (resolve = r)))
+    mountPreview([SOURCE_A])
+    useAppStore().webApiVersion = '2.17.0'
+    await flushPromises()
+
+    addOneButton().click()
+    await flushPromises()
+    expect(addTorrents).not.toHaveBeenCalled()
+
+    resolve(undefined)
+    await flushPromises()
+
+    expect(addTorrents).toHaveBeenCalledTimes(1)
+    expect(cancelFetchMetadata).toHaveBeenCalledWith(SOURCE_A)
+  })
+
+  test.each([
+    ['2.17.0', 1],
+    ['2.16.2', 0],
+  ])('cancels the lookups of the inputs left on close with WebAPI %s', async (version, calls) => {
+    mountPreview([SOURCE_A])
+    useAppStore().webApiVersion = version
+    await flushPromises()
+
+    wrapper.unmount()
+    await flushPromises()
+
+    expect(cancelFetchMetadata).toHaveBeenCalledTimes(calls)
+  })
+
+  test('shows the reason of a failed fetch and lets it be retried', async () => {
+    fetchMetadata.mockRejectedValueOnce(new Error('tracker exploded'))
+    mountPreview([SOURCE_A])
+    await flushPromises()
+    expect(document.body.textContent).toContain('tracker exploded')
+
+    button('dialogs.preview.retry').click()
+    await flushPromises()
+
+    expect(wrapper.findComponent(FileTree).exists()).toBe(true)
+  })
+
+  test('adds one input and moves on to the next one', async () => {
+    const addTorrentStore = useAddTorrentStore()
+    addTorrentStore.urls = [SOURCE_A, SOURCE_A, SOURCE_B].join('\n')
+    mountPreview([SOURCE_A, SOURCE_A, SOURCE_B])
+    await flushPromises()
+
+    addOneButton().click()
+    await flushPromises()
+
+    expect(addTorrents).toHaveBeenCalledTimes(1)
+    expect(inputItems()).toHaveLength(2)
+    expect(addTorrentStore.urls).toBe([SOURCE_A, SOURCE_B].join('\n'))
+  })
+
+  test('keeps the options of each input apart, starting from those of the Add dialog', async () => {
+    useAddTorrentStore().addTorrentParams.category = 'A'
+    mountPreview([SOURCE_A, SOURCE_B])
+    await flushPromises()
+    const rename = wrapper.findAllComponents({ name: 'VTextField' }).find(field => field.props('label') === i18n.global.t('dialogs.add.rename'))!
+    rename.vm.$emit('update:modelValue', 'Renamed')
+    await flushPromises()
+
+    addAllButton().click()
+    await flushPromises()
+
+    expect(addTorrents.mock.calls.map(call => [call[2]?.category, call[2]?.rename])).toEqual([
+      ['A', 'Renamed'],
+      ['A', undefined],
+    ])
+  })
+
+  test('adds the inputs one at a time', async () => {
+    addTorrents.mockImplementation(() => new Promise(() => {}))
+    mountPreview([SOURCE_A, SOURCE_B])
+    await flushPromises()
+
+    addAllButton().click()
+    await flushPromises()
+
+    expect(addTorrents).toHaveBeenCalledTimes(1)
   })
 
   test('hides the tree and shows an error when the metadata cannot be fetched', async () => {
@@ -174,14 +288,13 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(addTorrents.mock.calls[0][2]).toMatchObject({ filePriorities: `${FilePriority.NORMAL},${FilePriority.NORMAL},${FilePriority.DO_NOT_DOWNLOAD}` })
   })
 
-  test('keeps a separate tree per input and fetches the second one lazily', async () => {
+  test('keeps a separate tree per input', async () => {
     mountPreview([SOURCE_A, SOURCE_B])
     await flushPromises()
     const firstTree = activeTree()
     await firstTree.setPriority([0], FilePriority.DO_NOT_DOWNLOAD)
 
     await selectInput(1)
-    expect(fetchMetadata).toHaveBeenCalledWith(SOURCE_B)
     expect(activeTree()).not.toBe(firstTree)
     expect(activeTree().filteredFiles.value.map(file => file.name)).toEqual(['Movie/movie.mkv'])
 
@@ -191,7 +304,7 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(fetchMetadata).toHaveBeenCalledTimes(2)
   })
 
-  test('adds each ready input with its own priorities and a single request per source', async () => {
+  test('adds each input with its own priorities and a single request per source', async () => {
     mountPreview([SOURCE_A, SOURCE_B])
     await flushPromises()
     await activeTree().setPriority([0], FilePriority.DO_NOT_DOWNLOAD)
@@ -356,6 +469,9 @@ describe('AddTorrentContentPreview.vue', () => {
       expect(addTorrents).toHaveBeenCalledTimes(1)
       expect(addTorrents.mock.calls[0][0]).toEqual([])
       expect(toast.error).toHaveBeenCalledTimes(1)
+      expect(toast.error.mock.calls[0][1]).toEqual({ autoClose: false })
+      const content = mount({ render: toast.error.mock.calls[0][0] })
+      expect(content.text()).toContain(i18n.global.t('dialogs.preview.add_error_priorities', { name: 'Sample', reason: 'metadata is gone' }))
       expect(addTorrentStore.files).toEqual([file])
     })
 
@@ -369,7 +485,6 @@ describe('AddTorrentContentPreview.vue', () => {
       addTorrents.mockImplementation(files => (files[0].name === 'added.torrent' ? Promise.resolve() : Promise.reject(new Error('nope'))))
       mountPreview([], [added, failed])
       await flushPromises()
-      await selectInput(1)
 
       addAllButton().click()
       await flushPromises()

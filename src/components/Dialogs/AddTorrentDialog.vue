@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, onBeforeMount, ref } from 'vue'
 import { toast } from 'vue3-toastify'
-import AddTorrentParamsForm from './AddTorrentParamsForm.vue'
+import AddTorrentFields from './AddTorrentFields.vue'
 import HistoryField from '@/components/Core/HistoryField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
@@ -42,22 +42,18 @@ const torrentSources = computed(() =>
 const canPreview = computed(() => (torrentSources.value.length > 0 || files.value.length > 0) && appStore.isFeatureAvailable('5.2.0'))
 
 const cookieField = ref<typeof HistoryField>()
-const addTorrentParamsForm = ref<typeof AddTorrentParamsForm>()
+const addTorrentFields = ref<InstanceType<typeof AddTorrentFields>>()
+const savePathEdited = ref(false)
 
-const isFormValid = computed(() => (urls.value.length > 0 || files.value.length > 0) && isCategoryValid.value && (addTorrentParamsForm.value?.isCategoryValid ?? true))
+const isFormValid = computed(() => (urls.value.length > 0 || files.value.length > 0) && isCategoryValid.value && (addTorrentFields.value?.isCategoryValid ?? true))
 
 const cookie = computed({
   get: () => form.value.cookie,
   set: value => (form.value.cookie = value || undefined),
 })
 
-const rename = computed({
-  get: () => form.value.rename,
-  set: value => (form.value.rename = value || undefined),
-})
-
 function resetForm() {
-  if (addTorrentStore.resetForm()) addTorrentParamsForm.value?.resetSavePathEdited()
+  if (addTorrentStore.resetForm()) addTorrentFields.value?.resetSavePathEdited()
 }
 
 function submit() {
@@ -80,7 +76,7 @@ function submit() {
     )
     .then(() => {
       cookieField.value?.saveValueToHistory()
-      addTorrentParamsForm.value?.saveFields()
+      addTorrentFields.value?.saveFields()
       resetForm()
       close()
     })
@@ -93,7 +89,7 @@ function close() {
 function openPreview() {
   dialogStore.createDialog(
     defineAsyncComponent(() => import('./AddTorrentContentPreview.vue')),
-    { sources: torrentSources.value, files: files.value }
+    { sources: torrentSources.value, files: files.value, savePathEdited: savePathEdited.value }
   )
 }
 
@@ -166,25 +162,10 @@ onBeforeMount(() => {
                 </template>
               </HistoryField>
             </v-slide-y-transition>
-
-            <v-text-field v-model="rename" clearable hide-details :label="$t('dialogs.add.rename')">
-              <template #prepend>
-                <v-icon color="accent"> mdi-rename </v-icon>
-              </template>
-            </v-text-field>
           </v-col>
         </v-row>
 
-        <v-row>
-          <v-col cols="12" md="6">
-            <v-checkbox v-model="form.sequentialDownload" :label="t('dialogs.add.sequential_download')" color="accent" density="compact" hide-details />
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-checkbox v-model="form.firstLastPiecePrio" :label="t('dialogs.add.first_last_piece_prio')" color="accent" density="compact" hide-details />
-          </v-col>
-        </v-row>
-
-        <AddTorrentParamsForm ref="addTorrentParamsForm" v-model="addTorrentParams" />
+        <AddTorrentFields ref="addTorrentFields" v-model:save-path-edited="savePathEdited" :options="form" :params="addTorrentParams" />
       </v-card-text>
 
       <v-card-actions class="mb-2">

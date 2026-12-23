@@ -1,3 +1,4 @@
+import type AddTorrentOptions from './AddTorrentOptions'
 import type CategoryNode from './CategoryNode'
 import Cookie from './Cookie'
 import type FilterPreset from './FilterPreset'
@@ -34,6 +35,7 @@ export {
   isNodeFolder,
 }
 export type {
+  AddTorrentOptions,
   CategoryNode,
   FileTreeSource,
   FilterPreset,

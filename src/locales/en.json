@@ -484,12 +484,27 @@
     "preview": {
       "add_all": "Add all",
       "add_error": "Failed to add {n} torrent | Failed to add {n} torrents",
+      "add_error_item": "{name}: not added ({reason})",
+      "add_error_priorities": "{name}: not added, your file priorities were not applied ({reason})",
+      "add_one": "Add one",
       "add_success": "{n} torrent added | {n} torrents added",
       "error": "Failed to fetch metadata",
       "fetching": "Fetching metadata...",
       "input": "Input {n}",
+      "metadata": {
+        "pieces": "Pieces",
+        "summary": "{selected} of {total} selected, {n} file | {selected} of {total} selected, {n} files",
+        "trackers": "Trackers",
+        "web_seeds": "Web seeds"
+      },
+      "retry": "Retry",
       "select_all": "Select all",
       "select_input": "Select input",
+      "tab": {
+        "content": "Content",
+        "options": "Options"
+      },
+      "timeout": "Timed out while waiting for the metadata",
       "title": "Preview Torrent Content"
     },
     "renameTorrent": {

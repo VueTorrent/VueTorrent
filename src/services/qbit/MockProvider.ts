@@ -1597,6 +1597,10 @@ export default class MockProvider implements IProvider {
     return this.generateResponse({ result: undefined })
   }
 
+  async cancelFetchMetadata(_0: string): Promise<void> {
+    return this.generateResponse()
+  }
+
   async parseMetadata(file: File): Promise<TorrentMetadata> {
     return this.generateResponse({
       result: {
