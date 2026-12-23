@@ -237,6 +237,54 @@ describe('AddTorrentContentPreview.vue', () => {
     expect(addTorrents).toHaveBeenCalledTimes(1)
   })
 
+  test('locks the options, the content and Retry while adding', async () => {
+    let reject!: (error: Error) => void
+    addTorrents.mockImplementation(() => new Promise((_, r) => (reject = r)))
+    fetchMetadata.mockRejectedValue(new Error('nope'))
+    mountPreview([SOURCE_A])
+    await flushPromises()
+    function panes() {
+      return [...document.body.querySelectorAll('.preview-options, .preview-content')].map(pane => pane.hasAttribute('inert'))
+    }
+
+    addAllButton().click()
+    await flushPromises()
+
+    expect(panes()).toEqual([true, true])
+    expect(button('dialogs.preview.retry').disabled).toBe(true)
+
+    reject(new Error('refused'))
+    await flushPromises()
+
+    expect(panes()).toEqual([false, false])
+    expect(button('dialogs.preview.retry').disabled).toBe(false)
+  })
+
+  test('stops polling an input once it is removed', async () => {
+    let resolve!: () => void
+    addTorrents.mockImplementation(() => new Promise<void>(r => (resolve = r)))
+    fetchMetadata.mockRejectedValueOnce(new Error('nope')).mockResolvedValue(undefined)
+    mountPreview([SOURCE_A])
+    await flushPromises()
+    addOneButton().click()
+    await flushPromises()
+
+    vi.useFakeTimers()
+    // The button is disabled while adding, so the poll is started behind its back.
+    const retry = wrapper.findAllComponents({ name: 'VBtn' }).find(btn => btn.props('text') === i18n.global.t('dialogs.preview.retry'))!
+    retry.vm.$emit('click')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetchMetadata.mock.calls.length).toBeGreaterThan(1)
+
+    resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    fetchMetadata.mockClear()
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(fetchMetadata).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
   test('hides the tree and shows an error when the metadata cannot be fetched', async () => {
     fetchMetadata.mockRejectedValue(new Error('nope'))
     mountPreview([SOURCE_A])

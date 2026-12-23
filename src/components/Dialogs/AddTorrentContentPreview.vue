@@ -58,6 +58,7 @@ const inputs = shallowRef<TorrentPreviewInput[]>([
 const activeId = ref(inputs.value[0]?.id)
 const tab = ref<'options' | 'content'>('content')
 const isAdding = ref(false)
+let disposed = false
 const fields = ref<InstanceType<typeof AddTorrentFields>>()
 
 const activeInput = computed(() => inputs.value.find(input => input.id === activeId.value))
@@ -156,6 +157,7 @@ async function submitInput(input: TorrentPreviewInput, priorities: boolean) {
 }
 
 function removeInput(input: TorrentPreviewInput) {
+  input.run++
   const index = inputs.value.indexOf(input)
   inputs.value = inputs.value.filter(other => other !== input)
   if (activeId.value === input.id) {
@@ -180,7 +182,7 @@ async function addInput(input: TorrentPreviewInput): Promise<AddFailure | undefi
   try {
     await submitInput(input, priorities)
   } catch (error) {
-    if (input.status === 'fetching') startFetch(input)
+    if (input.status === 'fetching' && !disposed) startFetch(input)
     return { name, priorities, reason: getErrorMessage(error) }
   }
 
@@ -232,7 +234,6 @@ function close() {
   isOpened.value = false
 }
 
-let disposed = false
 function dispose() {
   if (disposed) return
   disposed = true
@@ -279,12 +280,12 @@ onUnmounted(dispose)
               <v-tab value="content">{{ t('dialogs.preview.tab.content') }}</v-tab>
             </v-tabs>
 
-            <div v-show="!mobile || tab === 'options'" :key="activeInput.id" class="preview-options">
+            <div v-show="!mobile || tab === 'options'" :key="activeInput.id" :inert="isAdding || undefined" class="preview-options">
               <AddTorrentFields ref="fields" v-model:save-path-edited="activeInput.savePathEdited" :options="activeInput.options" :params="activeInput.params" />
             </div>
           </div>
 
-          <div v-show="!mobile || tab === 'content'" :key="activeInput.id" class="preview-content">
+          <div v-show="!mobile || tab === 'content'" :key="activeInput.id" :inert="isAdding || undefined" class="preview-content">
             <div v-if="activeInput.status === 'fetching'" class="d-flex align-center justify-center py-8">
               <v-progress-circular indeterminate color="accent" />
               <span class="ml-3">{{ t('dialogs.preview.fetching') }}</span>
@@ -293,7 +294,7 @@ onUnmounted(dispose)
               <div>{{ t('dialogs.preview.error') }}</div>
               <div class="text-body-small">{{ activeInput.error }}</div>
               <template #append>
-                <v-btn :text="t('dialogs.preview.retry')" variant="outlined" @click="startFetch(activeInput)" />
+                <v-btn :text="t('dialogs.preview.retry')" variant="outlined" :disabled="isAdding" @click="startFetch(activeInput)" />
               </template>
             </v-alert>
             <template v-else>
@@ -361,6 +362,11 @@ onUnmounted(dispose)
 
 .preview-side--collapsed {
   flex: none;
+}
+
+.preview-options[inert],
+.preview-content[inert] {
+  opacity: 0.5;
 }
 
 .preview-options {
