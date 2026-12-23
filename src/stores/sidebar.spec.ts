@@ -14,6 +14,7 @@ describe('stores/sidebar mergeMissingWidgets', () => {
       { name: 'FreeSpace', active: false },
       { name: 'PerformanceStats', active: true },
       { name: 'ConnectionStats', active: false },
+      { name: 'ExternalIp', active: true },
       { name: 'SpeedGraph', active: true },
     ]
 
@@ -36,6 +37,7 @@ describe('stores/sidebar mergeMissingWidgets', () => {
       { name: 'FreeSpace', active: false },
       { name: 'PerformanceStats', active: true },
       { name: 'ConnectionStats', active: true },
+      { name: 'ExternalIp', active: false },
       { name: 'Filters', active: true },
     ])
   })
@@ -119,6 +121,7 @@ describe('stores/sidebar migrateLegacyState', () => {
       ['FreeSpace', false],
       ['PerformanceStats', false],
       ['ConnectionStats', true],
+      ['ExternalIp', false],
       ['Filters', true],
     ])
     expect(migrated.filters.map(filter => [filter.name, filter.active])).toEqual([

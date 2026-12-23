@@ -15,6 +15,7 @@ const loaders = {
   FreeSpace: () => import('./SideWidgets/FreeSpace.vue'),
   PerformanceStats: () => import('./SideWidgets/PerformanceStats.vue'),
   ConnectionStats: () => import('./SideWidgets/ConnectionStats.vue'),
+  ExternalIp: () => import('./SideWidgets/ExternalIp.vue'),
   Filters: () => import('./SideWidgets/Filters.vue'),
 }
 
@@ -25,6 +26,7 @@ const Ratio = defineAsyncComponent(loaders.Ratio)
 const FreeSpace = defineAsyncComponent(loaders.FreeSpace)
 const PerformanceStats = defineAsyncComponent(loaders.PerformanceStats)
 const ConnectionStats = defineAsyncComponent(loaders.ConnectionStats)
+const ExternalIp = defineAsyncComponent(loaders.ExternalIp)
 const Filters = defineAsyncComponent(loaders.Filters)
 
 const dashboardStore = useDashboardStore()
@@ -66,6 +68,7 @@ const components: Record<string, Component> = {
   FreeSpace,
   PerformanceStats,
   ConnectionStats,
+  ExternalIp,
   Filters,
 }
 

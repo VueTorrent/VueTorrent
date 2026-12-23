@@ -24,6 +24,7 @@ export function defaultWidgets(): SidebarWidget[] {
     { name: 'FreeSpace', active: true },
     { name: 'PerformanceStats', active: true },
     { name: 'ConnectionStats', active: true },
+    { name: 'ExternalIp', active: false },
     { name: 'Filters', active: true },
   ]
 }

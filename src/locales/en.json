@@ -691,6 +691,10 @@
         "title": "Current Speed",
         "upload": "Upload speed"
       },
+      "external_ip": {
+        "ip": "External IP address",
+        "location": "Location"
+      },
       "filters": {
         "activeFilter": "{n} filters active",
         "category": {
@@ -1363,6 +1367,7 @@
       "sidebar": {
         "ConnectionStats": "Show Connection Stats",
         "CurrentSpeed": "Show Current Speed",
+        "ExternalIp": "Show External IP",
         "Filters": "Show Filters",
         "FreeSpace": "Show Free Space",
         "isDrawerRight": "Right Drawer",
