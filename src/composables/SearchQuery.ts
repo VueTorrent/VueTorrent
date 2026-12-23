@@ -60,12 +60,12 @@ export function useSearchQuery<T>(
 
   function textSearch(searchItems: T[], query: string) {
     const tokens = tokenize(query)
-    const inclusionTokens = tokens.filter(token => !token.startsWith('-'))
-    // A lone "-" (e.g. "Artist - Album") is not an exclusion: its empty token would match, and so exclude, every item
-    const exclusionTokens = tokens
-      .filter(token => token.startsWith('-'))
-      .map(token => token.slice(1))
-      .filter(token => token !== '')
+    // A lone "-" (e.g. "Artist - Album") is a literal dash, not an exclusion: its empty token would match, and so exclude, every item
+    function isExclusion(token: string) {
+      return token.startsWith('-') && token !== '-'
+    }
+    const inclusionTokens = tokens.filter(token => !isExclusion(token))
+    const exclusionTokens = tokens.filter(isExclusion).map(token => token.slice(1))
     return searchItems.filter(item => handleIncludeTokens(item, inclusionTokens) && handleExcludeTokens(item, exclusionTokens))
   }
 
