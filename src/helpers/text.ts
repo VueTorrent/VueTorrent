@@ -245,7 +245,7 @@ export function extractHostname(url: string): string {
   }
 
   // Handle IPv4 addresses and domain names with protocol
-  const matchWithProtocol = url.match(/:\/\/(?:[^/@]+@)?(?:www[0-9]?\.)?([^/:]+)/i)
+  const matchWithProtocol = url.match(/:\/\/(?:[^/@?#]+@)?(?:www[0-9]?\.)?([^/:?#]+)/i)
   if (matchWithProtocol) {
     const hostname = matchWithProtocol[1]
 
@@ -284,15 +284,15 @@ export function getDomainBody(string: string): string {
   }
 
   // Handle IPv4 addresses (with or without protocol) - return the full IPv4 address
-  const ipv4Match = string.match(/^(?:.*:\/\/)?(?:[^/@]+@)?([^/:]+)(?::\d+)?(?:\/.*)?$/)
+  const ipv4Match = string.match(/^(?:.*:\/\/)?(?:[^/@?#]+@)?([^/:?#]+)(?::\d+)?(?:[/?#].*)?$/)
   if (ipv4Match && getIpv4RegExp().test(ipv4Match[1])) {
     return ipv4Match[1]
   }
 
   // Handle domain names (with or without protocol) - extract the label in
   // front of the public suffix (`example` in `tracker.example.co.uk`)
-  const hostMatch = string.match(/^(?:.*:\/\/)?(?:[^/@]+@)?([^/:]+)(?::\d+)?(?:\/.*)?$/)
-  if (hostMatch && /^[a-z0-9.-]+$/i.test(hostMatch[1])) {
+  const hostMatch = string.match(/^(?:.*:\/\/)?(?:[^/@?#]+@)?([^/:?#]+)(?::\d+)?(?:[/?#].*)?$/)
+  if (hostMatch && /^[\p{L}\p{N}._-]+$/u.test(hostMatch[1])) {
     const parts = hostnameParts(hostMatch[1])
     if (parts.length >= 2) {
       return parts[parts.length - publicSuffixLength(parts) - 1]
