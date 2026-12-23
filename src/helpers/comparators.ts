@@ -64,7 +64,17 @@ const comparators = {
 
       if (i % 2 === 1) {
         const diff = +as[i] - +bs[i]
-        if (diff !== 0) return diff
+        if (diff !== 0 && !Number.isNaN(diff)) return diff
+        if (Number.isNaN(diff)) {
+          // Both chunks overflow to Infinity, so Infinity - Infinity is NaN.
+          // Compare the exact integer values instead: stripped of leading
+          // zeros, a longer chunk is larger, and equal lengths compare
+          // lexicographically.
+          const aNum = as[i].replace(/^0+/, '')
+          const bNum = bs[i].replace(/^0+/, '')
+          if (aNum.length !== bNum.length) return aNum.length - bNum.length
+          if (aNum !== bNum) return aNum < bNum ? -1 : 1
+        }
       } else {
         const diff = as[i].localeCompare(bs[i])
         if (diff !== 0) return diff

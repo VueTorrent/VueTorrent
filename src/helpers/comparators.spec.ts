@@ -105,6 +105,19 @@ describe('helpers/comparators', () => {
       expect(comparators.textWithNumbers.asc('file1', 'file1')).toBe(0)
     })
 
+    test('numeric chunks too large for a float do not produce NaN', () => {
+      const nines = '9'.repeat(309)
+      const eights = '8'.repeat(309)
+
+      expect(comparators.textWithNumbers.asc(`file${nines}`, `file${eights}`)).toBeGreaterThan(0)
+      expect(comparators.textWithNumbers.asc(`file${eights}`, `file${nines}`)).toBeLessThan(0)
+      // A longer chunk wins even when its first digit is smaller.
+      expect(comparators.textWithNumbers.asc(`file1${'0'.repeat(400)}`, `file${nines}`)).toBeGreaterThan(0)
+      // Equal overflowing values (differing only by a leading zero) must not
+      // end the comparison either: later chunks still decide.
+      expect(comparators.textWithNumbers.asc(`file0${nines}x2`, `file${nines}x10`)).toBeLessThan(0)
+    })
+
     test('zero-padded names sort the same regardless of input order', () => {
       const data = ['file1', 'file001', 'file01', 'file2']
 
