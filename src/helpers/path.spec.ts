@@ -175,6 +175,17 @@ describe('helpers/path/splitExt', () => {
   it('should treat files with only extension as hidden', () => {
     expect(splitExt('.txt')).toEqual(['.txt', ''])
   })
+
+  it('should ignore dots in directory names', () => {
+    expect(splitExt('Show.S01.1080p/README')).toEqual(['Show.S01.1080p/README', ''])
+    expect(splitExt('Show.S01.1080p\\README')).toEqual(['Show.S01.1080p/README', ''])
+    expect(splitExt('Show.S01.1080p/episode.mkv')).toEqual(['Show.S01.1080p/episode', 'mkv'])
+  })
+
+  it('should handle files starting with a dot in a directory', () => {
+    expect(splitExt('dir/.hiddenfile')).toEqual(['dir/.hiddenfile', ''])
+    expect(splitExt('dir/.hiddenfile.txt')).toEqual(['dir/.hiddenfile', 'txt'])
+  })
 })
 
 describe('helpers/path/getExtType', () => {
