@@ -45,11 +45,12 @@ export function splitExt(path: string | null | undefined): [string, string] {
   if (!path) return ['', '']
 
   const uniPath = path.replace(/\\/g, '/')
-  if (!uniPath.includes('.', 1)) return [uniPath, '']
+  const nameStart = uniPath.lastIndexOf('/') + 1
+  const dotIndex = uniPath.lastIndexOf('.')
+  // No dot in the file name (a dot in a directory doesn't count), or only the leading one of a hidden file
+  if (dotIndex <= nameStart) return [uniPath, '']
 
-  const groups = uniPath.split('.')
-  const ext = groups.pop()!
-  return [groups.join('.'), ext.toLocaleLowerCase()]
+  return [uniPath.slice(0, dotIndex), uniPath.slice(dotIndex + 1).toLocaleLowerCase()]
 }
 
 export function getExtType(ext: string): FileType {
