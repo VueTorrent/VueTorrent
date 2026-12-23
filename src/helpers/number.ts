@@ -3,7 +3,8 @@ export function toPrecision(value: number, precision: number): string {
     return Math.floor(value).toString()
   }
 
-  const strValue = value.toFixed(precision)
+  // The extra digits are cut off below. Without them, `toFixed` would round 99.9999 up to 100.
+  const strValue = value.toFixed(precision + 6)
   if (strValue.length < Math.floor(Math.log10(value)) + 1) {
     return strValue
   } else {
