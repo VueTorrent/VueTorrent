@@ -61,7 +61,11 @@ export function useSearchQuery<T>(
   function textSearch(searchItems: T[], query: string) {
     const tokens = tokenize(query)
     const inclusionTokens = tokens.filter(token => !token.startsWith('-'))
-    const exclusionTokens = tokens.filter(token => token.startsWith('-')).map(token => token.slice(1))
+    // A lone "-" (e.g. "Artist - Album") is not an exclusion: its empty token would match, and so exclude, every item
+    const exclusionTokens = tokens
+      .filter(token => token.startsWith('-'))
+      .map(token => token.slice(1))
+      .filter(token => token !== '')
     return searchItems.filter(item => handleIncludeTokens(item, inclusionTokens) && handleExcludeTokens(item, exclusionTokens))
   }
 
