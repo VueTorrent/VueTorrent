@@ -63,6 +63,176 @@ function getUrlRegExp() {
   return /(?<protocol>(?:https?|udp):\/\/)?(?<host>(?<![_a-zA-Z0-9])[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3}|\[[a-fA-F0-9:]+])(?<port>:\d+)?(?<path>\/(?:\S*[^\s.,:;!?])?)?/gi
 }
 
+/**
+ * Common two-level public suffixes, where the registrable domain has three
+ * labels (`example.co.uk`, not `co.uk`). Without these, every tracker under
+ * such a suffix collapses into a single `co.uk` / `com.au` entry in the
+ * tracker filter. This is a curated subset of the public suffix list, not
+ * the whole list: shipping the full list (or a dependency for it) is not
+ * worth it for grouping tracker domains.
+ */
+const twoLevelSuffixes = new Set([
+  'ac.cn',
+  'ac.id',
+  'ac.il',
+  'ac.in',
+  'ac.jp',
+  'ac.kr',
+  'ac.nz',
+  'ac.th',
+  'ac.uk',
+  'ac.za',
+  'asn.au',
+  'co.id',
+  'co.il',
+  'co.in',
+  'co.jp',
+  'co.ke',
+  'co.kr',
+  'co.nz',
+  'co.th',
+  'co.uk',
+  'co.za',
+  'com.ar',
+  'com.au',
+  'com.bd',
+  'com.br',
+  'com.cn',
+  'com.co',
+  'com.eg',
+  'com.gh',
+  'com.hk',
+  'com.mx',
+  'com.my',
+  'com.ng',
+  'com.np',
+  'com.ph',
+  'com.pk',
+  'com.pl',
+  'com.sg',
+  'com.tr',
+  'com.tw',
+  'com.ua',
+  'com.vn',
+  'edu.ar',
+  'edu.au',
+  'edu.br',
+  'edu.cn',
+  'edu.hk',
+  'edu.in',
+  'edu.mx',
+  'edu.my',
+  'edu.ph',
+  'edu.pl',
+  'edu.sg',
+  'edu.tr',
+  'edu.tw',
+  'edu.ua',
+  'edu.vn',
+  'firm.in',
+  'gen.in',
+  'go.id',
+  'go.jp',
+  'go.kr',
+  'go.th',
+  'gob.ar',
+  'gob.mx',
+  'gov.ar',
+  'gov.au',
+  'gov.bd',
+  'gov.br',
+  'gov.cn',
+  'gov.eg',
+  'gov.hk',
+  'gov.il',
+  'gov.in',
+  'gov.my',
+  'gov.ng',
+  'gov.ph',
+  'gov.pk',
+  'gov.pl',
+  'gov.sg',
+  'gov.tr',
+  'gov.tw',
+  'gov.ua',
+  'gov.uk',
+  'gov.vn',
+  'govt.nz',
+  'id.au',
+  'idv.hk',
+  'idv.tw',
+  'in.th',
+  'ind.in',
+  'me.uk',
+  'my.id',
+  'ne.jp',
+  'ne.kr',
+  'net.ar',
+  'net.au',
+  'net.br',
+  'net.cn',
+  'net.hk',
+  'net.il',
+  'net.in',
+  'net.mx',
+  'net.my',
+  'net.nz',
+  'net.ph',
+  'net.pk',
+  'net.pl',
+  'net.sg',
+  'net.th',
+  'net.tr',
+  'net.tw',
+  'net.ua',
+  'net.uk',
+  'net.vn',
+  'or.id',
+  'or.jp',
+  'or.kr',
+  'or.th',
+  'org.ar',
+  'org.au',
+  'org.bd',
+  'org.br',
+  'org.cn',
+  'org.eg',
+  'org.hk',
+  'org.il',
+  'org.in',
+  'org.mx',
+  'org.my',
+  'org.ng',
+  'org.nz',
+  'org.ph',
+  'org.pk',
+  'org.pl',
+  'org.sg',
+  'org.tr',
+  'org.tw',
+  'org.ua',
+  'org.uk',
+  'org.vn',
+  'org.za',
+  'sch.id',
+  'sch.uk',
+  'web.id',
+])
+
+/** Labels of a hostname, without userinfo or the empty label of a trailing dot. */
+function hostnameParts(hostname: string): string[] {
+  return hostname
+    .split('@')
+    .pop()!
+    .split('.')
+    .filter(part => part !== '')
+}
+
+/** How many labels the public suffix of a hostname spans: 2 for `co.uk`, else 1. */
+function publicSuffixLength(parts: string[]): number {
+  return parts.length >= 3 && twoLevelSuffixes.has(parts.slice(-2).join('.').toLowerCase()) ? 2 : 1
+}
+
 export function extractHostname(url: string): string {
   // Handle IPv6 addresses (with or without protocol)
   const ipv6Match = url.match(/(?::\/\/\[|^\[)([^\]]+)\]/)
@@ -75,7 +245,7 @@ export function extractHostname(url: string): string {
   }
 
   // Handle IPv4 addresses and domain names with protocol
-  const matchWithProtocol = url.match(/:\/\/(?:www[0-9]?\.)?([^/:]+)/i)
+  const matchWithProtocol = url.match(/:\/\/(?:[^/@]+@)?(?:www[0-9]?\.)?([^/:]+)/i)
   if (matchWithProtocol) {
     const hostname = matchWithProtocol[1]
 
@@ -84,10 +254,11 @@ export function extractHostname(url: string): string {
       return hostname
     }
 
-    // For domain names, extract the main domain (last two parts)
-    const parts = hostname.split('.')
+    // For domain names, extract the registrable domain: the public suffix
+    // (`com`, but also `co.uk`) plus one label in front of it
+    const parts = hostnameParts(hostname)
     if (parts.length >= 2) {
-      return parts.slice(-2).join('.')
+      return parts.slice(-(publicSuffixLength(parts) + 1)).join('.')
     }
     return hostname
   }
@@ -113,15 +284,19 @@ export function getDomainBody(string: string): string {
   }
 
   // Handle IPv4 addresses (with or without protocol) - return the full IPv4 address
-  const ipv4Match = string.match(/^(?:.*:\/\/)?([^/:]+)(?::\d+)?(?:\/.*)?$/)
+  const ipv4Match = string.match(/^(?:.*:\/\/)?(?:[^/@]+@)?([^/:]+)(?::\d+)?(?:\/.*)?$/)
   if (ipv4Match && getIpv4RegExp().test(ipv4Match[1])) {
     return ipv4Match[1]
   }
 
-  // Handle domain names (with or without protocol) - extract the main domain name (before the TLD)
-  const domainMatch = string.match(/^(?:.*:\/\/)?(?:[^/]+\.)?([^/.]+)\.[^:/]+(?:[:/].*)?$/i)
-  if (domainMatch) {
-    return domainMatch[1]
+  // Handle domain names (with or without protocol) - extract the label in
+  // front of the public suffix (`example` in `tracker.example.co.uk`)
+  const hostMatch = string.match(/^(?:.*:\/\/)?(?:[^/@]+@)?([^/:]+)(?::\d+)?(?:\/.*)?$/)
+  if (hostMatch && /^[a-z0-9.-]+$/i.test(hostMatch[1])) {
+    const parts = hostnameParts(hostMatch[1])
+    if (parts.length >= 2) {
+      return parts[parts.length - publicSuffixLength(parts) - 1]
+    }
   }
 
   return ''

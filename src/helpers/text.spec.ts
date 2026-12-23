@@ -63,6 +63,14 @@ describe('helpers/text/extractHostname', () => {
     expect(extractHostname('[fe80::]')).toBe('[fe80::]')
   })
 
+  test('two-level public suffixes', () => {
+    expect(extractHostname('https://tracker.example.co.uk/announce')).toBe('example.co.uk')
+    expect(extractHostname('udp://tracker.example.com.au:6969/announce')).toBe('example.com.au')
+    expect(extractHostname('https://tracker.example.com.br/announce')).toBe('example.com.br')
+    expect(extractHostname('https://user:pass@tracker.example.co.uk/announce')).toBe('example.co.uk')
+    expect(extractHostname('https://tracker.example.com./announce')).toBe('example.com')
+  })
+
   test('No URLs', () => {
     expect(extractHostname('Lorem ipsum dolor sit amet consectetur')).toBe('')
     expect(extractHostname('')).toBe('')
@@ -107,6 +115,12 @@ describe('helpers/text/getDomainBody', () => {
     expect(getDomainBody('[2001:db8::1]')).toBe('[2001:db8::1]')
     expect(getDomainBody('[2001:0db8:85a3:0000:0000:8a2e:0370:7334]/announce')).toBe('[2001:0db8:85a3:0000:0000:8a2e:0370:7334]')
     expect(getDomainBody('[fe80::]:8080/ann?secret_key=cjy56vk23bh')).toBe('[fe80::]')
+  })
+
+  test('two-level public suffixes', () => {
+    expect(getDomainBody('https://tracker.example.co.uk/announce')).toBe('example')
+    expect(getDomainBody('udp://tracker.example.com.au:6969/announce')).toBe('example')
+    expect(getDomainBody('https://user:pass@tracker.example.co.uk/announce')).toBe('example')
   })
 
   test('no URL', () => {
