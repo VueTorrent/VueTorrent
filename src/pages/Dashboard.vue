@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useElementSize } from '@vueuse/core'
+import { useElementSize, useWindowSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -15,7 +15,8 @@ import { doesCommand, getTouchPoint } from '@/helpers'
 import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RightClickProperties, Torrent as TorrentType } from '@/types/vuetorrent'
 
-const { height: deviceHeight, mdAndDown } = useDisplay()
+const { mdAndDown } = useDisplay()
+const { height: deviceHeight } = useWindowSize({ type: 'visual' })
 const { appBarHeight } = useSafeArea()
 const { t } = useI18nUtils()
 const router = useRouter()
