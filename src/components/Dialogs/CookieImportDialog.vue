@@ -77,7 +77,9 @@ function readNetscape() {
   const cookies = []
   const lines = cookieString.value.split('\n')
 
-  for (const line of lines) {
+  for (const rawLine of lines) {
+    // HttpOnly cookies are exported as "#HttpOnly_<domain>", which is not a comment
+    const line = rawLine.replace(/^#HttpOnly_/, '')
     if (!line || line.startsWith('#')) continue
 
     const parts = line.split('\t')
