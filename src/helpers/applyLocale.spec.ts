@@ -3,7 +3,7 @@ import { ref, shallowRef } from 'vue'
 import { applyLocale as applyLocaleWith } from './locale'
 
 // Control exactly when each language "arrives", to test overlapping switches
-type Gate = { resolve: (messages: object) => void; reject: (error: Error) => void }
+type Gate = { resolve: (messages: object | undefined) => void; reject: (error: Error) => void }
 const pending = new Map<string, Gate>()
 function load(locale: string) {
   return new Promise<object | undefined>((resolve, reject) => {
@@ -86,6 +86,28 @@ describe('locales/applyLocale/result', () => {
     pending.get('de')!.reject(new Error('network error'))
 
     expect(await german).toBe(false)
+    expect(composer.locale.value).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+  })
+
+  test('reports a failure when the language does not exist and keeps the current one', async () => {
+    const composer = makeComposer()
+    const unknown = applyLocale(composer, 'xx')
+    pending.get('xx')!.resolve(undefined)
+
+    expect(await unknown).toBe(false)
+    expect(composer.locale.value).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(composer.setLocaleMessage).not.toHaveBeenCalled()
+  })
+
+  test('an unknown language that has been superseded is not reported as a failure', async () => {
+    const composer = makeComposer()
+    const unknown = applyLocale(composer, 'xx')
+    await applyLocale(composer, 'en')
+    pending.get('xx')!.resolve(undefined)
+
+    expect(await unknown).toBe(true)
     expect(composer.locale.value).toBe('en')
     expect(document.documentElement.lang).toBe('en')
   })
