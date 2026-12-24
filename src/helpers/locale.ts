@@ -41,10 +41,15 @@ export async function applyLocale(composer: LocaleComposer, locale: string, load
   if (!(locale in composer.messages.value)) {
     try {
       const localeMessages = await load(locale)
-      if (localeMessages) {
-        // Keep the messages even if they are no longer wanted: they are free to reuse the next time this language is chosen
-        composer.setLocaleMessage(locale, localeMessages)
+      if (!localeMessages) {
+        // `load` resolves to `undefined` for a locale that doesn't exist, e.g. one removed or renamed since it was persisted.
+        // That is a failed load, not a successful switch to a language with no messages, so keep the current one active.
+        if (latestRequest.get(composer) !== request) return true
+        console.error(`Failed to load locale "${locale}", staying on "${composer.locale.value}"`)
+        return false
       }
+      // Keep the messages even if they are no longer wanted: they are free to reuse the next time this language is chosen
+      composer.setLocaleMessage(locale, localeMessages)
     } catch (error) {
       console.error(`Failed to load locale "${locale}", staying on "${composer.locale.value}"`, error)
       return latestRequest.get(composer) !== request
