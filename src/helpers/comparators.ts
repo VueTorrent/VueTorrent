@@ -23,6 +23,17 @@ function _isObjectEqual(a: any, b: any, recurseCount: number = 0) {
   if (typeof a !== 'object' && typeof b !== 'object' && a === b) return true
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
 
+  // Sets have no own enumerable keys, so the key comparison below would call
+  // any two Sets (or a Set and the `{}` it becomes after a JSON round-trip)
+  // equal regardless of their contents.
+  if (a instanceof Set || b instanceof Set) {
+    if (!(a instanceof Set) || !(b instanceof Set) || a.size !== b.size) return false
+    for (const value of a) {
+      if (!b.has(value)) return false
+    }
+    return true
+  }
+
   const keysA = Object.keys(a)
   const keysB = Object.keys(b)
   if (keysA.length !== keysB.length) return false
