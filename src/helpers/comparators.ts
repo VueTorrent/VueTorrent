@@ -45,20 +45,44 @@ const comparators = {
   boolean: new Comparator((a: boolean, b: boolean) => (a === b ? 0 : a ? 1 : -1)),
   date: new Comparator((a: Date, b: Date) => a.getTime() - b.getTime()),
 
-  /** Compare strings while grouping numeric values */
+  /**
+   * Compare strings while grouping numeric values.
+   *
+   * Chunks that compare equal without being identical (`01` vs `1`, or a composed
+   * vs decomposed `é`, which `localeCompare` also calls equal) must not end the
+   * comparison: later chunks still decide, and if nothing else does, the first such
+   * chunk breaks the tie so two different strings are never equal and the order
+   * does not depend on the input arrangement.
+   */
   textWithNumbers: new Comparator((a: string, b: string) => {
     const pattern = /(\d+)/
     const as = a.split(pattern)
     const bs = b.split(pattern)
+    let tieBreak = 0
     for (let i = 0; i < Math.min(as.length, bs.length); i++) {
+      if (as[i] === bs[i]) continue
+
       if (i % 2 === 1) {
         const diff = +as[i] - +bs[i]
-        if (diff !== 0) return diff
+        if (diff !== 0 && !Number.isNaN(diff)) return diff
+        if (Number.isNaN(diff)) {
+          // Both chunks overflow to Infinity, so Infinity - Infinity is NaN.
+          // Compare the exact integer values instead: stripped of leading
+          // zeros, a longer chunk is larger, and equal lengths compare
+          // lexicographically.
+          const aNum = as[i].replace(/^0+/, '')
+          const bNum = bs[i].replace(/^0+/, '')
+          if (aNum.length !== bNum.length) return aNum.length - bNum.length
+          if (aNum !== bNum) return aNum < bNum ? -1 : 1
+        }
       } else {
-        if (as[i] !== bs[i]) return as[i].localeCompare(bs[i])
+        const diff = as[i].localeCompare(bs[i])
+        if (diff !== 0) return diff
       }
+
+      if (tieBreak === 0) tieBreak = as[i] < bs[i] ? -1 : 1
     }
-    return as.length - bs.length
+    return as.length - bs.length || tieBreak
   }),
 
   /** Compare common length like numeric, then prioritize shorter length */

@@ -84,6 +84,47 @@ describe('helpers/comparators', () => {
       data.sort(comparators.textWithNumbers.desc)
       expect(data).toEqual(['a10', 'a2', 'a1'])
     })
+
+    test('canonically equal prefixes do not hide the numeric chunks', () => {
+      const composed = 'café'
+      const decomposed = 'café'
+
+      expect(composed.localeCompare(decomposed)).toBe(0)
+      expect(comparators.textWithNumbers.asc(`${composed}2`, `${decomposed}10`)).toBeLessThan(0)
+      expect(comparators.textWithNumbers.asc(`${decomposed}10`, `${composed}2`)).toBeGreaterThan(0)
+    })
+
+    test('different strings are never equal', () => {
+      const composed = 'café2'
+      const decomposed = 'café2'
+
+      expect(comparators.textWithNumbers.asc('file01', 'file1')).not.toBe(0)
+      expect(comparators.textWithNumbers.asc('file01', 'file1')).toBe(-comparators.textWithNumbers.asc('file1', 'file01'))
+      expect(comparators.textWithNumbers.asc(composed, decomposed)).not.toBe(0)
+      expect(comparators.textWithNumbers.asc(composed, decomposed)).toBe(-comparators.textWithNumbers.asc(decomposed, composed))
+      expect(comparators.textWithNumbers.asc('file1', 'file1')).toBe(0)
+    })
+
+    test('numeric chunks too large for a float do not produce NaN', () => {
+      const nines = '9'.repeat(309)
+      const eights = '8'.repeat(309)
+
+      expect(comparators.textWithNumbers.asc(`file${nines}`, `file${eights}`)).toBeGreaterThan(0)
+      expect(comparators.textWithNumbers.asc(`file${eights}`, `file${nines}`)).toBeLessThan(0)
+      // A longer chunk wins even when its first digit is smaller.
+      expect(comparators.textWithNumbers.asc(`file1${'0'.repeat(400)}`, `file${nines}`)).toBeGreaterThan(0)
+      // Equal overflowing values (differing only by a leading zero) must not
+      // end the comparison either: later chunks still decide.
+      expect(comparators.textWithNumbers.asc(`file0${nines}x2`, `file${nines}x10`)).toBeLessThan(0)
+    })
+
+    test('zero-padded names sort the same regardless of input order', () => {
+      const data = ['file1', 'file001', 'file01', 'file2']
+
+      for (const input of [data, [...data].reverse()]) {
+        expect([...input].sort(comparators.textWithNumbers.asc)).toEqual(['file001', 'file01', 'file1', 'file2'])
+      }
+    })
   })
 
   describe('arrayNumeric', () => {
