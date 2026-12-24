@@ -51,6 +51,20 @@ describe('composables/SearchQuery', () => {
     expect(results.value).toEqual([])
   })
 
+  test('should treat a standalone minus sign as a literal dash', () => {
+    const items = ['Artist - Album (2020)', 'Other Artist - Live', 'Ubuntu 24.04']
+    const { results: res1 } = useSearchQuery(items, 'Artist - Album', identity)
+    const { results: res2 } = useSearchQuery(items, 'ubuntu -', identity)
+    const { results: res3 } = useSearchQuery(items, '-', identity)
+    const { results: res4 } = useSearchQuery(items, '"-"', identity)
+    const { results: res5 } = useSearchQuery(items, 'Artist - -Live', identity)
+    expect(res1.value).toEqual(['Artist - Album (2020)'])
+    expect(res2.value).toEqual([])
+    expect(res3.value).toEqual(['Artist - Album (2020)', 'Other Artist - Live'])
+    expect(res4.value).toEqual(['Artist - Album (2020)', 'Other Artist - Live'])
+    expect(res5.value).toEqual(['Artist - Album (2020)'])
+  })
+
   test('should return items when using multiple values in getter', () => {
     const item1 = { title: 'abcdef', hash: '01234' }
     const item2 = { title: 'abcdef', hash: '56789' }
