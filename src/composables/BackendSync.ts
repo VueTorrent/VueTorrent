@@ -35,7 +35,8 @@ export function useBackendSync(
       }
     })
     store.$patch(temp)
-    _lastState.value = JSON.parse(JSON.stringify(temp))
+    // Snapshot through the same serializer saveState uses, so Sets survive as Sets instead of becoming {}
+    _lastState.value = jsonDeserialize(jsonSerialize(temp))
   }
 
   async function saveState() {
