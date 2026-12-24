@@ -70,7 +70,7 @@ export function useTorrentBuilder() {
       error: data.error?.trim() || undefined,
       f_l_piece_prio: data.f_l_piece_prio,
       forced: data.force_start,
-      hasMetadata: data.has_metadata ?? [TorrentState.META_DL, TorrentState.FORCED_META_DL].includes(data.state),
+      hasMetadata: data.has_metadata ?? ![TorrentState.META_DL, TorrentState.FORCED_META_DL].includes(data.state),
       has_other_announce_error: data.has_other_announce_error,
       has_tracker_error: data.has_tracker_error,
       has_tracker_warning: data.has_tracker_warning,

@@ -104,3 +104,24 @@ describe('composables/TorrentBuilder/share_limits_mode', () => {
     expect(torrent.share_limits_mode).toBe(ShareLimitsMode.MATCH_ANY)
   })
 })
+
+describe('composables/TorrentBuilder/hasMetadata', () => {
+  const { buildFromQbit } = useTorrentBuilder()
+
+  it.each([true, false])('uses has_metadata when qBittorrent sends %s', has_metadata => {
+    const torrent = buildFromQbit(makeQbitTorrent({ has_metadata }))
+
+    expect(torrent.hasMetadata).toBe(has_metadata)
+  })
+
+  it.each([
+    [TorrentState.META_DL, false],
+    [TorrentState.FORCED_META_DL, false],
+    [TorrentState.DOWNLOADING, true],
+    [TorrentState.UPLOADING, true],
+  ])('falls back to the %s state when has_metadata is missing (qBittorrent < 5.0)', (state, expected) => {
+    const torrent = buildFromQbit(makeQbitTorrent({ has_metadata: undefined, state }))
+
+    expect(torrent.hasMetadata).toBe(expected)
+  })
+})
