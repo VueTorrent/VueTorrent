@@ -10,6 +10,8 @@ vi.mock('@/services/backend', () => ({ backend: backendMock }))
 
 const useTestStore = defineStore('backend-sync-test', () => ({ items: ref<string[]>([]), other: ref(0) }))
 
+const useSetStore = defineStore('backend-sync-set-test', () => ({ favourites: ref<Set<string>>(new Set()) }))
+
 function stored(state: Record<string, unknown>) {
   backendMock.get.mockResolvedValue(JSON.stringify(state))
 }
@@ -50,6 +52,22 @@ describe('composables/BackendSync loadState', () => {
 
     expect(backendMock.set).toHaveBeenCalledTimes(1)
     expect(backendMock.set.mock.calls[0][0]).toBe('key')
+  })
+
+  test('does not rewrite the saved record when it holds a Set', async () => {
+    backendMock.get.mockResolvedValue('{"favourites":{"type":"__special__set","value":["name","size"]}}')
+    const store = useSetStore()
+    const sync = useBackendSync(store, 'key')
+
+    await sync.loadState()
+    expect(store.favourites).toEqual(new Set(['name', 'size']))
+
+    await sync.saveState()
+    expect(backendMock.set).not.toHaveBeenCalled()
+
+    store.favourites = new Set(['name'])
+    await sync.saveState()
+    expect(backendMock.set).toHaveBeenCalledTimes(1)
   })
 })
 
