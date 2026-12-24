@@ -24,6 +24,7 @@ export const useRssStore = defineStore(
 
     const _articleMap = reactive(new Map<string, RssArticle>())
     const _feednamesByArticle = reactive(new Map<string, string[]>())
+    let _fetchFeedsSeq = 0
 
     const filters = reactive({
       title: '',
@@ -157,7 +158,13 @@ export const useRssStore = defineStore(
     }
 
     async function fetchFeeds() {
+      const seq = ++_fetchFeedsSeq
       const newFeeds = await qbit.getFeeds(true)
+
+      // A newer fetchFeeds() call started while this one was in flight; its
+      // response is fresher, so do not let this stale response rebuild the
+      // associations or prune articles the newer response already cached.
+      if (seq !== _fetchFeedsSeq) return
 
       // Rebuild the article associations from this response and drop articles
       // that are no longer present, so deleted feeds (or articles removed
