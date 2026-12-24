@@ -38,8 +38,9 @@ const selectedEntry = computed<FsEntry | null>(() => entries.value.find(e => e.n
 
 // When the path does not end with a `/` (e.g. `/home/user/file`), select the
 // last portion of the path (select `file` in this example) once the parent
-// directory is fetched.
-let pendingSelectionPath: string | undefined = props.initialPath
+// directory is fetched. In directory mode the explorer opens inside the
+// initial directory instead, so there is nothing to pre-select.
+let pendingSelectionPath: string | undefined = props.mode === PathSelectionMode.DIRECTORY ? undefined : props.initialPath
 watch(
   currentPath,
   () => {

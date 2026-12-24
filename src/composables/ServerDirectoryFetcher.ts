@@ -55,6 +55,7 @@ export function isDirEntry(entry: FsEntry): entry is FsDirEntry {
 export type ServerDirectoryFetcherError = 'unsupported-version' | 'not-found' | 'unknown'
 
 export interface ServerDirectoryFetcher {
+  selectionMode: PathSelectionMode
   path: Ref<string | undefined>
   entries: Ref<FsEntry[]>
   isLoading: Ref<boolean>
@@ -121,7 +122,17 @@ export function useServerDirectoryFetcher(selectionMode: MaybeRefOrGetter<PathSe
     requestVersion++
   }
 
-  return { path, entries, isLoading, error, load, reset }
+  return {
+    get selectionMode() {
+      return toValue(selectionMode)
+    },
+    path,
+    entries,
+    isLoading,
+    error,
+    load,
+    reset,
+  }
 }
 
 function synthesizeEntries(paths: string[] | null, type: FsEntry['type']): FsEntry[] | null {
