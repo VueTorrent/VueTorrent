@@ -67,4 +67,26 @@ describe('stores/rss - article cache', () => {
     expect(store.getFeedNames('1')).toEqual(['Feed B'])
     expect(store.articles[0].feedIds).toEqual(['uid-b'])
   })
+
+  test('a stale fetchFeeds response does not prune articles cached by a newer one', async () => {
+    let resolveStale!: (feeds: Feed[]) => void
+    getFeeds.mockImplementationOnce(
+      () =>
+        new Promise<Feed[]>(resolve => {
+          resolveStale = resolve
+        })
+    )
+    getFeeds.mockResolvedValueOnce([feed('Feed A', 'uid-a', ['1', '2'])])
+
+    const store = useRssStore()
+    const staleFetch = store.fetchFeeds()
+    await store.fetchFeeds()
+    expect(store.articles.map(a => a.id).sort()).toEqual(['1', '2'])
+
+    resolveStale([feed('Feed A', 'uid-a', ['1'])])
+    await staleFetch
+
+    expect(store.articles.map(a => a.id).sort()).toEqual(['1', '2'])
+    expect(store.getFeedNames('2')).toEqual(['Feed A'])
+  })
 })
