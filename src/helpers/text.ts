@@ -302,20 +302,49 @@ export function getDomainBody(string: string): string {
   return ''
 }
 
+/**
+ * Split off the characters at the end of a matched path that belong to the surrounding text: a closing bracket that closes nothing inside the path
+ * (`(see https://example.com/page)`), a quote, or sentence punctuation that was shielded by such a bracket (`.../page.)`).
+ * A balanced bracket is part of the URL, as in `.../wiki/Foo_(bar)`.
+ */
+function trimUrlPath(path: string | undefined): [string | undefined, string] {
+  if (!path) return [path, '']
+
+  const closingToOpening: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+  let end = path.length
+  while (end > 0) {
+    const char = path[end - 1]
+    const opening = closingToOpening[char]
+    if (opening) {
+      const segment = path.slice(0, end)
+      const opens = segment.split(opening).length - 1
+      const closes = segment.split(char).length - 1
+      if (closes <= opens) break
+    } else if (!`.,:;!?'">`.includes(char)) {
+      break
+    }
+    end--
+  }
+  return [path.slice(0, end), path.slice(end)]
+}
+
 export function splitByUrl(data: string) {
   const splitted = data.split(getUrlRegExp())
   const result = []
+  let pendingText = ''
 
   for (let i = 0; i < splitted.length; i++) {
     if (i % 5 === 0) {
-      result.push({ raw: splitted[i], isUrl: false })
+      result.push({ raw: pendingText + splitted[i], isUrl: false })
+      pendingText = ''
       continue
     }
 
     const protocol = splitted[i]
     const host = splitted[i + 1]
     const port = splitted[i + 2]
-    const path = splitted[i + 3]
+    const [path, trailingText] = trimUrlPath(splitted[i + 3])
+    pendingText = trailingText
 
     result.push({
       protocol,
@@ -328,6 +357,8 @@ export function splitByUrl(data: string) {
 
     i += 3
   }
+
+  if (pendingText) result.push({ raw: pendingText, isUrl: false })
 
   return result.filter(part => part.raw && part.raw != '')
 }
