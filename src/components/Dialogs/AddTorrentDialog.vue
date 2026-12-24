@@ -28,6 +28,25 @@ const vueTorrentStore = useVueTorrentStore()
 const dialogStore = useDialogStore()
 
 const fileOverflowDisplayLimit = 2
+const fileSizeBase = computed(() => (vueTorrentStore.useBinarySize ? 1024 : 1000))
+
+// Same formatting as Vuetify's v-file-input, so the size shown next to each file name stays unchanged
+function formatFileSize(bytes: number) {
+  const base = fileSizeBase.value
+  if (bytes < base) return `${bytes} B`
+
+  const prefixes = base === 1024 ? ['Ki', 'Mi', 'Gi'] : ['k', 'M', 'G']
+  let unit = -1
+  while (Number(Math.abs(bytes).toFixed(1)) >= base && unit < prefixes.length - 1) {
+    bytes /= base
+    unit++
+  }
+  return `${bytes.toFixed(1)} ${prefixes[unit]}B`
+}
+
+function fileChipLabel(file: File) {
+  return `${file.name} (${formatFileSize(file.size)})`
+}
 
 function isTorrentSource(url: string): boolean {
   return /^magnet:/i.test(url) || /^https?:\/\//i.test(url) || /^[0-9a-f]{40}$/i.test(url) || /^[0-9a-f]{64}$/i.test(url)
@@ -130,14 +149,15 @@ onBeforeMount(() => {
               <template #prepend>
                 <v-icon color="accent"> mdi-paperclip </v-icon>
               </template>
-              <template #selection="{ fileNames }">
-                <template v-for="(filename, index) in fileNames">
-                  <v-chip v-if="index < fileOverflowDisplayLimit" :key="filename" class="mr-2" color="accent" label size="small">
-                    {{ filename }}
+              <template #selection>
+                <template v-for="(file, index) in files" :key="index">
+                  <v-chip v-if="index < fileOverflowDisplayLimit" class="file-chip mr-2" color="accent" label size="small" :title="fileChipLabel(file)">
+                    <span class="file-chip-name">{{ file.name }}</span>
+                    <span class="file-chip-size">&nbsp;({{ formatFileSize(file.size) }})</span>
                   </v-chip>
                 </template>
-                <span v-if="fileNames.length > fileOverflowDisplayLimit" class="text-label-medium text-grey-darken-2 ml-2">
-                  {{ t('dialogs.add.file_overflow', fileNames.length - fileOverflowDisplayLimit) }}
+                <span v-if="files.length > fileOverflowDisplayLimit" class="text-label-medium text-grey-darken-2 ml-2">
+                  {{ t('dialogs.add.file_overflow', files.length - fileOverflowDisplayLimit) }}
                 </span>
               </template>
             </v-file-input>
@@ -178,3 +198,24 @@ onBeforeMount(() => {
     </v-card>
   </v-dialog>
 </template>
+
+<style scoped>
+.file-chip {
+  max-width: 100%;
+}
+
+.file-chip :deep(.v-chip__content) {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-chip-size {
+  flex-shrink: 0;
+}
+</style>
