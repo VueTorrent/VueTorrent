@@ -237,5 +237,24 @@ describe('helpers/comparators', () => {
       expect(isObjectEqual(a, null!)).toBe(false)
       expect(isObjectEqual(null!, a)).toBe(false)
     })
+
+    test('sets with the same values', () => {
+      const a = { favourites: new Set(['name', 'size']) }
+      const b = { favourites: new Set(['size', 'name']) }
+      expect(isObjectEqual(a, b)).toBe(true)
+    })
+
+    test('sets with different values', () => {
+      const a = { favourites: new Set(['name']) }
+      const b = { favourites: new Set(['size']) }
+      expect(isObjectEqual(a, b)).toBe(false)
+      expect(isObjectEqual(a, { favourites: new Set(['name', 'size']) })).toBe(false)
+    })
+
+    test('set against a plain object', () => {
+      // A Set survives a JSON round-trip as `{}`, so the two must not compare equal
+      expect(isObjectEqual({ favourites: new Set(['name']) }, { favourites: {} })).toBe(false)
+      expect(isObjectEqual({ favourites: {} }, { favourites: new Set(['name']) })).toBe(false)
+    })
   })
 })
