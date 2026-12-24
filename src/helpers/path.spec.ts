@@ -31,6 +31,12 @@ describe('helpers/path/basename', () => {
     expect(basename(null)).toEqual('')
     expect(basename(undefined)).toEqual('')
   })
+
+  test('should return the name itself for a single-segment relative path', () => {
+    expect(basename('downloads')).toEqual('downloads')
+    expect(basename('file1.txt')).toEqual('file1.txt')
+    expect(basename('.hiddenfile')).toEqual('.hiddenfile')
+  })
 })
 
 describe('helpers/path/nearestDirectory', () => {
