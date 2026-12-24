@@ -115,12 +115,14 @@ export function useTorrentBuilder() {
       upspeed: data.upspeed,
 
       get avgDownloadSpeed() {
+        // A torrent added already complete spends all its active time seeding, so the
+        // download duration is 0 (or negative in inconsistent data): the average is
+        // unknown, report 0 instead of a negative speed.
         const dlDuration = this.time_active - this.seeding_time
-        return this.downloaded / (dlDuration === 0 ? -1 : dlDuration)
+        return dlDuration > 0 ? this.downloaded / dlDuration : 0
       },
       get avgUploadSpeed() {
-        const ulDuration = this.time_active
-        return this.uploaded / (ulDuration === 0 ? -1 : ulDuration)
+        return this.time_active > 0 ? this.uploaded / this.time_active : 0
       },
       get basename_content_path() {
         return basename(this.content_path)

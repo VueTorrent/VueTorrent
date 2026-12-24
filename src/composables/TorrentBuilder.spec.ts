@@ -125,3 +125,31 @@ describe('composables/TorrentBuilder/hasMetadata', () => {
     expect(torrent.hasMetadata).toBe(expected)
   })
 })
+
+describe('composables/TorrentBuilder/avg speeds', () => {
+  const { buildFromQbit } = useTorrentBuilder()
+
+  it('averages over the download and active durations', () => {
+    const torrent = buildFromQbit(makeQbitTorrent({ downloaded: 1500, uploaded: 600, time_active: 60, seeding_time: 10 }))
+
+    expect(torrent.avgDownloadSpeed).toBe(30)
+    expect(torrent.avgUploadSpeed).toBe(10)
+  })
+
+  it('reports 0 instead of a negative speed when no time was spent downloading', () => {
+    // Added already complete: all the active time is seeding time
+    const seedingOnly = buildFromQbit(makeQbitTorrent({ downloaded: 1500, uploaded: 600, time_active: 30, seeding_time: 30 }))
+    expect(seedingOnly.avgDownloadSpeed).toBe(0)
+    expect(seedingOnly.avgUploadSpeed).toBe(20)
+
+    const justAdded = buildFromQbit(makeQbitTorrent({ downloaded: 1500, uploaded: 600, time_active: 0, seeding_time: 0 }))
+    expect(justAdded.avgDownloadSpeed).toBe(0)
+    expect(justAdded.avgUploadSpeed).toBe(0)
+  })
+
+  it('reports 0 when the seeding time exceeds the active time', () => {
+    const torrent = buildFromQbit(makeQbitTorrent({ downloaded: 1500, time_active: 30, seeding_time: 45 }))
+
+    expect(torrent.avgDownloadSpeed).toBe(0)
+  })
+})
