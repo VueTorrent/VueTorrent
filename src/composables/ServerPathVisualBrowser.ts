@@ -2,11 +2,20 @@ import { useDebounceFn } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { ServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
-import { PathNavigationDirection } from '@/constants/vuetorrent'
+import { PathNavigationDirection, PathSelectionMode } from '@/constants/vuetorrent'
 import { driveRoot, nearestDirectory, stripTrailingSeparator, withTrailingSeparator } from '@/helpers'
 
-export function useServerPathVisualBrowserNavigation(initialPath: string | undefined, defaultRoot: string = '/', separator: '/' | '\\' = '/') {
-  const currentPath = ref(nearestDirectory(initialPath) || defaultRoot)
+export function useServerPathVisualBrowserNavigation(
+  initialPath: string | undefined,
+  defaultRoot: string = '/',
+  separator: '/' | '\\' = '/',
+  initialPathIsDirectory: boolean = false
+) {
+  // A directory chosen in a path field loses its trailing separator (qBittorrent strips it), so without this the explorer would open its
+  // parent and merely select it. A relative name has no directory to open, so it still falls back to the root.
+  const initialDirectory =
+    initialPathIsDirectory && initialPath && /[/\\]/.test(initialPath) ? withTrailingSeparator(initialPath, separator) : nearestDirectory(initialPath) || defaultRoot
+  const currentPath = ref(initialDirectory)
   const historyStack = ref<string[]>([])
   const forwardStack = ref<string[]>([])
 
@@ -71,7 +80,12 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
 export function useServerPathVisualBrowser(initialPath: string | undefined, fetcher: ServerDirectoryFetcher) {
   const { separator, defaultRoot } = useServerPathConfig()
   const { entries, isLoading, error, load } = fetcher
-  const { currentPath, canNavigate, navigateTo: navigateToStack, navigate: navigateStack } = useServerPathVisualBrowserNavigation(initialPath, defaultRoot.value, separator.value)
+  const {
+    currentPath,
+    canNavigate,
+    navigateTo: navigateToStack,
+    navigate: navigateStack,
+  } = useServerPathVisualBrowserNavigation(initialPath, defaultRoot.value, separator.value, fetcher.selectionMode === PathSelectionMode.DIRECTORY)
 
   // Navigate when user types a new path (a new directory).
   const debouncedNavigateToAndLoad = useDebounceFn(navigateToAndLoad, 500)

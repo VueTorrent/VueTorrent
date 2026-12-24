@@ -31,6 +31,16 @@ describe('composables/useServerPathVisualBrowserNavigation', () => {
       expect(currentPath.value).toBe('/home/user/')
     })
 
+    test('opens inside the initial path when it is a directory without a trailing separator', () => {
+      const { currentPath } = useServerPathVisualBrowserNavigation('/downloads/media/Films', '/', '/', true)
+      expect(currentPath.value).toBe('/downloads/media/Films/')
+    })
+
+    test('falls back to root when a directory initial path has no separator', () => {
+      const { currentPath } = useServerPathVisualBrowserNavigation('Films', '/', '/', true)
+      expect(currentPath.value).toBe('/')
+    })
+
     test('falls back to root when no initial path is given', () => {
       const { currentPath } = useServerPathVisualBrowserNavigation(undefined)
       expect(currentPath.value).toBe('/')
@@ -354,6 +364,21 @@ describe('composables/useServerPathVisualBrowser', () => {
 
     expect(getDirectoryContent).toHaveBeenCalledWith('/home/', DirectoryContentMode.ONLY_DIRECTORIES)
     expect(entries.value).toEqual([{ name: 'user', type: 'dir' }])
+  })
+
+  test('opens inside the selected directory in directory mode, even without a trailing separator', async () => {
+    const { currentPath, isLoading } = useBrowser('/downloads/media/Films')
+
+    expect(currentPath.value).toBe('/downloads/media/Films/')
+    await vi.waitFor(() => expect(isLoading.value).toBe(false))
+    expect(getDirectoryContent).toHaveBeenCalledWith('/downloads/media/Films/', DirectoryContentMode.ONLY_DIRECTORIES)
+  })
+
+  test('opens the containing directory of the selected file in file mode', async () => {
+    const { currentPath, isLoading } = useBrowser('/home/user/file.txt', PathSelectionMode.FILE)
+
+    expect(currentPath.value).toBe('/home/user/')
+    await vi.waitFor(() => expect(isLoading.value).toBe(false))
   })
 
   test('navigating fetches the new directory, reusing the shared fetcher through its load()', async () => {
