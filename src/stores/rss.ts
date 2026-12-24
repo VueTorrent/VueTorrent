@@ -159,10 +159,26 @@ export const useRssStore = defineStore(
     async function fetchFeeds() {
       const newFeeds = await qbit.getFeeds(true)
 
+      // Rebuild the article associations from this response and drop articles
+      // that are no longer present, so deleted feeds (or articles removed
+      // from a feed) do not linger in the article list and unread count.
+      const seenArticleIds = new Set<string>()
+      for (const article of _articleMap.values()) {
+        article.feedIds = []
+      }
+      _feednamesByArticle.clear()
+
       feeds.value = newFeeds.map(feed => {
+        feed.articles?.forEach(article => seenArticleIds.add(article.id))
         _enrichFeed(feed)
         return feed
       })
+
+      for (const articleId of _articleMap.keys()) {
+        if (!seenArticleIds.has(articleId)) {
+          _articleMap.delete(articleId)
+        }
+      }
 
       isFeedsLoaded.value = true
     }
