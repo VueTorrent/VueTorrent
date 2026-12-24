@@ -67,6 +67,25 @@ describe('helpers/json', () => {
       expect(state.myObject).toEqual({ a: 1 })
       expect(state.myArray).toEqual([1, 2, 3])
     })
+
+    test('should round-trip a Set nested in an object', () => {
+      const state = jsonDeserialize(jsonSerialize({ nested: { mySet: new Set([1, 2]) } }))
+      expect(state.nested.mySet).toBeInstanceOf(Set)
+      expect([...state.nested.mySet]).toEqual([1, 2])
+    })
+
+    test('should round-trip a Set nested in an array', () => {
+      const state = jsonDeserialize(jsonSerialize({ myArray: [new Set([1, 2])] }))
+      expect(state.myArray[0]).toBeInstanceOf(Set)
+      expect([...state.myArray[0]]).toEqual([1, 2])
+    })
+
+    test('should round-trip a Set nested in a Set', () => {
+      const state = jsonDeserialize(jsonSerialize({ outer: new Set([new Set([1, 2])]) }))
+      const [inner] = [...state.outer]
+      expect(inner).toBeInstanceOf(Set)
+      expect([...inner]).toEqual([1, 2])
+    })
   })
 })
 
