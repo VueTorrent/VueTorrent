@@ -31,7 +31,7 @@ const stopConditionOptions = [
 
 const downloadPathField = ref<typeof ServerPathField>()
 const savePathField = ref<typeof ServerPathField>()
-const savePathEdited = ref(false)
+const savePathEdited = defineModel<boolean>('savePathEdited', { default: false })
 
 const tagSearch = ref('')
 

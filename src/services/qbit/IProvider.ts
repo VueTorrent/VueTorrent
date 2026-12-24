@@ -398,6 +398,13 @@ export default interface IProvider {
   fetchMetadata(source: string, downloader?: string): Promise<TorrentMetadata | undefined>
 
   /**
+   * Cancel a metadata lookup started by `fetchMetadata` and drop the metadata the server cached for it
+   * @param source Magnet link, torrent hash or HTTP URL
+   * @since WebAPI >= v2.17.0 (qBittorrent 5.4.0)
+   */
+  cancelFetchMetadata(source: string): Promise<void>
+
+  /**
    * Parse a `.torrent` file without adding it. The server keeps the parsed metadata, so it can then be added by its infohash.
    * @param file Torrent file
    * @since WebAPI >= v2.11.9 (qBittorrent 5.2.0)

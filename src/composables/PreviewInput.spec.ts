@@ -13,37 +13,40 @@ const files: FileTreeSource[] = [
   { index: 1, name: 'Show/ep2.mkv', size: 200, priority: FilePriority.NORMAL },
 ]
 
+function settings() {
+  return { options: { sequentialDownload: false, firstLastPiecePrio: false }, params: { category: 'A' }, savePathEdited: false }
+}
+
 describe('createLinkInput', () => {
-  it('starts idle, with its link and without a file', () => {
-    const input = createLinkInput(MAGNET)
+  it('starts fetching, with its link and without a file', () => {
+    const input = createLinkInput(MAGNET, settings())
 
     expect(input.type).toBe('link')
     expect(input.source).toBe(MAGNET)
     expect(input).not.toHaveProperty('torrentFile')
-    expect(input.status).toBe('idle')
-    expect(input.submitted).toBe(false)
+    expect(input.status).toBe('fetching')
+    expect(input.params.category).toBe('A')
     expect(input.metadata).toBeUndefined()
     expect(input.files).toEqual([])
   })
 })
 
 describe('createFileInput', () => {
-  it('starts idle, with its file and without a source', () => {
+  it('starts fetching, with its file and without a source', () => {
     const file = new File(['x'], 'sample.torrent')
-    const input = createFileInput(file)
+    const input = createFileInput(file, settings())
 
     expect(input.type).toBe('file')
     expect(input.torrentFile).toBe(file)
     expect(input).not.toHaveProperty('source')
-    expect(input.status).toBe('idle')
-    expect(input.submitted).toBe(false)
+    expect(input.status).toBe('fetching')
     expect(input.files).toEqual([])
   })
 })
 
 describe.each([
-  ['link', () => createLinkInput(MAGNET)],
-  ['file', () => createFileInput(new File(['x'], 'sample.torrent'))],
+  ['link', () => createLinkInput(MAGNET, settings())],
+  ['file', () => createFileInput(new File(['x'], 'sample.torrent'), settings())],
 ])('the tree of a %s input', (_, create) => {
   it('shows the files of the input', async () => {
     const input = create()

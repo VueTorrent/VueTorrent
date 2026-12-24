@@ -2,6 +2,12 @@ import { FilePriority } from '@/constants/qbit'
 import { TorrentMetadata } from '@/types/qbit/models'
 import { FileTreeSource } from '@/types/vuetorrent'
 
+/** Returns the display name (`dn`) of a magnet link. */
+export function getMagnetName(source: string): string | undefined {
+  if (!/^magnet:\?/i.test(source)) return undefined
+  return new URLSearchParams(source.slice(source.indexOf('?') + 1)).get('dn') || undefined
+}
+
 export function metadataToFileTreeSources(metadata: TorrentMetadata): FileTreeSource[] {
   if (metadata.info.files && metadata.info.files.length > 0) {
     return metadata.info.files.map((file, index) => ({

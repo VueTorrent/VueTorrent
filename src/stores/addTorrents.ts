@@ -5,6 +5,7 @@ import { usePreferenceStore } from './preferences'
 import { isValidCategoryName, SEED_MODE_WEBAPI_VERSION, seedModePayload } from '@/helpers'
 import { AddTorrentParams } from '@/types/qbit/models'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
+import { AddTorrentOptions } from '@/types/vuetorrent'
 
 export const useAddTorrentStore = defineStore(
   'addTorrents',
@@ -17,7 +18,7 @@ export const useAddTorrentStore = defineStore(
     const files = shallowRef<File[]>([])
     const urls = ref<string>('')
 
-    const form = reactive({
+    const form = reactive<AddTorrentOptions>({
       cookie: undefined,
       firstLastPiecePrio: false,
       rename: undefined,
@@ -41,30 +42,30 @@ export const useAddTorrentStore = defineStore(
       }
     }
 
-    function buildPayload(): AddTorrentPayload {
+    function buildPayload(params: AddTorrentParams = addTorrentParams, options: AddTorrentOptions = form): AddTorrentPayload {
       return {
-        addToTopOfQueue: addTorrentParams.add_to_top_of_queue,
-        autoTMM: addTorrentParams.use_auto_tmm,
-        category: addTorrentParams.category,
-        contentLayout: addTorrentParams.content_layout,
-        cookie: form.cookie,
-        dlLimit: addTorrentParams.download_limit,
-        downloadPath: addTorrentParams.download_path,
-        firstLastPiecePrio: form.firstLastPiecePrio,
-        forced: addTorrentParams.forced,
-        inactiveSeedingTimeLimit: addTorrentParams.inactive_seeding_time_limit,
-        paused: addTorrentParams.stopped,
-        stopped: addTorrentParams.stopped,
-        ratioLimit: addTorrentParams.ratio_limit,
-        rename: form.rename,
-        savepath: addTorrentParams.save_path,
-        seedingTimeLimit: addTorrentParams.seeding_time_limit,
-        sequentialDownload: form.sequentialDownload,
-        ...seedModePayload(addTorrentParams.seed_mode, appStore.isWebApiVersionAtLeast(SEED_MODE_WEBAPI_VERSION)),
-        stopCondition: addTorrentParams.stop_condition,
-        tags: addTorrentParams.tags?.join(','),
-        upLimit: addTorrentParams.upload_limit,
-        useDownloadPath: addTorrentParams.use_download_path,
+        addToTopOfQueue: params.add_to_top_of_queue,
+        autoTMM: params.use_auto_tmm,
+        category: params.category,
+        contentLayout: params.content_layout,
+        cookie: options.cookie,
+        dlLimit: params.download_limit,
+        downloadPath: params.download_path,
+        firstLastPiecePrio: options.firstLastPiecePrio,
+        forced: params.forced,
+        inactiveSeedingTimeLimit: params.inactive_seeding_time_limit,
+        paused: params.stopped,
+        stopped: params.stopped,
+        ratioLimit: params.ratio_limit,
+        rename: options.rename,
+        savepath: params.save_path,
+        seedingTimeLimit: params.seeding_time_limit,
+        sequentialDownload: options.sequentialDownload,
+        ...seedModePayload(params.seed_mode, appStore.isWebApiVersionAtLeast(SEED_MODE_WEBAPI_VERSION)),
+        stopCondition: params.stop_condition,
+        tags: params.tags?.join(','),
+        upLimit: params.upload_limit,
+        useDownloadPath: params.use_download_path,
       }
     }
 

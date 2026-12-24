@@ -1,18 +1,29 @@
-import { markRaw, shallowReactive } from 'vue'
+import { markRaw, reactive, shallowReactive } from 'vue'
 import { useFileTree, useFileTreeMenu, UseFileTreeReturn } from './FileTree'
 import { withFilePriority } from '@/helpers'
-import { TorrentMetadata } from '@/types/qbit/models'
-import { FileTreeSource, RightClickMenuEntryType } from '@/types/vuetorrent'
+import { AddTorrentParams, TorrentMetadata } from '@/types/qbit/models'
+import { AddTorrentOptions, FileTreeSource, RightClickMenuEntryType } from '@/types/vuetorrent'
 
-export type TorrentPreviewStatus = 'idle' | 'fetching' | 'ready' | 'error'
+export type TorrentPreviewStatus = 'fetching' | 'ready' | 'error'
 
-interface TorrentPreviewInputBase {
+export interface TorrentPreviewSettings {
+  options: AddTorrentOptions
+  params: AddTorrentParams
+  savePathEdited: boolean
+}
+
+interface TorrentPreviewInputBase extends TorrentPreviewSettings {
+  id: number
   metadata?: TorrentMetadata
   files: FileTreeSource[]
   tree: UseFileTreeReturn
   menuData: () => RightClickMenuEntryType[]
   status: TorrentPreviewStatus
-  submitted: boolean
+  error?: string
+  /** Incremented to abandon the running fetch. */
+  run: number
+  /** The metadata request in flight. */
+  request?: Promise<TorrentMetadata | undefined>
 }
 
 export interface TorrentPreviewLinkInput extends TorrentPreviewInputBase {
@@ -28,11 +39,20 @@ export interface TorrentPreviewFileInput extends TorrentPreviewInputBase {
 
 export type TorrentPreviewInput = TorrentPreviewLinkInput | TorrentPreviewFileInput
 
-function createBaseInput() {
-  const state = shallowReactive<Pick<TorrentPreviewInputBase, 'metadata' | 'files' | 'status' | 'submitted'>>({
+let nextId = 0
+
+function createBaseInput(settings: TorrentPreviewSettings) {
+  const state = shallowReactive<Omit<TorrentPreviewInputBase, 'tree' | 'menuData'>>({
+    id: nextId++,
+    metadata: undefined,
     files: [],
-    status: 'idle',
-    submitted: false,
+    status: 'fetching',
+    error: undefined,
+    run: 0,
+    request: undefined,
+    options: reactive(settings.options),
+    params: reactive(settings.params),
+    savePathEdited: settings.savePathEdited,
   })
 
   const tree = markRaw(
@@ -47,10 +67,10 @@ function createBaseInput() {
   return Object.assign(state, { tree, menuData: () => [...priorityEntries.value, ...expansionEntries.value] })
 }
 
-export function createLinkInput(source: string): TorrentPreviewLinkInput {
-  return Object.assign(createBaseInput(), { type: 'link' as const, source })
+export function createLinkInput(source: string, settings: TorrentPreviewSettings): TorrentPreviewLinkInput {
+  return Object.assign(createBaseInput(settings), { type: 'link' as const, source })
 }
 
-export function createFileInput(torrentFile: File): TorrentPreviewFileInput {
-  return Object.assign(createBaseInput(), { type: 'file' as const, torrentFile })
+export function createFileInput(torrentFile: File, settings: TorrentPreviewSettings): TorrentPreviewFileInput {
+  return Object.assign(createBaseInput(settings), { type: 'file' as const, torrentFile })
 }
