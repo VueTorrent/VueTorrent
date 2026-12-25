@@ -15,7 +15,7 @@ jobs:
     steps:
       # Issues where a maintainer is waiting on the reporter: short delay
       - name: Close issues waiting on reporter
-        uses: actions/stale@v10
+        uses: actions/stale@v11
         with:
           only-labels: 'needs info'
           days-before-issue-stale: 14
@@ -36,7 +36,7 @@ jobs:
 
       # Everything else: long delay
       - name: Close stale issues and PRs
-        uses: actions/stale@v10
+        uses: actions/stale@v11
         with:
           # Issues
           days-before-issue-stale: 180
