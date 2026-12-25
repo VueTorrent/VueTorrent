@@ -83,6 +83,22 @@ describe('comparatorMap', () => {
     })
   })
 
+  it('sorts unlimited and disabled limits after every finite limit', () => {
+    const limitKeys = ['dl_limit', 'up_limit', 'max_ratio', 'max_seeding_time', 'max_inactive_seeding_time'] as const
+
+    limitKeys.forEach(key => {
+      const unlimited = makeMockTorrent({ [key]: -1 })
+      const finite = makeMockTorrent({ [key]: 1000 })
+      const comparator = comparatorMap[key]
+
+      expect(comparator(unlimited, finite, true)).toBeGreaterThan(0)
+      expect(comparator(finite, unlimited, true)).toBeLessThan(0)
+      expect(comparator(unlimited, finite, false)).toBeLessThan(0)
+      expect(comparator(finite, unlimited, false)).toBeGreaterThan(0)
+      expect(comparator(unlimited, makeMockTorrent({ [key]: -1 }), true)).toBe(0)
+    })
+  })
+
   it('each comparator returns a number and behaves consistently', () => {
     keys.forEach(key => {
       const a = makeMockTorrent({ [key]: typeof makeMockTorrent()[key] === 'number' ? 1 : 'a' })
