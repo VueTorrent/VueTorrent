@@ -15,6 +15,15 @@ type FolderNameRules = 'legacy' | 'current'
 
 const FOLDER_NAME_PAD = '_'
 const WINDOWS_RESERVED_CHARACTERS = new Set(['\\', '<', '>', ':', '"', '|', '?', '*'])
+const WINDOWS_DEVICE_NAME_SUFFIXES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '¹', '²', '³']
+const WINDOWS_RESERVED_DEVICE_NAMES = new Set([
+  'CON',
+  'PRN',
+  'AUX',
+  'NUL',
+  ...WINDOWS_DEVICE_NAME_SUFFIXES.map(suffix => `COM${suffix}`),
+  ...WINDOWS_DEVICE_NAME_SUFFIXES.map(suffix => `LPT${suffix}`),
+])
 
 function isReservedCharacter(char: string, platform: BuildInfo['platform'] | undefined) {
   const code = char.codePointAt(0)!
@@ -52,6 +61,13 @@ export function toServerFolderName(name: string, rules: FolderNameRules, platfor
 
   if (platform === 'windows') {
     valid = valid.replace(/[. ]+$/, '')
+
+    // A device name, in any case and also with an extension, gets `_1` before the extension: `con.txt` becomes `con_1.txt`
+    const dot = valid.lastIndexOf('.')
+    const baseName = dot === -1 ? valid : valid.slice(0, dot)
+    if (WINDOWS_RESERVED_DEVICE_NAMES.has(baseName.toUpperCase())) {
+      valid = baseName + FOLDER_NAME_PAD + '1' + valid.slice(baseName.length)
+    }
   }
 
   return valid.trim()

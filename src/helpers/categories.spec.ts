@@ -468,6 +468,10 @@ describe('helpers/categories toServerFolderName with the rules since qBittorrent
     test('keeps the trailing dots', () => {
       expect(current('Action.', 'macos')).toBe('Action.')
     })
+
+    test('keeps the names that Windows reserves', () => {
+      expect(current('con', 'macos')).toBe('con')
+    })
   })
 
   describe('on Windows', () => {
@@ -494,10 +498,22 @@ describe('helpers/categories toServerFolderName with the rules since qBittorrent
       expect(current('a.b', 'windows')).toBe('a.b')
     })
 
-    test('does not rename device names, as the server does', () => {
-      expect(current('CON', 'windows')).toBe('CON')
-      expect(current('com1', 'windows')).toBe('com1')
-      expect(current('Con.txt', 'windows')).toBe('Con.txt')
+    test('appends _1 to device names, before the extension', () => {
+      expect(current('CON', 'windows')).toBe('CON_1')
+      expect(current('Aux', 'windows')).toBe('Aux_1')
+      expect(current('com1', 'windows')).toBe('com1_1')
+      expect(current('LPT¹', 'windows')).toBe('LPT¹_1')
+      expect(current('Con.txt', 'windows')).toBe('Con_1.txt')
+      expect(current(' nul. ', 'windows')).toBe('nul_1')
+    })
+
+    test('keeps names that only contain a device name', () => {
+      expect(current('CONSOLE', 'windows')).toBe('CONSOLE')
+      expect(current('COM0', 'windows')).toBe('COM0')
+      expect(current('COM10', 'windows')).toBe('COM10')
+      expect(current('con?', 'windows')).toBe('con_')
+      expect(current('.con', 'windows')).toBe('.con')
+      expect(current('nul.tar.gz', 'windows')).toBe('nul.tar.gz')
     })
   })
 })
