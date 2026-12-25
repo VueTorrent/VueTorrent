@@ -73,11 +73,22 @@ function readJson() {
   }
 }
 
+function decodeValue(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    // the value isn't URL-encoded, e.g. "50%off"
+    return value
+  }
+}
+
 function readNetscape() {
   const cookies = []
   const lines = cookieString.value.split('\n')
 
-  for (const line of lines) {
+  for (const rawLine of lines) {
+    // HttpOnly cookies are exported as "#HttpOnly_<domain>", which is not a comment
+    const line = rawLine.replace(/^#HttpOnly_/, '')
     if (!line || line.startsWith('#')) continue
 
     const parts = line.split('\t')
@@ -90,7 +101,7 @@ function readNetscape() {
         domain: domain.trim(),
         path: path.trim(),
         name: name.trim(),
-        value: decodeURIComponent(value.trim()),
+        value: decodeValue(value.trim()),
         expirationDate: parseInt(expiration.trim(), 10),
       })
     )
