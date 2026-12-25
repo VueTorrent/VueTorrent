@@ -101,6 +101,32 @@ describe('composables/SearchQuery', () => {
     expect(results.value).toEqual(items)
   })
 
+  test('should test for regex when the slashes are surrounded by whitespace', () => {
+    const items = ['abc123', 'def456', 'ghi']
+    const { results: res1, isRegexMatch: isRegex1 } = useSearchQuery(items, ' /\\d{3}/ ', identity)
+    const { results: res2, isRegexMatch: isRegex2 } = useSearchQuery(items, '/\\d{3}/ ', identity)
+    expect(res1.value).toEqual(['abc123', 'def456'])
+    expect(isRegex1.value).toBe(true)
+    expect(res2.value).toEqual(['abc123', 'def456'])
+    expect(isRegex2.value).toBe(true)
+  })
+
+  test('should treat a lone slash as a literal search instead of an empty regex', () => {
+    const items = ['a/b', 'ab', 'a//b']
+    const { results: res1, isRegexMatch: isRegex1 } = useSearchQuery(items, '/', identity)
+    const { results: res2, isRegexMatch: isRegex2 } = useSearchQuery(items, '//', identity)
+    expect(res1.value).toEqual(['a/b', 'a//b'])
+    expect(isRegex1.value).toBe(false)
+    expect(res2.value).toEqual(['a//b'])
+    expect(isRegex2.value).toBe(false)
+  })
+
+  test('should treat a query made only of separators as a literal search', () => {
+    const items = ['foo,bar', 'foobar']
+    const { results } = useSearchQuery(items, ',', identity)
+    expect(results.value).toEqual(['foo,bar'])
+  })
+
   test('invalid regex should fallback to text search', () => {
     const items = ['foo 123', 'foo [123]']
     const { results } = useSearchQuery(items, '/foo [/', identity)

@@ -33,11 +33,13 @@ export function useSearchQuery<T>(
       return [false, searchItems.slice()]
     }
 
-    if (!query.startsWith('/') || !query.endsWith('/')) {
+    // Surrounding whitespace (e.g. from pasting) must not defeat the slash detection,
+    // and a lone '/' or '//' is a literal search, not an empty regex matching everything
+    if (trimmedQuery.length < 3 || !trimmedQuery.startsWith('/') || !trimmedQuery.endsWith('/')) {
       return [false, textSearch(searchItems, trimmedQuery)]
     }
 
-    const regexQuery = query.substring(1, query.length - 1)
+    const regexQuery = trimmedQuery.substring(1, trimmedQuery.length - 1)
 
     const res = tryRegexSearch(searchItems, regexQuery)
     isRegexMatch.value = res !== null
@@ -59,7 +61,12 @@ export function useSearchQuery<T>(
   }
 
   function textSearch(searchItems: T[], query: string) {
-    const tokens = tokenize(query)
+    let tokens = tokenize(query)
+    // A query made only of separators (e.g. ',') tokenizes to nothing, and an empty
+    // token list would match every item: search for it literally instead
+    if (tokens.length === 0) {
+      tokens = [normalize(query.trim())]
+    }
     // A lone "-" (e.g. "Artist - Album") is a literal dash, not an exclusion: its empty token would match, and so exclude, every item
     function isExclusion(token: string) {
       return token.startsWith('-') && token !== '-'
@@ -75,7 +82,10 @@ export function useSearchQuery<T>(
     let quoteFlag = false
 
     function pushBuffer() {
-      tokens.push(buffer)
+      // Empty tokens (from repeated or leading/trailing separators) match every item, so drop them
+      if (buffer !== '') {
+        tokens.push(buffer)
+      }
       buffer = ''
     }
 
