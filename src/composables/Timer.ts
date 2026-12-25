@@ -8,7 +8,13 @@ export function useTimer(callback: () => Promise<void> | void, interval: MaybeRe
     yield callback()
   }).drop()
 
-  const { isActive, pause: _pause, resume: _resume } = useIntervalFn(() => void task.perform(), interval, options)
+  function perform() {
+    // The task keeps every past run until cleared, which adds up quickly on short intervals
+    if (!task.isRunning) task.clear()
+    return task.perform()
+  }
+
+  const { isActive, pause: _pause, resume: _resume } = useIntervalFn(() => void perform(), interval, options)
 
   const pausedByVisibility = shallowRef(false)
   const lastPauseTime = shallowRef(0)
@@ -35,7 +41,7 @@ export function useTimer(callback: () => Promise<void> | void, interval: MaybeRe
         _resume()
         pausedByVisibility.value = false
         if (options?.immediateCallback !== true && performance.now() - lastPauseTime.value > 30000) {
-          task.perform()
+          perform()
         }
       }
     },
@@ -43,7 +49,7 @@ export function useTimer(callback: () => Promise<void> | void, interval: MaybeRe
   )
 
   return {
-    perform: task.perform,
+    perform,
     clear: () => task.clear(),
     isActive,
     pause,
