@@ -5,6 +5,32 @@ import { useLogStore } from './logs'
 import { useMaindataStore } from './maindata'
 import { useVueTorrentStore } from './vuetorrent'
 
+// The second host is only reachable over IPv6.
+const LOOKUP_HOSTS = ['ipinfo.io', 'v6.ipinfo.io']
+const LOOKUP_TIMEOUT_MS = 5000
+
+// Only falls back when a host cannot be reached, as HTTP error statuses do not reject.
+async function requestIpInfo(ip: string, signal: AbortSignal) {
+  let lastError: unknown
+
+  for (const host of LOOKUP_HOSTS) {
+    const attempt = new AbortController()
+    signal.addEventListener('abort', () => attempt.abort(), { once: true })
+    const timeout = setTimeout(() => attempt.abort(), LOOKUP_TIMEOUT_MS)
+
+    try {
+      return await fetch(`https://${host}/${ip}/json`, { signal: attempt.signal })
+    } catch (error) {
+      if (signal.aborted) throw error
+      lastError = error
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  throw lastError
+}
+
 export const useExternalIpStore = defineStore('externalIP', () => {
   const logStore = useLogStore()
   const maindataStore = useMaindataStore()
@@ -19,27 +45,52 @@ export const useExternalIpStore = defineStore('externalIP', () => {
     return maindataStore.serverState?.last_external_address_v6 || logStore.externalIpV6
   })
 
+  const lookupIp = computed(() => externalIp.value || externalIpV6.value)
+
   const geoDetails = useStorage<string | null>('externalIp_geoDetails', null)
   const ispDetails = useStorage<string | null>('externalIp_ispDetails', null)
   const lastFetchedIp = useStorage<string | undefined>('externalIp_lastFetchedIp', undefined)
 
+  let pendingLookup: AbortController | undefined
+
+  function clearDetails() {
+    geoDetails.value = null
+    ispDetails.value = null
+    lastFetchedIp.value = undefined
+  }
+
   async function fetchGeoAndIspDetails() {
+    pendingLookup?.abort()
+
     if (!fetchExternalIpInfo.value) return
 
-    if (externalIp.value && (externalIp.value !== lastFetchedIp.value || !geoDetails.value || !ispDetails.value)) {
+    const ip = lookupIp.value
+    if (ip && (ip !== lastFetchedIp.value || !geoDetails.value || !ispDetails.value)) {
+      const { signal } = (pendingLookup = new AbortController())
+      if (ip !== lastFetchedIp.value) clearDetails()
+
       try {
-        const response = await fetch(`https://ipinfo.io/${externalIp.value}/json`)
+        const response = await requestIpInfo(ip, signal)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+
         const data = await response.json()
+        if (signal.aborted) return
+
         geoDetails.value = `${data.city}, ${data.region}, ${data.country}`
         ispDetails.value = data.org
-        lastFetchedIp.value = externalIp.value
+        lastFetchedIp.value = ip
       } catch (error) {
+        if (signal.aborted) return
         console.error('Error fetching geo & ISP details:', error)
       }
     }
   }
 
-  watch(externalIp, fetchGeoAndIspDetails)
+  // Not done on load, where the address is still unknown and the cache must survive.
+  watch(lookupIp, ip => {
+    if (!ip) clearDetails()
+    void fetchGeoAndIspDetails()
+  })
   whenever(fetchExternalIpInfo, fetchGeoAndIspDetails)
   void fetchGeoAndIspDetails()
 
@@ -50,9 +101,8 @@ export const useExternalIpStore = defineStore('externalIP', () => {
     ispDetails,
     lastFetchedIp,
     $reset: () => {
-      geoDetails.value = null
-      ispDetails.value = null
-      lastFetchedIp.value = undefined
+      pendingLookup?.abort()
+      clearDetails()
     },
   }
 })
