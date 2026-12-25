@@ -16,12 +16,12 @@ const modelValue = defineModel<string | undefined>({ required: true })
 
 const { t } = useI18nUtils()
 
-const { path, directories, files, isLoading, updateDirContent, updateDirContentNow, confirmSelection } = props.browser
+const { isWindows, path, directories, files, isLoading, updateDirContent, updateDirContentNow, confirmSelection } = props.browser
 const filteredSortedItems = computed(() => {
   const value = modelValue.value ?? ''
   // The previous listing stays around until the debounced fetch of the typed folder.
   const isListed = path.value === nearestDirectory(value)
-  return sortPathSuggestions(value, isListed ? directories.value : new Set(), isListed ? files.value : [], props.historyItems)
+  return sortPathSuggestions(value, isListed ? directories.value : new Set(), isListed ? files.value : [], props.historyItems, isWindows.value)
 })
 
 // `v-combobox`'s menu visibility is not made for constant updates (like the directory content fetches), so it is done manually.

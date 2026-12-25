@@ -252,6 +252,11 @@ describe('sortPathSuggestions', () => {
     expect(result).toEqual(['/apple.txt', '/zebra.txt'])
   })
 
+  test('respects the folder case for history items, except on Windows', () => {
+    expect(sortPathSuggestions('/dir/mov', new Set(), [], ['/Dir/movie'])).toEqual([])
+    expect(sortPathSuggestions('C:\\dir\\mov', new Set(), [], ['C:\\Dir\\movie'], true)).toEqual(['C:\\Dir\\movie'])
+  })
+
   test('sorts numbers by value', () => {
     const dirs = new Set(['/tv/Season 10', '/tv/Season 2'])
     const result = sortPathSuggestions('/tv/', dirs, ['/tv/e10.mkv', '/tv/e2.mkv'], ['/tv/Season 2/disc 10', '/tv/Season 2/disc 9'])

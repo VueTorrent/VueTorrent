@@ -6,7 +6,7 @@ import { basename, comparators, hasTrailingSeparator, joinPath, nearestDirectory
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
-  const { separator } = useServerPathConfig()
+  const { isWindows, separator } = useServerPathConfig()
 
   const directories = computed(() => {
     if (path.value === undefined) return new Set<string>()
@@ -51,6 +51,7 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   }
 
   return {
+    isWindows,
     path,
     directories,
     files,
@@ -90,7 +91,13 @@ function matchesName(name: string, query: string): boolean {
 }
 
 /** Builds the sorted suggestion list for `ServerPathField`. */
-export function sortPathSuggestions(modelValue: string, directories: ReadonlySet<string>, files: readonly string[], historyItems: readonly string[]): string[] {
+export function sortPathSuggestions(
+  modelValue: string,
+  directories: ReadonlySet<string>,
+  files: readonly string[],
+  historyItems: readonly string[],
+  isWindows: boolean = false
+): string[] {
   const folder = nearestDirectory(modelValue)
   const query = modelValue.slice(folder.length)
   const currentDir = stripTrailingSeparator(folder)
@@ -107,7 +114,8 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
 
   // Server items are listed from the typed folder, but history items can come from anywhere.
   function unify(path: string): string {
-    return path.replace(/\\/g, '/').toLocaleLowerCase()
+    const unified = path.replace(/\\/g, '/')
+    return isWindows ? unified.toLocaleLowerCase() : unified
   }
   const unifiedFolder = unify(folder)
   function isInFolder(item: string): boolean {
