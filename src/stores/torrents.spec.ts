@@ -7,7 +7,7 @@ import { useCategoryStore } from './categories'
 import { useTorrentStore } from './torrents'
 import { useTrackerStore } from './trackers'
 import { TorrentState } from '@/constants/qbit'
-import { TrackerSpecialFilter } from '@/constants/vuetorrent'
+import { FilterType, TrackerSpecialFilter } from '@/constants/vuetorrent'
 import qbit from '@/services/qbit'
 import { RawQbitTorrent } from '@/types/qbit/models'
 
@@ -246,5 +246,44 @@ describe('stores/torrents/addTorrents category check', () => {
     await useTorrentStore().addTorrents([], 'magnet:?xt=urn:btih:abc')
 
     expect(request).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('stores/torrents/disjunctive tag and tracker filters', () => {
+  function setupTaggedStores() {
+    const torrentStore = setupStores()
+    torrentStore.syncFromMaindata(true, [
+      ['a', makeTorrent({ tags: 'a' })],
+      ['ab', makeTorrent({ tags: 'a, b' })],
+      ['c', makeTorrent({ tags: 'c' })],
+      ['none', makeTorrent()],
+    ])
+    return torrentStore
+  }
+
+  test('an excluded tag vetoes even when another excluded tag is absent', async () => {
+    const torrentStore = setupTaggedStores()
+    torrentStore.tagFilterExclude = ['a', 'b']
+    await nextTick()
+
+    expect(torrentStore.processedTorrents.map(t => t.hash).sort()).toEqual(['c', 'none'])
+  })
+
+  test('a torrent matching no included tag stays out when an exclude is set', async () => {
+    const torrentStore = setupTaggedStores()
+    torrentStore.tagFilterInclude = ['a']
+    torrentStore.tagFilterExclude = ['b']
+    await nextTick()
+
+    expect(torrentStore.processedTorrents.map(t => t.hash)).toEqual(['a'])
+  })
+
+  test('an excluded tracker status vetoes in disjunctive mode', async () => {
+    const torrentStore = setupStores()
+    torrentStore.trackerFilterType = FilterType.DISJUNCTIVE
+    torrentStore.trackerFilterExclude = [TrackerSpecialFilter.TRACKER_ERROR, TrackerSpecialFilter.TRACKER_WARNING]
+    await nextTick()
+
+    expect(torrentStore.processedTorrents.map(t => t.hash).sort()).toEqual(['announce', 'ok'])
   })
 })

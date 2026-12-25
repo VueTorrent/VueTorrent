@@ -189,7 +189,8 @@ export const useTorrentStore = defineStore(
         case FilterType.CONJUNCTIVE:
           return Array.from(tagFilterInclude.value).every(matcher) && Array.from(tagFilterExclude.value).every(t => !matcher(t))
         case FilterType.DISJUNCTIVE:
-          return Array.from(tagFilterInclude.value).some(matcher) || Array.from(tagFilterExclude.value).some(t => !matcher(t))
+          // OR applies to the included tags; an excluded tag always vetoes, as in conjunctive mode
+          return (tagFilterInclude.value.length === 0 || Array.from(tagFilterInclude.value).some(matcher)) && !Array.from(tagFilterExclude.value).some(matcher)
       }
     }
     function matchTracker(t: VtTorrent) {
@@ -216,7 +217,8 @@ export const useTorrentStore = defineStore(
         case FilterType.CONJUNCTIVE:
           return Array.from(trackerFilterInclude.value).every(matcher) && Array.from(trackerFilterExclude.value).every(t => !matcher(t))
         case FilterType.DISJUNCTIVE:
-          return Array.from(trackerFilterInclude.value).some(matcher) || Array.from(trackerFilterExclude.value).some(t => !matcher(t))
+          // OR applies to the included trackers; an excluded tracker always vetoes, as in conjunctive mode
+          return (trackerFilterInclude.value.length === 0 || Array.from(trackerFilterInclude.value).some(matcher)) && !Array.from(trackerFilterExclude.value).some(matcher)
       }
     }
 
