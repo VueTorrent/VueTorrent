@@ -2,7 +2,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { computed } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
-import { comparators, hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
+import { basename, comparators, hasTrailingSeparator, joinPath, nearestDirectory, normalize, stripTrailingSeparator } from '@/helpers'
 
 export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   const { path, entries, isLoading, load, reset } = fetcher
@@ -51,6 +51,7 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
   }
 
   return {
+    path,
     directories,
     files,
     isLoading,
@@ -76,27 +77,51 @@ function mergePaths(items: readonly string[]): string[] {
   return [...itemsByKey.values()]
 }
 
+/** Whether every word of the query is in the name, in any order. */
+function matchesName(name: string, query: string): boolean {
+  const haystack = normalize(name)
+  const needle = normalize(query)
+  const words = needle.split(/[\s._-]+/).filter(Boolean)
+
+  // A query made only of separators is searched for literally.
+  if (words.length === 0) return haystack.includes(needle)
+
+  return words.every(word => haystack.includes(word))
+}
+
 /** Builds the sorted suggestion list for `ServerPathField`. */
 export function sortPathSuggestions(modelValue: string, directories: ReadonlySet<string>, files: readonly string[], historyItems: readonly string[]): string[] {
-  const query = modelValue.toLocaleLowerCase()
-  const currentDir = stripTrailingSeparator(nearestDirectory(modelValue))
+  const folder = nearestDirectory(modelValue)
+  const query = modelValue.slice(folder.length)
+  const currentDir = stripTrailingSeparator(folder)
   function isVisible(item: string): boolean {
-    if (!query) return true
+    if (!modelValue) return true
+
+    const path = stripTrailingSeparator(item)
 
     // Hide current directory from suggestions.
-    if (stripTrailingSeparator(item) === currentDir) return false
+    if (path === currentDir) return false
 
-    return item.toLocaleLowerCase().includes(query)
+    return matchesName(basename(path), query)
+  }
+
+  // Server items are listed from the typed folder, but history items can come from anywhere.
+  function unify(path: string): string {
+    return path.replace(/\\/g, '/').toLocaleLowerCase()
+  }
+  const unifiedFolder = unify(folder)
+  function isInFolder(item: string): boolean {
+    return unify(item).startsWith(unifiedFolder)
   }
 
   // Build server items.
-  const serverDirs = [...directories].filter(isVisible).sort(comparators.text.asc)
+  const serverDirs = [...directories].filter(isVisible).sort(comparators.textWithNumbers.asc)
   const serverFiles = files.filter(isVisible)
   const serverPaths = new Set([...directories, ...files])
 
   // Deduplicate history items.
   const history = mergePaths(historyItems)
-    .filter(item => isVisible(item))
+    .filter(item => isInFolder(item) && isVisible(item))
     .filter(item => !serverPaths.has(stripTrailingSeparator(item)))
 
   // Bucket history items under server directories.
@@ -121,7 +146,7 @@ export function sortPathSuggestions(modelValue: string, directories: ReadonlySet
   }
 
   function comparePaths(a: string, b: string): number {
-    return comparators.text.asc(stripTrailingSeparator(a), stripTrailingSeparator(b))
+    return comparators.textWithNumbers.asc(stripTrailingSeparator(a), stripTrailingSeparator(b))
   }
   const grouped = serverDirs.flatMap(dir => [dir, ...(nestedUnder.get(dir) ?? []).sort(comparePaths)])
   const ungrouped = leftover.sort(comparePaths)

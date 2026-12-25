@@ -251,4 +251,54 @@ describe('sortPathSuggestions', () => {
 
     expect(result).toEqual(['/apple.txt', '/zebra.txt'])
   })
+
+  test('sorts numbers by value', () => {
+    const dirs = new Set(['/tv/Season 10', '/tv/Season 2'])
+    const result = sortPathSuggestions('/tv/', dirs, ['/tv/e10.mkv', '/tv/e2.mkv'], ['/tv/Season 2/disc 10', '/tv/Season 2/disc 9'])
+
+    expect(result).toEqual(['/tv/Season 2', '/tv/Season 2/disc 9', '/tv/Season 2/disc 10', '/tv/Season 10', '/tv/e2.mkv', '/tv/e10.mkv'])
+  })
+
+  test('matches the last segment anywhere in the name, ignoring case', () => {
+    const result = sortPathSuggestions('/dir/MOVIE', new Set(['/dir/the.movie', '/dir/music']), ['/dir/movie.mkv'], [])
+
+    expect(result).toEqual(['/dir/the.movie', '/dir/movie.mkv'])
+  })
+
+  test.each(['the movie', 'the_movie', 'the-movie', 'movie the', 'mov th '])('matches the words of "%s" in any order', query => {
+    const result = sortPathSuggestions(`/dir/${query}`, new Set(['/dir/The.Movie', '/dir/movie', '/dir/the.show']), [], [])
+
+    expect(result).toEqual(['/dir/The.Movie'])
+  })
+
+  test.each(['Ame', 'amelie', 'Amé'])('ignores accents for "%s"', query => {
+    // The second name is in decomposed form, as some file systems store it.
+    const dirs = new Set(['/dir/Amélie', '/dir/Amélie (2001)', '/dir/Alien'])
+
+    expect(sortPathSuggestions(`/dir/${query}`, dirs, [], [])).toHaveLength(2)
+  })
+
+  test('searches literally for a query made only of separators', () => {
+    const result = sortPathSuggestions('/dir/-', new Set(['/dir/a-b', '/dir/a.b']), [], [])
+
+    expect(result).toEqual(['/dir/a-b'])
+  })
+
+  test('does not match the last segment against parent folders', () => {
+    const result = sortPathSuggestions('/movies/mov', new Set(['/movies/other']), [], ['/movies/old/'])
+
+    expect(result).toEqual([])
+  })
+
+  test('only keeps history items from within the typed folder, matched by name', () => {
+    const history = ['/dir/sub/the.movie/', '/mnt/the.movie', '/dir/movies/other']
+
+    expect(sortPathSuggestions('/dir/movie', new Set(), [], history)).toEqual(['/dir/sub/the.movie/'])
+  })
+
+  test('accepts either separator in the typed folder', () => {
+    const result = sortPathSuggestions('C:/Users/pu', new Set(['C:/Users\\Public']), [], ['C:\\Users\\Pub'])
+
+    expect(result).toEqual(['C:/Users\\Public', 'C:\\Users\\Pub'])
+  })
 })
