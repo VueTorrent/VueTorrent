@@ -65,4 +65,13 @@ describe('Dialogs/CookieImportDialog.vue Netscape format', () => {
       { domain: 'example.com', path: '/forum', name: 'theme', value: 'dark', expirationDate: 1798761600 },
     ])
   })
+
+  test('keeps values that are not URL-encoded', async () => {
+    await importCookies(['.example.com\tTRUE\t/\tTRUE\t1798761600\tsession\tab%zz', '.example.com\tTRUE\t/\tTRUE\t1798761600\tname\ta%20b'].join('\n'))
+
+    expect(mocks.setCookies).toHaveBeenCalledExactlyOnceWith([
+      { domain: '.example.com', path: '/', name: 'session', value: 'ab%zz', expirationDate: 1798761600 },
+      { domain: '.example.com', path: '/', name: 'name', value: 'a b', expirationDate: 1798761600 },
+    ])
+  })
 })

@@ -73,6 +73,15 @@ function readJson() {
   }
 }
 
+function decodeValue(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    // the value isn't URL-encoded, e.g. "50%off"
+    return value
+  }
+}
+
 function readNetscape() {
   const cookies = []
   const lines = cookieString.value.split('\n')
@@ -92,7 +101,7 @@ function readNetscape() {
         domain: domain.trim(),
         path: path.trim(),
         name: name.trim(),
-        value: decodeURIComponent(value.trim()),
+        value: decodeValue(value.trim()),
         expirationDate: parseInt(expiration.trim(), 10),
       })
     )
