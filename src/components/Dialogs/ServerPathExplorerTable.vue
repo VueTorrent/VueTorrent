@@ -113,8 +113,9 @@ function activateRow(entry: FsEntry) {
       fixed-header
       must-sort
       item-value="name">
-      <template #item="{ internalItem, item }">
+      <template #item="{ internalItem, item, itemRef }">
         <v-data-table-row
+          :ref="itemRef"
           :item="internalItem"
           class="vt-file-explorer-row"
           :class="{ 'vt-file-explorer-row--selected': selectedName === item.name }"
