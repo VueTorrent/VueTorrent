@@ -335,6 +335,15 @@ describe('helpers/text/normalize', () => {
     expect(normalize('áéíóú ÁÉÍÓÚ üÜ')).toBe('aeiou aeiou uu')
   })
 
+  test('letters that do not decompose', () => {
+    expect(normalize('Straße')).toBe('strasse')
+    expect(normalize('Æsop')).toBe('aesop')
+    expect(normalize('Œuvre')).toBe('oeuvre')
+    expect(normalize('Søren')).toBe('soren')
+    expect(normalize('Łódź')).toBe('lodz')
+    expect(normalize('Þór')).toBe('thor')
+  })
+
   test('undefined values', () => {
     expect(normalize(undefined)).toBe('')
   })
