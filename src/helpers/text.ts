@@ -355,11 +355,33 @@ export function codeToFlag(code: string) {
   }
 }
 
+/**
+ * Letters that NFD does not decompose into a base letter plus diacritics, mapped to the
+ * spelling users type when searching without them (`strasse` for `Straße`, `soren` for `Søren`).
+ * Keys are lowercase because `normalize` lowercases first.
+ */
+const nonDecomposingLetters: Record<string, string> = {
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  ø: 'o',
+  đ: 'd',
+  ð: 'd',
+  ł: 'l',
+  þ: 'th',
+  ħ: 'h',
+  ŋ: 'n',
+  ŧ: 't',
+  ı: 'i',
+  ſ: 's',
+}
+
 export function normalize(data: string | undefined) {
   return (
     data
       ?.toLowerCase()
       .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '') ?? ''
+      .replace(/\p{Diacritic}/gu, '')
+      .replace(/[ßæœøđðłþħŋŧıſ]/g, letter => nonDecomposingLetters[letter]) ?? ''
   )
 }
