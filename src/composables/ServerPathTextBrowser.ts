@@ -109,13 +109,14 @@ export function sortPathSuggestions(
     // Hide current directory from suggestions.
     if (path === currentDir) return false
 
-    return matchesName(basename(path), query)
+    // A backslash can be part of a file name outside of Windows.
+    const name = isWindows ? basename(path) : path.slice(path.lastIndexOf('/') + 1)
+    return matchesName(name, query)
   }
 
   // Server items are listed from the typed folder, but history items can come from anywhere.
   function unify(path: string): string {
-    const unified = path.replace(/\\/g, '/')
-    return isWindows ? unified.toLocaleLowerCase() : unified
+    return isWindows ? path.replace(/\\/g, '/').toLocaleLowerCase() : path
   }
   const unifiedFolder = unify(folder)
   function isInFolder(item: string): boolean {

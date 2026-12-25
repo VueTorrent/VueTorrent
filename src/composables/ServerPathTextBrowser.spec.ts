@@ -301,9 +301,14 @@ describe('sortPathSuggestions', () => {
     expect(sortPathSuggestions('/dir/movie', new Set(), [], history)).toEqual(['/dir/sub/the.movie/'])
   })
 
-  test('accepts either separator in the typed folder', () => {
-    const result = sortPathSuggestions('C:/Users/pu', new Set(['C:/Users\\Public']), [], ['C:\\Users\\Pub'])
+  test('accepts either separator in the typed folder on Windows', () => {
+    const result = sortPathSuggestions('C:/Users/pu', new Set(['C:/Users\\Public']), [], ['C:\\Users\\Pub'], true)
 
     expect(result).toEqual(['C:/Users\\Public', 'C:\\Users\\Pub'])
+  })
+
+  test('keeps a backslash as part of the name outside of Windows', () => {
+    expect(sortPathSuggestions('/dir/a', new Set(), [], ['/dir/a\\b'])).toEqual(['/dir/a\\b'])
+    expect(sortPathSuggestions('/dir/x', new Set(), [], ['/dir\\x'])).toEqual([])
   })
 })
