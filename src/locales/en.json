@@ -1367,6 +1367,9 @@
           "label": "Pagination Size",
           "warning": "This option can significantly affect performance with a lot of torrents"
         },
+        "ratioColorsBad": "Ratio threshold: bad (less than this is red)",
+        "ratioColorsAlmost": "Ratio threshold: almost (less than this is orange)",
+        "ratioColorsGood": "Ratio threshold: good (less than this is green)",
         "qbittorrentVersion": "qBittorrent Version",
         "reduceMotion": "Reduce motion",
         "refreshInterval": "qBittorrent API refresh interval",

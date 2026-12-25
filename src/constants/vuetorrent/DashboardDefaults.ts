@@ -506,10 +506,14 @@ export const propsMetadata: PropertyMetadata = {
       titleKey: 'torrent.properties.ratio',
       value: t => t.ratio.toFixed(2),
       color: t => {
-        const { enableRatioColors } = storeToRefs(useVueTorrentStore())
+        const { enableRatioColors, ratioColorsBad, ratioColorsAlmost, ratioColorsGood } = storeToRefs(useVueTorrentStore())
 
         if (!enableRatioColors.value) return ''
-        return getRatioColor(t.ratio)
+        return getRatioColor(t.ratio, {
+          bad: ratioColorsBad.value,
+          almost: ratioColorsAlmost.value,
+          good: ratioColorsGood.value,
+        })
       }
     },
     sortKey: 'ratio',

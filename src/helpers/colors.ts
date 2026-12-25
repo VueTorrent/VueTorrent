@@ -18,10 +18,20 @@ export function getColorFromName(name: string, transform?: (color: TinyColor) =>
   else return color.toHexString()
 }
 
-export function getRatioColor(ratio: number) {
-  if (ratio < 0.5) return 'text-ratio-bad'
-  if (ratio < 1) return 'text-ratio-almost'
-  if (ratio < 5) return 'text-ratio-good'
+export type RatioColorThresholds = { bad?: number; almost?: number; good?: number }
+
+const DEFAULT_RATIO_BAD = 0.5
+const DEFAULT_RATIO_ALMOST = 1
+const DEFAULT_RATIO_GOOD = 5
+
+export function getRatioColor(ratio: number, thresholds: RatioColorThresholds = {}) {
+  const bad = thresholds.bad ?? DEFAULT_RATIO_BAD
+  const almost = thresholds.almost ?? DEFAULT_RATIO_ALMOST
+  const good = thresholds.good ?? DEFAULT_RATIO_GOOD
+
+  if (ratio < bad) return 'text-ratio-bad'
+  if (ratio < almost) return 'text-ratio-almost'
+  if (ratio < good) return 'text-ratio-good'
   return 'text-ratio-best'
 }
 

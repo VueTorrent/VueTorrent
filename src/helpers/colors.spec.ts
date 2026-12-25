@@ -19,6 +19,27 @@ test('helpers/colors/getRatioColor', () => {
   expect(getRatioColor(10)).toBe('text-ratio-best')
 })
 
+test('helpers/colors/getRatioColor with custom thresholds', () => {
+  const thresholds = { bad: 0.8, almost: 1.2, good: 6 }
+  expect(getRatioColor(0, thresholds)).toBe('text-ratio-bad')
+  expect(getRatioColor(0.7, thresholds)).toBe('text-ratio-bad')
+  expect(getRatioColor(0.8, thresholds)).toBe('text-ratio-almost')
+  expect(getRatioColor(1, thresholds)).toBe('text-ratio-almost')
+  expect(getRatioColor(1.2, thresholds)).toBe('text-ratio-good')
+  expect(getRatioColor(5.9, thresholds)).toBe('text-ratio-good')
+  expect(getRatioColor(6, thresholds)).toBe('text-ratio-best')
+  expect(getRatioColor(10, thresholds)).toBe('text-ratio-best')
+})
+
+test('helpers/colors/getRatioColor with partial custom thresholds falls back to defaults', () => {
+  // Only override `bad`; almost/good should default to 1 and 5
+  expect(getRatioColor(0.2, { bad: 0.3 })).toBe('text-ratio-bad')
+  expect(getRatioColor(0.3, { bad: 0.3 })).toBe('text-ratio-almost')
+  expect(getRatioColor(0.99, { bad: 0.3 })).toBe('text-ratio-almost')
+  expect(getRatioColor(1, { bad: 0.3 })).toBe('text-ratio-good')
+  expect(getRatioColor(5, { bad: 0.3 })).toBe('text-ratio-best')
+})
+
 test('helpers/colors/getTorrentStateColor', () => {
   expect(getTorrentStateColor(TorrentState.UNKNOWN)).toBe('torrent-unknown')
   expect(getTorrentStateColor(TorrentState.ERROR)).toBe('torrent-error')

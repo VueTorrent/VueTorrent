@@ -183,6 +183,38 @@ function openDurationFormatHelp() {
         <v-col cols="12" sm="6">
           <v-checkbox v-model="vueTorrentStore.enableRatioColors" hide-details density="compact" :label="t('settings.vuetorrent.general.enableRatioColors')" />
         </v-col>
+        <template v-if="vueTorrentStore.enableRatioColors">
+          <v-col cols="12" sm="4">
+            <v-text-field
+              v-model.number="vueTorrentStore.ratioColorsBad"
+              type="number"
+              step="0.1"
+              min="0"
+              hide-details
+              density="compact"
+              :label="t('settings.vuetorrent.general.ratioColorsBad')" />
+          </v-col>
+          <v-col cols="12" sm="4">
+            <v-text-field
+              v-model.number="vueTorrentStore.ratioColorsAlmost"
+              type="number"
+              step="0.1"
+              min="0"
+              hide-details
+              density="compact"
+              :label="t('settings.vuetorrent.general.ratioColorsAlmost')" />
+          </v-col>
+          <v-col cols="12" sm="4">
+            <v-text-field
+              v-model.number="vueTorrentStore.ratioColorsGood"
+              type="number"
+              step="0.1"
+              min="0"
+              hide-details
+              density="compact"
+              :label="t('settings.vuetorrent.general.ratioColorsGood')" />
+          </v-col>
+        </template>
         <v-col cols="12" sm="6">
           <v-checkbox v-model="vueTorrentStore.enableHashColors" hide-details density="compact" :label="t('settings.vuetorrent.general.enableHashColors')" />
         </v-col>
