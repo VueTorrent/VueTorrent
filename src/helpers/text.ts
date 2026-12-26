@@ -57,10 +57,11 @@ function getIpv6RegExp() {
  *
  * Port (Optional): should match any port number
  *
- * Path (Optional): should match any string appended to the URL, excluding trailing punctuation like dots and commas
+ * Path (Optional): should match any string appended to the URL, excluding trailing punctuation like dots and commas.
+ * A query or fragment can also follow the hostname directly, like in https://example.com?id=5
  */
 function getUrlRegExp() {
-  return /(?<protocol>(?:https?|udp):\/\/)?(?<host>(?<![_a-zA-Z0-9])[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3}|\[[a-fA-F0-9:]+])(?<port>:\d+)?(?<path>\/(?:\S*[^\s.,:;!?])?)?/gi
+  return /(?<protocol>(?:https?|udp):\/\/)?(?<host>(?<![_a-zA-Z0-9])[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\d{1,3}(?:\.\d{1,3}){3}|\[[a-fA-F0-9:]+])(?<port>:\d+)?(?<path>\/(?:\S*[^\s.,:;!?])?|[?#]\S*[^\s.,:;!?])?/gi
 }
 
 /**
@@ -310,16 +311,20 @@ export function getDomainBody(string: string): string {
 function trimUrlPath(path: string | undefined): [string | undefined, string] {
   if (!path) return [path, '']
 
-  const closingToOpening: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+  // How many more closing than opening brackets the path has. Counted once, because a comment can end with a long run of brackets
+  const unmatched: Record<string, number> = { ')': 0, ']': 0, '}': 0 }
+  const openingToClosing: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+  for (const char of path) {
+    if (char in unmatched) unmatched[char]++
+    else if (char in openingToClosing) unmatched[openingToClosing[char]]--
+  }
+
   let end = path.length
   while (end > 0) {
     const char = path[end - 1]
-    const opening = closingToOpening[char]
-    if (opening) {
-      const segment = path.slice(0, end)
-      const opens = segment.split(opening).length - 1
-      const closes = segment.split(char).length - 1
-      if (closes <= opens) break
+    if (char in unmatched) {
+      if (unmatched[char] <= 0) break
+      unmatched[char]--
     } else if (!`.,:;!?'">`.includes(char)) {
       break
     }
