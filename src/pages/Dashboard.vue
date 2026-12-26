@@ -21,7 +21,7 @@ const { appBarHeight } = useSafeArea()
 const { t } = useI18nUtils()
 const router = useRouter()
 const dashboardStore = useDashboardStore()
-const { paginatedTorrents, currentPage, pageCount, isSelectionMultiple, selectedTorrents, displayMode } = storeToRefs(dashboardStore)
+const { paginatedTorrents, currentPage, pageCount, isSelectionMultiple, selectedTorrents, displayMode, scrollPosition } = storeToRefs(dashboardStore)
 const dialogStore = useDialogStore()
 const torrentStore = useTorrentStore()
 const { processedTorrents: torrents } = storeToRefs(torrentStore)
@@ -63,6 +63,11 @@ const height = computed(() => {
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+function getScrollContainer() {
+  const torrentList = document.getElementById('torrentList')
+  return torrentList?.querySelector('.v-table__wrapper') ?? torrentList
 }
 
 function toggleSearchFilter(forceState?: boolean) {
@@ -208,10 +213,14 @@ watch(
 
 onMounted(() => {
   document.addEventListener('keydown', handleKeyboardShortcuts)
+
+  const scrollContainer = getScrollContainer()
+  if (scrollContainer) scrollContainer.scrollTop = scrollPosition.value
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleKeyboardShortcuts)
+  scrollPosition.value = getScrollContainer()?.scrollTop ?? 0
 })
 </script>
 
