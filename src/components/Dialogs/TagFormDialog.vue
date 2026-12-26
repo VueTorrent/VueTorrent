@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onBeforeMount, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
+import TagColorPicker from '@/components/Core/TagColorPicker.vue'
 import { useDialog, useI18nUtils } from '@/composables'
-import { useTagStore } from '@/stores'
+import { useChipColorStore, useTagStore } from '@/stores'
 
 const props = defineProps<{
   guid: string
@@ -16,6 +17,15 @@ const emit = defineEmits<{
 const { isOpened } = useDialog(props.guid)
 const { t } = useI18nUtils()
 const tagStore = useTagStore()
+const chipColorStore = useChipColorStore()
+
+const color = ref<string | null>(null)
+const isColorChanged = ref(false)
+
+function setColor(value: string | null) {
+  color.value = value
+  isColorChanged.value = true
+}
 
 const isFormValid = ref(false)
 const rules = ref([(v: string) => !!v || t('dialogs.tag.required'), (v: string) => !props.initialTag || (!!props.initialTag && !v.includes(',')) || t('dialogs.tag.comma')])
@@ -34,6 +44,8 @@ async function submit() {
     await tagStore.createTags(tagSent)
   }
 
+  if (isColorChanged.value) chipColorStore.setColor('tag', tagSent, color.value)
+
   emit('submit', tagSent)
 
   close()
@@ -45,11 +57,12 @@ function close() {
 
 onBeforeMount(() => {
   tagName.value = props.initialTag || ''
+  color.value = (props.initialTag && chipColorStore.getColor('tag', props.initialTag)) || null
 })
 </script>
 
 <template>
-  <v-dialog v-model="isOpened">
+  <v-dialog v-model="isOpened" max-width="500">
     <v-card>
       <v-card-title>{{ $t(`dialogs.tag.title.${initialTag ? 'rename' : 'create'}`) }}</v-card-title>
       <v-card-text>
@@ -63,8 +76,12 @@ onBeforeMount(() => {
             </div>
           </v-scroll-x-transition>
         </v-form>
+        <TagColorPicker v-if="chipColorStore.isAvailable" :model-value="color" :tag="tagName" @update:model-value="setColor" />
       </v-card-text>
       <v-card-actions>
+        <v-btn v-if="chipColorStore.isAvailable" :disabled="color === null" @click="setColor(null)">
+          {{ $t('dialogs.tag.resetColor') }}
+        </v-btn>
         <v-spacer />
         <v-btn color="error" @click="close">
           {{ $t('common.cancel') }}

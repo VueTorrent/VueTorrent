@@ -283,6 +283,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     children: tagStore.tags.map(tag => ({
       text: tag,
       icon: hasTag(tag) ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
+      tagName: tag,
       action: () => void toggleTag(tag).then(maindataStore.syncMaindata),
     })),
     slots: {

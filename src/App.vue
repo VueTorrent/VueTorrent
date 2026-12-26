@@ -13,6 +13,7 @@ import { backend } from './services/backend'
 import {
   useAddTorrentStore,
   useAppStore,
+  useChipColorStore,
   useDashboardStore,
   useDialogStore,
   useFilterPresetStore,
@@ -31,6 +32,7 @@ const { formatSpeed } = useNumberFormatter()
 
 const addTorrentStore = useAddTorrentStore()
 const appStore = useAppStore()
+const chipColorStore = useChipColorStore()
 const dashboardStore = useDashboardStore()
 const dialogStore = useDialogStore()
 const filterPresetStore = useFilterPresetStore()
@@ -65,6 +67,9 @@ const backendSyncObjects = [
     migrate: migrateShareLimitSortKeys,
   }),
 ]
+const chipColorSync = useBackendSync(chipColorStore, 'vuetorrent_chipColors', {
+  whitelist: ['tags'],
+})
 
 async function checkAuthentication() {
   const authStatus = appStore.fetchAuthStatus()
@@ -181,13 +186,17 @@ watch(
 
       void backend.ping().then(async ok => {
         if (ok) {
-          await Promise.allSettled(backendSyncObjects.map(obj => obj.loadState()))
-          backendSyncObjects.forEach(obj => obj.registerWatcher())
+          const syncObjects = [...backendSyncObjects, chipColorSync]
+          await Promise.allSettled(syncObjects.map(obj => obj.loadState()))
+          syncObjects.forEach(obj => obj.registerWatcher())
+          chipColorStore.isAvailable = true
         }
       })
     } else {
       maindataStore.stopMaindataSync()
       backendSyncObjects.forEach(obj => obj.cancelWatcher())
+      chipColorSync.cancelWatcher()
+      chipColorStore.$reset()
     }
   },
   {

@@ -37,7 +37,7 @@ const values = computed(() => [
 
         <v-list-item :title="$t('torrent.properties.tags')">
           <div v-if="torrent.tags?.length" class="d-flex flex-gap-row-small flex-gap-column">
-            <ColoredChip v-for="tag in torrent.tags" :key="tag" default-color="tag" :value="tag" />
+            <ColoredChip v-for="tag in torrent.tags" :key="tag" default-color="tag" color-kind="tag" :value="tag" />
           </div>
           <v-list-item-subtitle v-else>
             {{ $t('torrent.properties.empty_tags') }}

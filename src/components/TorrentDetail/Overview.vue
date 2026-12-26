@@ -245,7 +245,7 @@ onUnmounted(() => {
             <v-col cols="6">
               <div>{{ $t('torrent.properties.tags') }}:</div>
               <div v-if="torrent.tags.length" class="d-flex flex-wrap flex-gap-row-small flex-gap-column">
-                <ColoredChip v-for="tag in torrent.tags" :key="tag" default-color="tag" :value="tag" />
+                <ColoredChip v-for="tag in torrent.tags" :key="tag" default-color="tag" color-kind="tag" :value="tag" />
               </div>
               <ColoredChip v-else :disabled="true" default-color="tag" :value="$t('navbar.side.filters.tag.empty')" />
             </v-col>

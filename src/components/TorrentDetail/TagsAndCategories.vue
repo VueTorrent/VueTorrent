@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import TagIcon from '@/components/Core/TagIcon.vue'
 import { useCategoryStore, useMaindataStore, useTagStore, useTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -36,7 +37,11 @@ async function toggleTag(tag: string) {
           <v-list>
             <v-list-subheader>{{ $t('torrentDetail.tagsAndCategories.tags') }}</v-list-subheader>
 
-            <v-list-item v-for="tag in tagStore.tags" :key="tag" variant="text" color="accent" :title="tag" :active="torrent.tags?.includes(tag)" @click="toggleTag(tag)" />
+            <v-list-item v-for="tag in tagStore.tags" :key="tag" variant="text" color="accent" :title="tag" :active="torrent.tags?.includes(tag)" @click="toggleTag(tag)">
+              <template #prepend>
+                <TagIcon :tag="tag" />
+              </template>
+            </v-list-item>
           </v-list>
         </v-col>
 

@@ -145,6 +145,31 @@ describe('ColoredChip.vue', () => {
     expect(chip.classes()).not.contain('v-chip')
   })
 
+  it.each([
+    ['a tag', 'tag' as const, true, 'rgb(255, 0, 0)'],
+    ['a tag with generated colors disabled', 'tag' as const, false, 'rgb(255, 0, 0)'],
+    ['another chip of the same name', undefined, true, fooRgb],
+  ])('should apply the custom color to %s', (_, colorKind, enableHashColors, rgb) => {
+    const chip = mount(ColoredChip, {
+      props: { defaultColor, colorKind, value },
+      global: {
+        plugins: [
+          createTestingPinia({
+            stubActions: false,
+            initialState: {
+              vuetorrent: { enableHashColors },
+              chipColors: { tags: { [value]: '#FF0000' }, isAvailable: true },
+            },
+          }),
+          i18n,
+          vuetify,
+        ],
+      },
+    })
+
+    expect(chip.attributes().style).toContain(`background-color: ${rgb}`)
+  })
+
   it('should convert named color', () => {
     const chip = mount(ColoredChip, {
       props: { defaultColor, value },

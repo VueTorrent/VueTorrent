@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T">
 import { vOnLongPress } from '@vueuse/components'
 import { computed } from 'vue'
+import TagIcon from '@/components/Core/TagIcon.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType } from '@/constants/vuetorrent'
 import { arrayRemove } from '@/helpers'
@@ -11,6 +12,8 @@ type Item = {
   /** Set when the value is implicitly included or excluded through `source`, e.g. a parent category. */
   inherited?: { state: FilterState.INCLUDED | FilterState.EXCLUDED; source: string }
   tooltip?: string
+  /** Name of the tag to show a colored icon for. An empty one only keeps the items aligned. */
+  tagName?: string
 }
 
 defineProps<{
@@ -124,7 +127,7 @@ function onSelectionChange(values: T[]) {
       :items="items"
       :placeholder="t('navbar.side.filters.disabled')"
       bg-color="secondary"
-      class="text-accent pt-1"
+      :class="['text-accent pt-1', { 'has-tag-icons': items.some(item => item.tagName) }]"
       density="compact"
       hide-details
       multiple
@@ -152,6 +155,7 @@ function onSelectionChange(values: T[]) {
       </template>
       <template #selection="{ item, index }">
         <span v-if="index === 0 && filterCount === 1" class="text-nowrap-hide text-accent">
+          <TagIcon v-if="item.tagName" :tag="item.tagName" size="small" class="mr-1" />
           {{ item.title }}
         </span>
         <span v-else-if="index === 0" class="text-nowrap-hide text-accent">
@@ -168,6 +172,7 @@ function onSelectionChange(values: T[]) {
           @contextmenu="disableFilter(item.value)">
           <template #prepend>
             <v-icon :icon="getIcon(item)" :title="getInheritedLabel(item)" :aria-label="getInheritedLabel(item)" />
+            <TagIcon v-if="item.tagName !== undefined" :tag="item.tagName" :class="['ml-2', { 'tag-icon-placeholder': !item.tagName }]" />
           </template>
           <template #title>
             {{ item.title }}
@@ -196,6 +201,27 @@ function onSelectionChange(values: T[]) {
 .filter-type-button:focus-visible {
   outline: 2px solid rgb(var(--v-theme-on-secondary));
   outline-offset: 2px;
+}
+
+// The icon would otherwise push the input onto a second line and make the field taller.
+.has-tag-icons {
+  :deep(.v-field__input) {
+    flex-wrap: nowrap;
+  }
+
+  :deep(.v-autocomplete__selection) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :deep(.v-field__input input) {
+    flex-basis: 0;
+    min-width: 0;
+  }
+}
+
+.tag-icon-placeholder {
+  visibility: hidden;
 }
 
 .inherited-state {

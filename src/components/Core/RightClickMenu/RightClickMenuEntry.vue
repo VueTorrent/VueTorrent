@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useKeyModifier } from '@vueuse/core'
 import { computed } from 'vue'
+import TagIcon from '@/components/Core/TagIcon.vue'
 import { isMac } from '@/helpers'
 import { RightClickMenuEntryType } from '@/types/vuetorrent'
 
@@ -25,6 +26,7 @@ function onClick() {
       <v-icon v-else-if="entryData.icon" class="mr-2">
         {{ entryData.icon }}
       </v-icon>
+      <TagIcon v-if="entryData.tagName" :tag="entryData.tagName" class="mr-2" />
       <span v-if="entryData.disabled && entryData.disabledText">{{ entryData.disabledText }}</span>
       <span v-else>{{ entryData.text }}</span>
       <v-spacer />

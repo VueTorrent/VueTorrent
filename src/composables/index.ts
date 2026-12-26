@@ -18,6 +18,7 @@ import { sortPathSuggestions, UseServerPathTextBrowserReturn, useServerPathTextB
 import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 import { useShareLimitFormatter } from './ShareLimitFormatter'
 import { useTableResize } from './TableResize'
+import { useTagColor } from './TagColor'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeViewKeyboardNavigation } from './TreeViewKeyboardNavigation'
@@ -58,6 +59,7 @@ export {
   useServerPathConfig,
   useShareLimitFormatter,
   useTableResize,
+  useTagColor,
   useServerPathTextBrowser,
   useTimer,
   useTorrentBuilder,
