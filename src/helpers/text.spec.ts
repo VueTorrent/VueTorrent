@@ -176,6 +176,24 @@ describe('helpers/text/splitByUrl', () => {
     ])
   })
 
+  test('match URLs with a query or hash directly after the host', () => {
+    expect(splitByUrl('See https://example.com?id=5.')).toEqual([
+      { raw: 'See ', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: undefined, path: '?id=5', raw: 'https://example.com?id=5', isUrl: true },
+      { raw: '.', isUrl: false },
+    ])
+    expect(splitByUrl('(https://example.com:8080#section1)')).toEqual([
+      { raw: '(', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: ':8080', path: '#section1', raw: 'https://example.com:8080#section1', isUrl: true },
+      { raw: ')', isUrl: false },
+    ])
+  })
+
+  test('keep a question mark after the host out of the URL', () => {
+    expect(splitByUrl('Is it on example.com? Yes').map(part => part.raw)).toEqual(['Is it on ', 'example.com', '? Yes'])
+    expect(splitByUrl('(is it on example.com?)').map(part => part.raw)).toEqual(['(is it on ', 'example.com', '?)'])
+  })
+
   test('match URLs with hash fragments', () => {
     expect(splitByUrl('Navigate to https://example.com/page#section1')).toEqual([
       { raw: 'Navigate to ', isUrl: false },
