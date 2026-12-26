@@ -24,6 +24,20 @@ describe('services/backend ping', () => {
     expect(backend.isUp).toBe(true)
   })
 
+  test('stays up while pinging again', async () => {
+    get.mockResolvedValue({ data: 'pong' })
+    await backend.ping()
+
+    get.mockRejectedValue(new Error('Not Found'))
+    const ping = backend.ping()
+    expect(backend.status).toBe('pending')
+    expect(backend.isUp).toBe(true)
+
+    await ping
+    expect(backend.status).toBe('fail')
+    expect(backend.isUp).toBe(false)
+  })
+
   test('fails when the request is rejected', async () => {
     get.mockRejectedValue(new Error('Not Found'))
 

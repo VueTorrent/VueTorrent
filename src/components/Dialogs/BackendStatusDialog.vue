@@ -9,6 +9,8 @@ const props = defineProps<{
 
 const { isOpened } = useDialog(props.guid)
 
+void backend.ping()
+
 const statusColor = computed(() => ({ pending: 'text-warning', success: 'text-success', fail: 'text-error' })[backend.status])
 
 function close() {

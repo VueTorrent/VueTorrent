@@ -157,7 +157,14 @@ function openConfirmShutdownDialog() {
     <v-col class="d-flex justify-center">
       <v-tooltip :text="backendStatusText" location="top">
         <template #activator="{ props }">
-          <v-btn density="comfortable" variant="plain" icon="mdi-database" :class="backendStatusClass" v-bind="props" @click="openBackendStatusDialog" />
+          <v-btn
+            density="comfortable"
+            variant="plain"
+            icon="mdi-database"
+            :aria-label="backendStatusText"
+            :class="backendStatusClass"
+            v-bind="props"
+            @click="openBackendStatusDialog" />
         </template>
       </v-tooltip>
     </v-col>

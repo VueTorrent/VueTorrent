@@ -5,14 +5,17 @@ export type BackendStatus = 'pending' | 'success' | 'fail'
 
 class BackendProvider {
   private axios: AxiosInstance
-  private readonly pingStatus = ref<BackendStatus>('pending')
+  private readonly pinging = ref(false)
+  private readonly up = ref<boolean>()
 
-  get status() {
-    return this.pingStatus.value
+  get status(): BackendStatus {
+    if (this.pinging.value || this.up.value === undefined) return 'pending'
+
+    return this.up.value ? 'success' : 'fail'
   }
 
   get isUp() {
-    return this.status === 'success'
+    return this.up.value === true
   }
 
   constructor() {
@@ -34,7 +37,7 @@ class BackendProvider {
    * @returns true if backend is up, false otherwise
    */
   async ping(): Promise<boolean> {
-    this.pingStatus.value = 'pending'
+    this.pinging.value = true
 
     return await this.axios
       .get('/ping')
@@ -43,7 +46,8 @@ class BackendProvider {
         () => false
       )
       .then(ok => {
-        this.pingStatus.value = ok ? 'success' : 'fail'
+        this.up.value = ok
+        this.pinging.value = false
 
         return ok
       })
