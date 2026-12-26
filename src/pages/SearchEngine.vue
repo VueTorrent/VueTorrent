@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, defineAsyncComponent, onBeforeMount, onBeforeUnmount, ref } from 'vue'
+import { ComponentPublicInstance, computed, defineAsyncComponent, onBeforeMount, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import ButtonLink from '@/components/Core/ButtonLink.vue'
 import HistoryField from '@/components/Core/HistoryField.vue'
 import SearchFilterBar from '@/components/SearchEngine/SearchFilterBar.vue'
-import { useI18nUtils, useNumberFormatter, useSearchQuery } from '@/composables'
+import { useI18nUtils, useNumberFormatter, useSafeArea, useSearchQuery } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
 import { comparators, formatTimeSec } from '@/helpers'
 import { useAddTorrentStore, useAppStore, useDialogStore, useSearchEngineStore, useVueTorrentStore } from '@/stores'
@@ -15,6 +15,7 @@ import { DEFAULT_SEEDS_MAX, DEFAULT_SEEDS_MIN, defaultSizeMax, SearchData, Searc
 const { mobile } = useDisplay()
 const { t } = useI18nUtils()
 const { formatData } = useNumberFormatter()
+const { appBarHeight } = useSafeArea()
 const router = useRouter()
 
 const addTorrentStore = useAddTorrentStore()
@@ -28,6 +29,7 @@ const { dateFormat } = storeToRefs(vueTorrentStore)
 const hasAnyPreset = computed(() => vueTorrentStore.searchPresets.length > 0)
 
 const queryInput = ref<typeof HistoryField>()
+const resultsRef = useTemplateRef<ComponentPublicInstance>('resultsRef')
 
 const pluginManagerDialogVisible = ref(false)
 const tabIndex = ref(0)
@@ -136,6 +138,11 @@ async function refreshResults(tab: SearchData) {
   if ((await searchEngineStore.refreshResults(tab)) === 'Stopped') {
     await stopSearch(tab)
   }
+}
+
+function scrollToResults() {
+  const top = resultsRef.value?.$el.getBoundingClientRect().top - appBarHeight.value
+  if (top < 0) window.scrollBy({ top })
 }
 
 function goHome() {
@@ -314,7 +321,7 @@ onBeforeUnmount(() => {
 
       <v-divider class="my-3" />
 
-      <v-list-item class="text-select search-results-item">
+      <v-list-item ref="resultsRef" class="text-select search-results-item">
         <v-data-table
           v-if="mobile"
           v-model:items-per-page="selectedTab.itemsPerPage"
@@ -322,7 +329,8 @@ onBeforeUnmount(() => {
           :mobile="true"
           :headers="headers"
           :items="filteredResults"
-          :footer-props="{ itemsPerPageOptions: [10, 25, 50, 100, -1] }">
+          :footer-props="{ itemsPerPageOptions: [10, 25, 50, 100, -1] }"
+          @update:page="scrollToResults">
           <template #top>
             <SearchFilterBar :key="selectedTab.uniqueId" v-model:filters="selectedTab.filters" :results="selectedTab.results" />
           </template>
@@ -405,7 +413,8 @@ onBeforeUnmount(() => {
           :mobile="false"
           :headers="headers"
           :items="filteredResults"
-          :footer-props="{ itemsPerPageOptions: [10, 25, 50, 100, -1] }">
+          :footer-props="{ itemsPerPageOptions: [10, 25, 50, 100, -1] }"
+          @update:page="scrollToResults">
           <template #top>
             <SearchFilterBar :key="selectedTab.uniqueId" v-model:filters="selectedTab.filters" :results="selectedTab.results" />
           </template>
