@@ -246,6 +246,40 @@ describe('helpers/text/splitByUrl', () => {
     ])
   })
 
+  test('URLs wrapped in brackets or quotes', () => {
+    expect(splitByUrl('(see https://example.com/page) for details')).toEqual([
+      { raw: '(see ', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: undefined, path: '/page', raw: 'https://example.com/page', isUrl: true },
+      { raw: ') for details', isUrl: false },
+    ])
+    expect(splitByUrl('[https://example.com/page]')).toEqual([
+      { raw: '[', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: undefined, path: '/page', raw: 'https://example.com/page', isUrl: true },
+      { raw: ']', isUrl: false },
+    ])
+    expect(splitByUrl('"https://example.com/page"')).toEqual([
+      { raw: '"', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: undefined, path: '/page', raw: 'https://example.com/page', isUrl: true },
+      { raw: '"', isUrl: false },
+    ])
+    expect(splitByUrl('(https://example.com/page.)')).toEqual([
+      { raw: '(', isUrl: false },
+      { protocol: 'https://', host: 'example.com', port: undefined, path: '/page', raw: 'https://example.com/page', isUrl: true },
+      { raw: '.)', isUrl: false },
+    ])
+  })
+
+  test('balanced brackets stay part of the URL', () => {
+    expect(splitByUrl('https://en.wikipedia.org/wiki/Foo_(bar)')).toEqual([
+      { protocol: 'https://', host: 'en.wikipedia.org', port: undefined, path: '/wiki/Foo_(bar)', raw: 'https://en.wikipedia.org/wiki/Foo_(bar)', isUrl: true },
+    ])
+    expect(splitByUrl('(see https://en.wikipedia.org/wiki/Foo_(bar))')).toEqual([
+      { raw: '(see ', isUrl: false },
+      { protocol: 'https://', host: 'en.wikipedia.org', port: undefined, path: '/wiki/Foo_(bar)', raw: 'https://en.wikipedia.org/wiki/Foo_(bar)', isUrl: true },
+      { raw: ')', isUrl: false },
+    ])
+  })
+
   test('match only URL', () => {
     expect(splitByUrl('https://redacted.sh/torrents.php?torrentid=5767192')).toEqual([
       {
