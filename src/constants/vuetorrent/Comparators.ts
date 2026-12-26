@@ -2,6 +2,18 @@ import { QBIT_MAX_ETA } from './values'
 import { comparators } from '@/helpers'
 import { Torrent } from '@/types/vuetorrent'
 
+/**
+ * Speed limits use -1 for "unlimited" and the effective share limits use -1 for "disabled"
+ * (undefined on older qBittorrent versions). Both mean "no limit", so they sort after every
+ * finite limit instead of before all of them.
+ */
+function compareLimits(a: number | undefined, b: number | undefined, isAsc: boolean) {
+  const aValue = a === undefined || a < 0 ? Infinity : a
+  const bValue = b === undefined || b < 0 ? Infinity : b
+  if (aValue === bValue) return 0
+  return comparators.numeric.compare(aValue, bValue, isAsc)
+}
+
 const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boolean) => number> = {
   added_on: (a, b, isAsc) => comparators.numeric.compare(a.added_on, b.added_on, isAsc),
   amount_left: (a, b, isAsc) => comparators.numeric.compare(a.amount_left, b.amount_left, isAsc),
@@ -18,7 +30,7 @@ const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boole
   comment: (a, b, isAsc) => comparators.text.compare(a.comment, b.comment, isAsc),
   completed_on: (a, b, isAsc) => comparators.numeric.compare(a.completed_on, b.completed_on, isAsc),
   content_path: (a, b, isAsc) => comparators.textWithNumbers.compare(a.content_path, b.content_path, isAsc),
-  dl_limit: (a, b, isAsc) => comparators.numeric.compare(a.dl_limit, b.dl_limit, isAsc),
+  dl_limit: (a, b, isAsc) => compareLimits(a.dl_limit, b.dl_limit, isAsc),
   dlspeed: (a, b, isAsc) => comparators.numeric.compare(a.dlspeed, b.dlspeed, isAsc),
   download_path: (a, b, isAsc) => comparators.textWithNumbers.compare(a.download_path, b.download_path, isAsc),
   downloaded: (a, b, isAsc) => comparators.numeric.compare(a.downloaded, b.downloaded, isAsc),
@@ -39,9 +51,9 @@ const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boole
   infohash_v2: (a, b, isAsc) => comparators.text.compare(a.infohash_v2, b.infohash_v2, isAsc),
   last_activity: (a, b, isAsc) => comparators.invertedNumeric.compare(a.last_activity, b.last_activity, isAsc),
   magnet: (a, b, isAsc) => comparators.text.compare(a.magnet, b.magnet, isAsc),
-  max_inactive_seeding_time: (a, b, isAsc) => comparators.numeric.compare(a.max_inactive_seeding_time ?? -1, b.max_inactive_seeding_time ?? -1, isAsc),
-  max_ratio: (a, b, isAsc) => comparators.numeric.compare(a.max_ratio ?? -1, b.max_ratio ?? -1, isAsc),
-  max_seeding_time: (a, b, isAsc) => comparators.numeric.compare(a.max_seeding_time ?? -1, b.max_seeding_time ?? -1, isAsc),
+  max_inactive_seeding_time: (a, b, isAsc) => compareLimits(a.max_inactive_seeding_time, b.max_inactive_seeding_time, isAsc),
+  max_ratio: (a, b, isAsc) => compareLimits(a.max_ratio, b.max_ratio, isAsc),
+  max_seeding_time: (a, b, isAsc) => compareLimits(a.max_seeding_time, b.max_seeding_time, isAsc),
   name: (a, b, isAsc) => comparators.textWithNumbers.compare(a.name, b.name, isAsc),
   num_leechs: (a, b, isAsc) => comparators.numeric.compare(a.num_leechs, b.num_leechs, isAsc) || comparators.numeric.compare(a.available_peers, b.available_peers, isAsc),
   num_seeds: (a, b, isAsc) => comparators.numeric.compare(a.num_seeds, b.num_seeds, isAsc) || comparators.numeric.compare(a.available_seeds, b.available_seeds, isAsc),
@@ -75,7 +87,7 @@ const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boole
   trackerDomain: (a, b, isAsc) => comparators.text.compare(a.trackerDomain, b.trackerDomain, isAsc),
   trackers_count: (a, b, isAsc) => comparators.numeric.compare(a.trackers_count, b.trackers_count, isAsc),
   truncated_hash: (a, b, isAsc) => comparators.text.compare(a.truncated_hash, b.truncated_hash, isAsc),
-  up_limit: (a, b, isAsc) => comparators.numeric.compare(a.up_limit, b.up_limit, isAsc),
+  up_limit: (a, b, isAsc) => compareLimits(a.up_limit, b.up_limit, isAsc),
   uploaded: (a, b, isAsc) => comparators.numeric.compare(a.uploaded, b.uploaded, isAsc),
   uploaded_session: (a, b, isAsc) => comparators.numeric.compare(a.uploaded_session, b.uploaded_session, isAsc),
   upspeed: (a, b, isAsc) => comparators.numeric.compare(a.upspeed, b.upspeed, isAsc)
