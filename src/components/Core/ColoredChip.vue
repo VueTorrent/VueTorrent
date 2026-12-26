@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useTheme } from 'vuetify'
-import { useI18nUtils, useTagColor } from '@/composables'
+import { useChipColor, useI18nUtils } from '@/composables'
 import { useChipColorStore, useVueTorrentStore } from '@/stores'
 import type { ChipColorKind } from '@/stores/chipColors'
 
@@ -22,7 +22,7 @@ const props = withDefaults(
 
 const { t } = useI18nUtils()
 const { current } = useTheme()
-const { getGeneratedColor } = useTagColor()
+const { getGeneratedColor } = useChipColor()
 const chipColorStore = useChipColorStore()
 const { enableHashColors, hideColoredChip } = storeToRefs(useVueTorrentStore())
 

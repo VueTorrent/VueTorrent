@@ -1,5 +1,6 @@
 import { useArrayPagination } from './ArrayPagination'
 import { useBackendSync } from './BackendSync'
+import { useChipColor } from './ChipColor'
 import { useClipboard } from './Clipboard'
 import { useDialog } from './Dialog'
 import { useFileTree, useFileTreeMenu } from './FileTree'
@@ -18,7 +19,6 @@ import { sortPathSuggestions, UseServerPathTextBrowserReturn, useServerPathTextB
 import { useServerPathVisualBrowser } from './ServerPathVisualBrowser'
 import { useShareLimitFormatter } from './ShareLimitFormatter'
 import { useTableResize } from './TableResize'
-import { useTagColor } from './TagColor'
 import { useTimer } from './Timer'
 import { useTorrentBuilder } from './TorrentBuilder'
 import { useTreeViewKeyboardNavigation } from './TreeViewKeyboardNavigation'
@@ -45,6 +45,7 @@ export {
   sortPathSuggestions,
   useArrayPagination,
   useBackendSync,
+  useChipColor,
   useClipboard,
   useDialog,
   useFileTree,
@@ -59,7 +60,6 @@ export {
   useServerPathConfig,
   useShareLimitFormatter,
   useTableResize,
-  useTagColor,
   useServerPathTextBrowser,
   useTimer,
   useTorrentBuilder,

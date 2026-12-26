@@ -2,6 +2,7 @@ import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, ref, shallowRef, triggerRef } from 'vue'
 import { useAppStore } from './app'
+import { useChipColorStore } from './chipColors'
 import { useTorrentStore } from './torrents'
 import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameMap } from '@/helpers'
 import qbit from '@/services/qbit'
@@ -109,6 +110,7 @@ export const useCategoryStore = defineStore('categories', () => {
 
       // Delete old category
       await qbit.deleteCategory([oldCategory])
+      useChipColorStore().renameColor('category', oldCategory, category.name)
       return torrents.length
     } else {
       await qbit.editCategory(category)
@@ -116,7 +118,10 @@ export const useCategoryStore = defineStore('categories', () => {
   }
 
   async function deleteCategories(categoryNames: string[]) {
+    // Subcategories are deleted along with their parent, so list them while they are still known.
+    const removed = categoryNames.flatMap(name => [name, ...getDescendantNames(name)])
     await qbit.deleteCategory(categoryNames)
+    useChipColorStore().removeColors('category', removed)
   }
 
   async function deleteUnusedCategories() {

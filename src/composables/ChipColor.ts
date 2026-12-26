@@ -3,9 +3,10 @@ import { computed } from 'vue'
 import { useTheme } from 'vuetify'
 import { ThemeMode } from '@/constants/vuetorrent'
 import { getColorFromName } from '@/helpers'
+import type { ChipColorKind } from '@/stores/chipColors'
 import { useVueTorrentStore } from '@/stores/vuetorrent'
 
-export function useTagColor() {
+export function useChipColor() {
   const { current } = useTheme()
   const vueTorrentStore = useVueTorrentStore()
 
@@ -15,13 +16,13 @@ export function useTagColor() {
     return getColorFromName(name, (color: TinyColor) => (isDarkOledTheme.value ? color.darken(30) : color))
   }
 
-  /** The color of a tag, ignoring the custom one. */
-  function getDefaultTagColor(tag: string): string {
-    return vueTorrentStore.enableHashColors ? getGeneratedColor(tag) : (current.value.colors.tag as string)
+  /** The color of a tag or category, ignoring the custom one. */
+  function getDefaultColor(kind: ChipColorKind, name: string): string {
+    return vueTorrentStore.enableHashColors ? getGeneratedColor(name) : (current.value.colors[kind] as string)
   }
 
   return {
     getGeneratedColor,
-    getDefaultTagColor,
+    getDefaultColor,
   }
 }

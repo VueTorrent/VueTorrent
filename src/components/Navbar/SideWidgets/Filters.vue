@@ -54,6 +54,7 @@ function getCategoryItem(node: CategoryNode) {
   return {
     title: `${node.name} (${formatCategoryCount(node)})`,
     value: node.name,
+    coloredItem: { kind: 'category' as const, name: node.name },
     inherited: getInheritedCategoryState(node.name),
     tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.totalCount }) : undefined,
   }
@@ -63,6 +64,7 @@ const categories = computed(() => [
   {
     title: `${t('navbar.side.filters.category.empty')} (${torrentsByCategory.value.get('') ?? 0})`,
     value: '',
+    coloredItem: { kind: 'category' as const, name: '' },
   },
   ...categoryNodes.value.map(getCategoryItem),
 ])
@@ -71,9 +73,11 @@ const tags = computed(() => [
   {
     title: `${t('navbar.side.filters.tag.empty')} (${torrentsByTag.value[''] ?? 0})`,
     value: null,
-    tagName: '',
+    coloredItem: { kind: 'tag' as const, name: '' },
   },
-  ..._tags.value.map(tag => ({ title: `${tag} (${torrentsByTag.value[tag] ?? 0})`, value: tag, tagName: tag })).sort((a, b) => comparators.text.asc(a.value, b.value)),
+  ..._tags.value
+    .map(tag => ({ title: `${tag} (${torrentsByTag.value[tag] ?? 0})`, value: tag, coloredItem: { kind: 'tag' as const, name: tag } }))
+    .sort((a, b) => comparators.text.asc(a.value, b.value)),
 ])
 
 const trackers = computed(() => [

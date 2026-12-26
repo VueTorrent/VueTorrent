@@ -366,6 +366,11 @@
       "title": "Bulk Rename",
       "unfold": "Expand"
     },
+    "chipColor": {
+      "default": "Default",
+      "label": "Color",
+      "reset": "Reset color"
+    },
     "category": {
       "downloadPath": "Incomplete torrent path",
       "downloadPathEnabled": "Use another path for incomplete torrents",
@@ -631,7 +636,6 @@
       "name": "Tag name",
       "oldName": "Old tag name",
       "required": "Tag name is required",
-      "resetColor": "Reset color",
       "title": {
         "create": "Create Tag",
         "rename": "Rename Tag"

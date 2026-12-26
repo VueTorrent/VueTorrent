@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeMount, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
-import TagColorPicker from '@/components/Core/TagColorPicker.vue'
+import ChipColorField from '@/components/Core/ChipColorField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { useChipColorStore, useTagStore } from '@/stores'
 
@@ -68,7 +68,7 @@ onBeforeMount(() => {
       <v-card-text>
         <v-form ref="form" v-model="isFormValid" @submit.prevent @keydown.enter.prevent="submit">
           <v-text-field v-if="initialTag" :model-value="initialTag" disabled :label="$t('dialogs.tag.oldName')" />
-          <v-text-field v-model="tagName" :rules="rules" autofocus :hint="$t('dialogs.tag.hint')" :label="$t('dialogs.tag.name')" />
+          <v-text-field v-model="tagName" :rules="rules" autofocus :hint="initialTag ? undefined : $t('dialogs.tag.hint')" :label="$t('dialogs.tag.name')" />
           <v-scroll-x-transition>
             <div v-if="!!initialTag && initialTag !== tagName" class="text-warning">
               <v-icon>mdi-alert</v-icon>
@@ -76,12 +76,9 @@ onBeforeMount(() => {
             </div>
           </v-scroll-x-transition>
         </v-form>
-        <TagColorPicker v-if="chipColorStore.isAvailable" :model-value="color" :tag="tagName" @update:model-value="setColor" />
+        <ChipColorField v-if="chipColorStore.isAvailable" :model-value="color" kind="tag" :name="tagName" @update:model-value="setColor" />
       </v-card-text>
       <v-card-actions>
-        <v-btn v-if="chipColorStore.isAvailable" :disabled="color === null" @click="setColor(null)">
-          {{ $t('dialogs.tag.resetColor') }}
-        </v-btn>
         <v-spacer />
         <v-btn color="error" @click="close">
           {{ $t('common.cancel') }}

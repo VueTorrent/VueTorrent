@@ -229,7 +229,12 @@ onUnmounted(() => {
             </v-col>
             <v-col cols="6">
               <div>{{ $t('torrent.properties.category') }}:</div>
-              <ColoredChip default-color="category" :disabled="!torrent.category.length" :disabled-value="$t('navbar.side.filters.category.empty')" :value="torrent.category" />
+              <ColoredChip
+                default-color="category"
+                color-kind="category"
+                :disabled="!torrent.category.length"
+                :disabled-value="$t('navbar.side.filters.category.empty')"
+                :value="torrent.category" />
             </v-col>
           </v-row>
 

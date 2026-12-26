@@ -68,7 +68,7 @@ const backendSyncObjects = [
   }),
 ]
 const chipColorSync = useBackendSync(chipColorStore, 'vuetorrent_chipColors', {
-  whitelist: ['tags'],
+  whitelist: ['tags', 'categories'],
 })
 
 async function checkAuthentication() {

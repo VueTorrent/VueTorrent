@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import TagIcon from '@/components/Core/TagIcon.vue'
+import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
 import { useCategoryStore, useMaindataStore, useTagStore, useTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -39,7 +39,7 @@ async function toggleTag(tag: string) {
 
             <v-list-item v-for="tag in tagStore.tags" :key="tag" variant="text" color="accent" :title="tag" :active="torrent.tags?.includes(tag)" @click="toggleTag(tag)">
               <template #prepend>
-                <TagIcon :tag="tag" />
+                <ChipColorIcon kind="tag" :name="tag" />
               </template>
             </v-list-item>
           </v-list>
@@ -56,7 +56,11 @@ async function toggleTag(tag: string) {
               color="accent"
               :title="category.name"
               :active="category.name === props.torrent.category"
-              @click="setCategory(category.name)" />
+              @click="setCategory(category.name)">
+              <template #prepend>
+                <ChipColorIcon kind="category" :name="category.name" />
+              </template>
+            </v-list-item>
           </v-list>
         </v-col>
       </v-row>

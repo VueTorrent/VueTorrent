@@ -283,7 +283,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     children: tagStore.tags.map(tag => ({
       text: tag,
       icon: hasTag(tag) ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
-      tagName: tag,
+      coloredItem: { kind: 'tag' as const, name: tag },
       action: () => void toggleTag(tag).then(maindataStore.syncMaindata),
     })),
     slots: {
@@ -318,7 +318,8 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabledIcon: 'mdi-label-off',
     children: categoryStore.categoryNodes.map(category => ({
       text: category.name,
-      icon: torrent.value?.category === category.name ? 'mdi-label-variant' : undefined,
+      icon: torrent.value?.category === category.name ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank',
+      coloredItem: { kind: 'category' as const, name: category.name },
       action: () => void torrentStore.setTorrentCategory(hashes.value, category.name).then(maindataStore.syncMaindata),
     })),
     slots: {

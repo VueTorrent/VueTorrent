@@ -2,8 +2,8 @@ import { createTestingPinia } from '@pinia/testing'
 import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import { setActivePinia } from 'pinia'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { VColorPicker } from 'vuetify/components/VColorPicker'
 import TagFormDialog from './TagFormDialog.vue'
+import ChipColorField from '@/components/Core/ChipColorField.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
 import { useChipColorStore, useTagStore } from '@/stores'
@@ -43,7 +43,7 @@ describe('Dialogs/TagFormDialog.vue color', () => {
   test('has no picker without the backend', async () => {
     await mountDialog(false)
 
-    expect(wrapper!.findComponent(VColorPicker).exists()).toBe(false)
+    expect(wrapper!.findComponent(ChipColorField).exists()).toBe(false)
   })
 
   test('saves no color when none was picked', async () => {
@@ -58,7 +58,7 @@ describe('Dialogs/TagFormDialog.vue color', () => {
   test('applies the picked color to every created tag', async () => {
     const { chipColorStore } = await mountDialog(true)
 
-    wrapper!.findComponent(VColorPicker).vm.$emit('update:modelValue', '#FF0000')
+    wrapper!.findComponent(ChipColorField).vm.$emit('update:modelValue', '#FF0000')
     await submit('a,b')
 
     expect(chipColorStore.setColor).toHaveBeenCalledWith('tag', ['a', 'b'], '#FF0000')

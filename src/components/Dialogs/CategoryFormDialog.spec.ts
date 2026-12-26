@@ -3,9 +3,10 @@ import { flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import { setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import CategoryFormDialog from './CategoryFormDialog.vue'
+import ChipColorField from '@/components/Core/ChipColorField.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAppStore, useCategoryStore } from '@/stores'
+import { useAppStore, useCategoryStore, useChipColorStore } from '@/stores'
 
 const mocks = vi.hoisted(() => ({ createCategory: vi.fn(), editCategory: vi.fn() }))
 
@@ -13,11 +14,14 @@ vi.mock('@/services/qbit', () => ({ default: mocks }))
 
 let wrapper: VueWrapper | undefined
 
-async function mountDialog(props: { initialName?: string } = {}, webApiVersion = '2.15.0') {
+async function mountDialog(props: { initialName?: string } = {}, webApiVersion = '2.15.0', hasBackend = false) {
   const pinia = createTestingPinia({ stubActions: false })
   setActivePinia(pinia)
   useAppStore().webApiVersion = webApiVersion
   useCategoryStore().serverUseSubcategories = undefined
+  // Taken before mounting: a late action of an earlier test can make its Pinia the active one again.
+  const chipColorStore = useChipColorStore()
+  chipColorStore.isAvailable = hasBackend
 
   wrapper = mount(CategoryFormDialog, {
     props: { guid: 'category-dialog', ...props },
@@ -25,6 +29,7 @@ async function mountDialog(props: { initialName?: string } = {}, webApiVersion =
     attachTo: document.body,
   })
   await flushPromises()
+  return { chipColorStore }
 }
 
 function nameField() {
@@ -130,5 +135,27 @@ describe('Dialogs/CategoryFormDialog.vue name validation', () => {
     await flushPromises()
 
     expect(mocks.createCategory).not.toHaveBeenCalled()
+  })
+})
+
+describe('Dialogs/CategoryFormDialog.vue color', () => {
+  test('has no color row without the backend', async () => {
+    await mountDialog()
+
+    expect(wrapper!.findComponent(ChipColorField).exists()).toBe(false)
+  })
+
+  test('saves the picked color with the category', async () => {
+    const { chipColorStore } = await mountDialog({}, '2.15.0', true)
+    await typeName('Movies')
+
+    wrapper!.findComponent(ChipColorField).vm.$emit('update:modelValue', '#FF0000')
+    // The button is only enabled once the form has been validated, which can take a while.
+    await vi.waitFor(() => expect(saveButton().disabled).toBe(false))
+    saveButton().click()
+    await flushPromises()
+
+    expect(mocks.createCategory).toHaveBeenCalledTimes(1)
+    expect(chipColorStore.categories).toEqual({ Movies: '#FF0000' })
   })
 })

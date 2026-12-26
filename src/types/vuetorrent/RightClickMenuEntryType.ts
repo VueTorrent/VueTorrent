@@ -1,8 +1,10 @@
+import type { ColoredItem } from '@/stores/chipColors'
+
 export type RightClickMenuEntryType = {
   text: string
   icon?: string
-  /** Name of the tag to show a colored icon for. */
-  tagName?: string
+  /** The tag or category to show a colored icon for. */
+  coloredItem?: ColoredItem
   hidden?: boolean
   disabled?: boolean
   disabledText?: string

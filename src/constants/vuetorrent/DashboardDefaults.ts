@@ -348,7 +348,8 @@ export const propsMetadata: PropertyMetadata = {
       emptyValueKey: 'torrent.properties.empty_category',
       value: t => [t.category],
       color: () => 'category',
-      enableHashColor: true
+      enableHashColor: true,
+      colorKind: 'category'
     },
     sortKey: 'category',
     type: DashboardPropertyType.CHIP
