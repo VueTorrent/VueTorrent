@@ -57,7 +57,9 @@ export const useTagStore = defineStore('tags', () => {
   }
 
   async function editTag(oldTag: string, newTag: string) {
-    if (oldTag === newTag) return
+    // qBittorrent trims tag names.
+    newTag = newTag.trim()
+    if (!newTag || oldTag === newTag) return
 
     // Create new tag
     await qbit.createTag([newTag])
