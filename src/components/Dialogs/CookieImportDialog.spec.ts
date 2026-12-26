@@ -11,19 +11,27 @@ vi.mock('@/services/qbit', () => ({ default: mocks }))
 
 let wrapper: VueWrapper | undefined
 
-async function importCookies(data: string) {
-  wrapper = mount(CookieImportDialog, {
+function mountDialog() {
+  return mount(CookieImportDialog, {
     props: { guid: 'cookie-import-dialog' },
     global: { plugins: [createTestingPinia({ stubActions: false }), i18n, vuetify] },
     attachTo: document.body,
   })
+}
+
+async function submit() {
+  const label = i18n.global.t('common.submit')
+  ;[...document.body.querySelectorAll('button')].find(button => button.textContent?.trim() === label)!.click()
+  await flushPromises()
+}
+
+async function importCookies(data: string) {
+  wrapper = mountDialog()
   await flushPromises()
 
   wrapper.findComponent({ name: 'VTextarea' }).vm.$emit('update:modelValue', data)
   await flushPromises()
-  const submit = i18n.global.t('common.submit')
-  ;[...document.body.querySelectorAll('button')].find(button => button.textContent?.trim() === submit)!.click()
-  await flushPromises()
+  await submit()
 }
 
 beforeEach(() => {
@@ -73,5 +81,24 @@ describe('Dialogs/CookieImportDialog.vue Netscape format', () => {
       { domain: '.example.com', path: '/', name: 'session', value: 'ab%zz', expirationDate: 1798761600 },
       { domain: '.example.com', path: '/', name: 'name', value: 'a b', expirationDate: 1798761600 },
     ])
+  })
+})
+
+describe('Dialogs/CookieImportDialog.vue header format', () => {
+  test('keeps the picked month when the previous date was the 31st', async () => {
+    wrapper = mountDialog()
+    await flushPromises()
+
+    wrapper.findComponent({ name: 'VSelect' }).vm.$emit('update:modelValue', 2)
+    wrapper.findComponent({ name: 'VTextarea' }).vm.$emit('update:modelValue', 'session=abc123')
+    await flushPromises()
+
+    const datePicker = wrapper.findComponent({ name: 'VDatePicker' })
+    datePicker.vm.$emit('update:modelValue', new Date(2027, 0, 31))
+    datePicker.vm.$emit('update:modelValue', new Date(2027, 1, 10))
+    await submit()
+
+    const [[[cookie]]] = mocks.setCookies.mock.calls as unknown as [[[{ expirationDate: number }]]]
+    expect(new Date(cookie.expirationDate * 1000).toDateString()).toBe('Wed Feb 10 2027')
   })
 })
