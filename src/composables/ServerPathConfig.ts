@@ -18,5 +18,5 @@ export function useServerPathConfig() {
     const drive = knownPath ? driveRoot(knownPath, separator.value) : null
     return drive ?? `${FALLBACK_WINDOWS_DRIVE}${separator.value}`
   })
-  return { separator, defaultRoot }
+  return { isWindows, separator, defaultRoot }
 }

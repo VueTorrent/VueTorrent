@@ -78,12 +78,28 @@ describe('ServerPathField.vue', () => {
 
     mountField()
     textInput().element.focus()
-    await textInput().setValue('/home')
+    await textInput().setValue('/home/us')
     await nextTick()
 
     const texts = listItemTexts()
     expect(texts).toContain('/home/user')
     expect(texts).not.toContain('/var/log')
+  })
+
+  test('hides the previous listing while the typed folder is not fetched yet', async () => {
+    getDirectoryContent.mockResolvedValueOnce(['/home/user']).mockResolvedValueOnce(['/home/user/docs'])
+
+    mountField()
+    textInput().element.focus()
+    await textInput().setValue('/home/')
+    await vi.advanceTimersByTimeAsync(500)
+    await textInput().setValue('/home/user/')
+    await nextTick()
+    expect(listItemTexts()).not.toContain('/home/user')
+
+    await vi.advanceTimersByTimeAsync(500)
+    await nextTick()
+    expect(listItemTexts()).toContain('/home/user/docs')
   })
 
   test('directories sort before files for a mixed result set', async () => {
