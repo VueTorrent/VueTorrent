@@ -3,6 +3,12 @@ import { normalize } from '@/helpers'
 
 type MaybeString = string | undefined
 
+interface SearchToken {
+  text: string
+  /** Whether the token starts with a dash outside of quotes, e.g. `-foo` or `-"foo bar"`, but not `"-foo"` */
+  isExclusion: boolean
+}
+
 export function useSearchQuery<T>(
   items: MaybeRefOrGetter<T[]>,
   searchQuery: MaybeRefOrGetter<string | null>,
@@ -65,28 +71,27 @@ export function useSearchQuery<T>(
     // A query made only of separators (e.g. ',') tokenizes to nothing, and an empty
     // token list would match every item: search for it literally instead
     if (tokens.length === 0) {
-      tokens = [normalize(query.trim())]
+      tokens = [{ text: normalize(query.trim()), isExclusion: false }]
     }
-    // A lone "-" (e.g. "Artist - Album") is a literal dash, not an exclusion: its empty token would match, and so exclude, every item
-    function isExclusion(token: string) {
-      return token.startsWith('-') && token !== '-'
-    }
-    const inclusionTokens = tokens.filter(token => !isExclusion(token))
-    const exclusionTokens = tokens.filter(isExclusion).map(token => token.slice(1))
+    const inclusionTokens = tokens.filter(token => !token.isExclusion).map(token => token.text)
+    const exclusionTokens = tokens.filter(token => token.isExclusion).map(token => token.text.slice(1))
     return searchItems.filter(item => handleIncludeTokens(item, inclusionTokens) && handleExcludeTokens(item, exclusionTokens))
   }
 
-  function tokenize(query: string): string[] {
-    const tokens = new Array<string>()
+  function tokenize(query: string): SearchToken[] {
+    const tokens = new Array<SearchToken>()
     let buffer = ''
     let quoteFlag = false
+    let startsWithDash = false
 
     function pushBuffer() {
       // Empty tokens (from repeated or leading/trailing separators) match every item, so drop them
       if (buffer !== '') {
-        tokens.push(buffer)
+        // A lone "-" (e.g. "Artist - Album") is a literal dash, not an exclusion: its empty token would match, and so exclude, every item
+        tokens.push({ text: buffer, isExclusion: startsWithDash && buffer !== '-' })
       }
       buffer = ''
+      startsWithDash = false
     }
 
     for (const c of normalize(query)) {
@@ -104,6 +109,8 @@ export function useSearchQuery<T>(
       } else if ([' ', ','].includes(c)) {
         pushBuffer()
         continue
+      } else if (c === '-' && buffer === '') {
+        startsWithDash = true
       }
 
       buffer += c
