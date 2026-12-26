@@ -46,7 +46,7 @@ const torrentValues = computed(() => [
               default-color="category"
               color-kind="category"
               :disabled="!torrent.category"
-              :disabled-value="$t('navbar.side.filters.category.empty')"
+              :disabled-value="$t('common.NA')"
               :value="torrent.category" />
             <template v-else>{{ ppt.value }}</template>
           </template>
