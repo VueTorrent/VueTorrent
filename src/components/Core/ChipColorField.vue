@@ -5,7 +5,7 @@ import type { ChipColorKind } from '@/stores/chipColors'
 
 const props = defineProps<{
   kind: ChipColorKind
-  name: string
+  name: string | null
 }>()
 
 /** `null` when there is no custom color. */

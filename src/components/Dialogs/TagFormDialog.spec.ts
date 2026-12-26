@@ -46,6 +46,18 @@ describe('Dialogs/TagFormDialog.vue color', () => {
     expect(wrapper!.findComponent(ChipColorField).exists()).toBe(false)
   })
 
+  test.each([
+    ['movies', 'movies'],
+    [' movies, ', 'movies'],
+    ['movies,tv', null],
+  ])('previews the color of %j as the one of %j', async (input, name) => {
+    await mountDialog(true)
+
+    await wrapper!.find('input[type="text"]').setValue(input)
+
+    expect(wrapper!.findComponent(ChipColorField).props('name')).toBe(name)
+  })
+
   test('saves no color when none was picked', async () => {
     const { chipColorStore } = await mountDialog(true)
 

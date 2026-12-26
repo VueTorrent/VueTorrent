@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
 import ChipColorField from '@/components/Core/ChipColorField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
@@ -31,6 +31,14 @@ const isFormValid = ref(false)
 const rules = ref([(v: string) => !!v || t('dialogs.tag.required'), (v: string) => !props.initialTag || (!!props.initialTag && !v.includes(',')) || t('dialogs.tag.comma')])
 
 const tagName = ref('')
+/** The name to preview the color of, `null` when several tags are being created. */
+const previewName = computed(() => {
+  const names = tagName.value
+    .split(',')
+    .map(name => name.trim())
+    .filter(Boolean)
+  return names.length > 1 ? null : (names[0] ?? '')
+})
 
 async function submit() {
   if (!isFormValid.value) return
@@ -76,7 +84,7 @@ onBeforeMount(() => {
             </div>
           </v-scroll-x-transition>
         </v-form>
-        <ChipColorField v-if="chipColorStore.isAvailable" :model-value="color" kind="tag" :name="tagName" @update:model-value="setColor" />
+        <ChipColorField v-if="chipColorStore.isAvailable" :model-value="color" kind="tag" :name="previewName" @update:model-value="setColor" />
       </v-card-text>
       <v-card-actions>
         <v-spacer />

@@ -17,8 +17,8 @@ export function useChipColor() {
   }
 
   /** The color of a tag or category, ignoring the custom one. */
-  function getDefaultColor(kind: ChipColorKind, name: string): string {
-    return vueTorrentStore.enableHashColors ? getGeneratedColor(name) : (current.value.colors[kind] as string)
+  function getDefaultColor(kind: ChipColorKind, name: string | null): string {
+    return vueTorrentStore.enableHashColors && name !== null ? getGeneratedColor(name) : (current.value.colors[kind] as string)
   }
 
   return {
