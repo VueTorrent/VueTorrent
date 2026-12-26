@@ -109,18 +109,6 @@ function openNewTagFormDialog() {
   )
 }
 
-function deleteUnusedTags() {
-  dialogStore.confirmListAction({
-    title: t('dialogs.confirm.deleteUnusedTags'),
-    items: tagStore.unusedTags,
-    yesColor: 'error',
-    onConfirm: async () => {
-      await tagStore.deleteUnusedTags()
-      maindataStore.syncMaindata()
-    },
-  })
-}
-
 async function clearAllTags() {
   await torrentStore.removeTorrentAllTags(hashes.value)
 }
@@ -292,14 +280,6 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
           text: t('settings.tagsAndCategories.createNewTag'),
           icon: 'mdi-plus',
           action: openNewTagFormDialog,
-        },
-        {
-          text: t('settings.tagsAndCategories.deleteUnusedTags'),
-          icon: 'mdi-delete',
-          hidden: tagStore.deleteUnusedTags.length === 0,
-          action: () => {
-            deleteUnusedTags()
-          },
         },
         {
           text: t('dashboard.right_click.tags.clear_all'),
