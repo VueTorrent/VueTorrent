@@ -1,5 +1,62 @@
 # Changelog
 
+## [2.41.0](https://github.com/VueTorrent/VueTorrent/compare/v2.40.0...v2.41.0) (2026-12-26)
+
+
+### Features
+
+* allow custom navbar branding ([#3095](https://github.com/VueTorrent/VueTorrent/issues/3095)) ([bbe41d5](https://github.com/VueTorrent/VueTorrent/commit/bbe41d5f48f81f6897b3f043c34ee26897807eab))
+* allow removing individual active filters from the navbar ([#3106](https://github.com/VueTorrent/VueTorrent/issues/3106)) ([f78fcdf](https://github.com/VueTorrent/VueTorrent/commit/f78fcdf94b5dd76f7d6ee8e614989a60ec328ad7))
+* **Dashboard:** include right-clicked torrents in multi-selection ([#3105](https://github.com/VueTorrent/VueTorrent/issues/3105)) ([ae22e82](https://github.com/VueTorrent/VueTorrent/commit/ae22e822c1e1a47c11302bb7b5e33fe949160b1f))
+* ip+geo widget in sidebar ([#3107](https://github.com/VueTorrent/VueTorrent/issues/3107)) ([0f938a5](https://github.com/VueTorrent/VueTorrent/commit/0f938a5d330057821ed70c89f2aac04e6df9afaf))
+* look up location in IPv6-only browsers ([#3112](https://github.com/VueTorrent/VueTorrent/issues/3112)) ([d673373](https://github.com/VueTorrent/VueTorrent/commit/d6733733f583b727ac16feb9a4594fbd091c2c33))
+* PR warning message on tolgee removal from en.json ([#3099](https://github.com/VueTorrent/VueTorrent/issues/3099)) ([a6c75f8](https://github.com/VueTorrent/VueTorrent/commit/a6c75f80046bdf738a737a58f94d3dd4ee3abf08))
+* show effective share limit values ([#3101](https://github.com/VueTorrent/VueTorrent/issues/3101)) ([57ad4c2](https://github.com/VueTorrent/VueTorrent/commit/57ad4c29531c0ca42d3fad16a0215c741fc2d8dc))
+* **sidebar:** Split ratio and free space widgets, migrate legacy settings ([#3094](https://github.com/VueTorrent/VueTorrent/issues/3094)) ([d3747b5](https://github.com/VueTorrent/VueTorrent/commit/d3747b54a336825c8e45e811f2d2a2e0cf49e4fc))
+* support subcategories ([#3093](https://github.com/VueTorrent/VueTorrent/issues/3093)) ([93518ca](https://github.com/VueTorrent/VueTorrent/commit/93518cae90cb6cedfb420557f6d7d4f28e83a95c))
+
+
+### Bug Fixes
+
+* **BackendSync:** Keep Sets in the restored-state snapshot [fix] ([#3123](https://github.com/VueTorrent/VueTorrent/issues/3123)) ([da4f239](https://github.com/VueTorrent/VueTorrent/commit/da4f239d8443c777e128525d8de99dccdd48e2f6))
+* **Content/Filter:** Ignore dots in folder names when reading file extensions ([#3114](https://github.com/VueTorrent/VueTorrent/issues/3114)) ([04a55ed](https://github.com/VueTorrent/VueTorrent/commit/04a55ed612ab2bc00b9d048c2b7bacb11180afc2))
+* **Cookies:** Import HttpOnly cookies from the Netscape format [fix] ([#3130](https://github.com/VueTorrent/VueTorrent/issues/3130)) ([5488fde](https://github.com/VueTorrent/VueTorrent/commit/5488fde39c67d1f661b9749ad90f8adb27d8c93f))
+* **Dashboard:** Keep the scroll position when coming back [fix] ([#3146](https://github.com/VueTorrent/VueTorrent/issues/3146)) ([3735036](https://github.com/VueTorrent/VueTorrent/commit/373503601a61ffa6d8bfb191dedadc73c944288f))
+* **Dashboard:** Size the torrent list to the visual viewport ([#3110](https://github.com/VueTorrent/VueTorrent/issues/3110)) ([85f35f4](https://github.com/VueTorrent/VueTorrent/commit/85f35f4190f4fab236ce596db820fb8019863439))
+* **deps:** bump apexcharts to 8.10.1 to fix a medium-severity vulnerability (CVE-2026-155169) ([#3118](https://github.com/VueTorrent/VueTorrent/issues/3118)) ([9d77dc3](https://github.com/VueTorrent/VueTorrent/commit/9d77dc3e21214dcc941151a78fcd10e95aaf8029))
+* **Dialogs:** Show full file names in the Add Torrents dialog [fix] ([#3124](https://github.com/VueTorrent/VueTorrent/issues/3124)) ([fcb0e12](https://github.com/VueTorrent/VueTorrent/commit/fcb0e12d28b3a7de2ae58cb4a01c0a8fba339f40))
+* Display load error message after update ([#3104](https://github.com/VueTorrent/VueTorrent/issues/3104)) ([27fcbd5](https://github.com/VueTorrent/VueTorrent/commit/27fcbd578411966ba3e38c2366488bcddbc8dbce))
+* **file-tree:** Build the same tree for backslash-separated paths [fix] ([#3134](https://github.com/VueTorrent/VueTorrent/issues/3134)) ([7c656c4](https://github.com/VueTorrent/VueTorrent/commit/7c656c42572547d760437af6e3d12078a2ddfb72))
+* **filters:** excluded tags/trackers veto in disjunctive mode [fix] ([#3131](https://github.com/VueTorrent/VueTorrent/issues/3131)) ([d95f6ad](https://github.com/VueTorrent/VueTorrent/commit/d95f6adf151e4929fc351356d3350227ff012bc4))
+* **helpers:** Append _1 to Windows device names in category folder names ([#3145](https://github.com/VueTorrent/VueTorrent/issues/3145)) ([afd7335](https://github.com/VueTorrent/VueTorrent/commit/afd73351bda834e77a2ea943a92f8e4a40029065))
+* **helpers:** Compare Set contents in isObjectEqual [fix] ([#3120](https://github.com/VueTorrent/VueTorrent/issues/3120)) ([3f9929c](https://github.com/VueTorrent/VueTorrent/commit/3f9929c5d4f26b015b48fc3e6c137d1b60be37f4))
+* **helpers:** Don't let equal chunks end the textWithNumbers comparison [fix] ([#3116](https://github.com/VueTorrent/VueTorrent/issues/3116)) ([02b399b](https://github.com/VueTorrent/VueTorrent/commit/02b399b1987f67a6ff5e8a0a27bf4e0bfebb8c16))
+* **helpers:** Don't show 100 % for unfinished torrents ([#3113](https://github.com/VueTorrent/VueTorrent/issues/3113)) ([8a4809b](https://github.com/VueTorrent/VueTorrent/commit/8a4809b836ef6085ce5d6c06a7101e3ef79f5056))
+* **helpers:** Fold non-decomposing letters in normalize [fix] ([#3133](https://github.com/VueTorrent/VueTorrent/issues/3133)) ([c116df9](https://github.com/VueTorrent/VueTorrent/commit/c116df950c140f72d757dd097042f9baa7180da9))
+* **helpers:** Keep the current locale when the requested one does not exist [fix] ([#3122](https://github.com/VueTorrent/VueTorrent/issues/3122)) ([ae15f69](https://github.com/VueTorrent/VueTorrent/commit/ae15f69cb41a6835ba6cf021b2b1675f2980b8ca))
+* **helpers:** Keep the registrable domain for trackers under two-level suffixes [fix] ([#3115](https://github.com/VueTorrent/VueTorrent/issues/3115)) ([40e2338](https://github.com/VueTorrent/VueTorrent/commit/40e23383352a2f7e8ce98af9270e769f6b493595))
+* **helpers:** Restore nested Sets in jsonDeserialize [fix] ([#3121](https://github.com/VueTorrent/VueTorrent/issues/3121)) ([2e7e4cb](https://github.com/VueTorrent/VueTorrent/commit/2e7e4cb25cf8f7a1f628b19618ea0e1eca5a7855))
+* **helpers:** return the name itself from basename for single-segment paths ([#3117](https://github.com/VueTorrent/VueTorrent/issues/3117)) ([b4b73d9](https://github.com/VueTorrent/VueTorrent/commit/b4b73d983c826e211e814ab9d4cef9c45cf412e9))
+* keep typed save path when category changes in manual mode ([#3014](https://github.com/VueTorrent/VueTorrent/issues/3014)) ([2f32f57](https://github.com/VueTorrent/VueTorrent/commit/2f32f57a62753136aa17956e33a308ea33959764))
+* migrate old share limit sorts ([#3103](https://github.com/VueTorrent/VueTorrent/issues/3103)) ([0ccb138](https://github.com/VueTorrent/VueTorrent/commit/0ccb1383edd5ec5103af4b344575e57334009038))
+* preserve category save path when switching to manual mode ([#3098](https://github.com/VueTorrent/VueTorrent/issues/3098)) ([90e9bea](https://github.com/VueTorrent/VueTorrent/commit/90e9bea68b93ba43d3f9109ff3b971d9efa08aa6))
+* **RSS:** Drop articles from deleted feeds in the article cache [fix] ([#3129](https://github.com/VueTorrent/VueTorrent/issues/3129)) ([5c90776](https://github.com/VueTorrent/VueTorrent/commit/5c907763479560f2ddc36e937be8bd819c958f0a))
+* **SearchEngine:** Go back to the first result when changing pages [fix] ([#3147](https://github.com/VueTorrent/VueTorrent/issues/3147)) ([e7adbf9](https://github.com/VueTorrent/VueTorrent/commit/e7adbf958c56bfd5beb66781cb46c5ce173bec4a))
+* **SearchQuery:** Ignore a standalone dash in text filter ([#3108](https://github.com/VueTorrent/VueTorrent/issues/3108)) ([64e2578](https://github.com/VueTorrent/VueTorrent/commit/64e2578d271d416950095ccf7f1c0310a9911c67))
+* **SearchQuery:** Trim the query before detecting a regex search [fix] ([#3132](https://github.com/VueTorrent/VueTorrent/issues/3132)) ([4ab3470](https://github.com/VueTorrent/VueTorrent/commit/4ab34701684c8d39566db322a46a23336fcf496f))
+* **ServerPathExplorer:** Open the selected directory instead of its parent [fix] ([#3126](https://github.com/VueTorrent/VueTorrent/issues/3126)) ([0c614d0](https://github.com/VueTorrent/VueTorrent/commit/0c614d0ae053e1e6ed66d1e4f15656219dbfdb0c))
+* shows all entries in server file explorer ([#3136](https://github.com/VueTorrent/VueTorrent/issues/3136)) ([c4b84d8](https://github.com/VueTorrent/VueTorrent/commit/c4b84d8d34cb022bcacd461b6d78f151012e1741))
+* **sidebar:** share a row between adjacent single-card widgets ([#3097](https://github.com/VueTorrent/VueTorrent/issues/3097)) ([ab90a05](https://github.com/VueTorrent/VueTorrent/commit/ab90a05e9fbecfada8ad08ea964be4b9d8c2e1f0))
+* theme-specific sidebar colors ([#3148](https://github.com/VueTorrent/VueTorrent/issues/3148)) ([8519430](https://github.com/VueTorrent/VueTorrent/commit/851943036e76b0e5170c728f6467ab0a3520eb91))
+* **Timer:** Stop keeping every past run of a timer task [fix] ([#3138](https://github.com/VueTorrent/VueTorrent/issues/3138)) ([a453964](https://github.com/VueTorrent/VueTorrent/commit/a4539648c83b36e15ecc1f7c4b4415f13daec50f))
+* **TorrentBuilder:** Report 0 average speed when no download time elapsed [fix] ([#3125](https://github.com/VueTorrent/VueTorrent/issues/3125)) ([099ab44](https://github.com/VueTorrent/VueTorrent/commit/099ab44bbeb7acb218523a228dc23329d2c8c595))
+* **Torrent:** Don't invert "has metadata" on qBittorrent 4.x [fix] ([#3119](https://github.com/VueTorrent/VueTorrent/issues/3119)) ([e42362f](https://github.com/VueTorrent/VueTorrent/commit/e42362f4b4231365bd72c41c1a200addf33c1117))
+
+
+### Improvements
+
+* improve torrent content preview ([#3111](https://github.com/VueTorrent/VueTorrent/issues/3111)) ([55007cd](https://github.com/VueTorrent/VueTorrent/commit/55007cd9a8279429973c3883cee28177b53353d2))
+
 ## [2.40.0](https://github.com/VueTorrent/VueTorrent/compare/v2.39.0...v2.40.0) (2026-12-21)
 
 
