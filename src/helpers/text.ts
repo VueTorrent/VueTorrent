@@ -311,16 +311,20 @@ export function getDomainBody(string: string): string {
 function trimUrlPath(path: string | undefined): [string | undefined, string] {
   if (!path) return [path, '']
 
-  const closingToOpening: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+  // How many more closing than opening brackets the path has. Counted once, because a comment can end with a long run of brackets
+  const unmatched: Record<string, number> = { ')': 0, ']': 0, '}': 0 }
+  const openingToClosing: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+  for (const char of path) {
+    if (char in unmatched) unmatched[char]++
+    else if (char in openingToClosing) unmatched[openingToClosing[char]]--
+  }
+
   let end = path.length
   while (end > 0) {
     const char = path[end - 1]
-    const opening = closingToOpening[char]
-    if (opening) {
-      const segment = path.slice(0, end)
-      const opens = segment.split(opening).length - 1
-      const closes = segment.split(char).length - 1
-      if (closes <= opens) break
+    if (char in unmatched) {
+      if (unmatched[char] <= 0) break
+      unmatched[char]--
     } else if (!`.,:;!?'">`.includes(char)) {
       break
     }

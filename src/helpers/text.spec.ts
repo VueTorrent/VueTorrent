@@ -189,6 +189,13 @@ describe('helpers/text/splitByUrl', () => {
     ])
   })
 
+  test('trim a long run of closing brackets', () => {
+    const brackets = ')'.repeat(100_000)
+    for (const url of ['https://example.com?id=(5)', 'https://example.com/page_(5)']) {
+      expect(splitByUrl(url + brackets).map(part => part.raw)).toEqual([url, brackets])
+    }
+  })
+
   test('keep a question mark after the host out of the URL', () => {
     expect(splitByUrl('Is it on example.com? Yes').map(part => part.raw)).toEqual(['Is it on ', 'example.com', '? Yes'])
     expect(splitByUrl('(is it on example.com?)').map(part => part.raw)).toEqual(['(is it on ', 'example.com', '?)'])
