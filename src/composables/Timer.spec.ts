@@ -7,7 +7,9 @@ import { useTimer } from './Timer'
 setFlagsFromString('--expose-gc')
 const gc: () => void = runInNewContext('gc')
 
-const nextMacrotask = () => new Promise(resolve => setTimeout(resolve))
+function nextMacrotask() {
+  return new Promise(resolve => setTimeout(resolve))
+}
 
 describe('composables/Timer', () => {
   test('does not retain past runs', async () => {
