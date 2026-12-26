@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.42.0](https://github.com/VueTorrent/VueTorrent/compare/v2.41.0...v2.42.0) (2026-12-26)
+
+
+### Features
+
+* smart filter in ServerPathField ([#3137](https://github.com/VueTorrent/VueTorrent/issues/3137)) ([5607c03](https://github.com/VueTorrent/VueTorrent/commit/5607c033dc610be08148046a01d3638d2c9e67da))
+
+
+### Bug Fixes
+
+* **helpers:** Don't swallow closing brackets or quotes into comment links [fix] ([#3127](https://github.com/VueTorrent/VueTorrent/issues/3127)) ([bbb724b](https://github.com/VueTorrent/VueTorrent/commit/bbb724b674170adcb9c86bb72a7b0994118b096d))
+* **sort:** Sort unlimited limits after finite limits [fix] ([#3135](https://github.com/VueTorrent/VueTorrent/issues/3135)) ([5c3657e](https://github.com/VueTorrent/VueTorrent/commit/5c3657e4b8bee69c381bce0a30050e61f6f16972))
+
 ## [2.41.0](https://github.com/VueTorrent/VueTorrent/compare/v2.40.0...v2.41.0) (2026-12-26)
 
 
