@@ -27,7 +27,7 @@ async function mountDialog(isAvailable: boolean, initialTag?: string) {
 }
 
 async function submit(name: string) {
-  const input = wrapper!.findAll('input[type="text"]').find(i => !i.attributes('disabled'))!
+  const input = wrapper!.findAll('input[type="text"]').find(i => i.attributes('disabled') === undefined)!
   await input.setValue(name)
   await flushPromises()
   await wrapper!.find('form').trigger('keydown.enter')
@@ -56,6 +56,21 @@ describe('Dialogs/TagFormDialog.vue color', () => {
     await wrapper!.find('input[type="text"]').setValue(input)
 
     expect(wrapper!.findComponent(ChipColorField).props('name')).toBe(name)
+  })
+
+  test.each([
+    ['creating', undefined, '   '],
+    ['creating', undefined, ' , '],
+    ['renaming', 'old', '   '],
+  ])('does not accept a blank name when %s (%j, %j)', async (_, initialTag, input) => {
+    const { chipColorStore } = await mountDialog(true, initialTag)
+
+    wrapper!.findComponent(ChipColorField).vm.$emit('update:modelValue', '#FF0000')
+    await submit(input)
+
+    expect(useTagStore().createTags).not.toHaveBeenCalled()
+    expect(useTagStore().editTag).not.toHaveBeenCalled()
+    expect(chipColorStore.setColor).not.toHaveBeenCalled()
   })
 
   test('saves no color when none was picked', async () => {

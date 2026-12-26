@@ -28,7 +28,10 @@ function setColor(value: string | null) {
 }
 
 const isFormValid = ref(false)
-const rules = ref([(v: string) => !!v || t('dialogs.tag.required'), (v: string) => !props.initialTag || (!!props.initialTag && !v.includes(',')) || t('dialogs.tag.comma')])
+const rules = ref([
+  (v: string) => v.split(',').some(name => name.trim()) || t('dialogs.tag.required'),
+  (v: string) => !props.initialTag || (!!props.initialTag && !v.includes(',')) || t('dialogs.tag.comma'),
+])
 
 const tagName = ref('')
 /** The name to preview the color of, `null` when several tags are being created. */
