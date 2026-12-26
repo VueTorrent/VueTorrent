@@ -17,6 +17,7 @@ export const useDashboardStore = defineStore(
     const selectedTorrentSet = computed(() => new Set(selectedTorrents.value))
     const latestSelectedTorrent = ref<string>()
     const displayMode = ref(DashboardDisplayMode.LIST)
+    const scrollPosition = ref(0)
 
     const { t } = useI18nUtils()
     const torrentStore = useTorrentStore()
@@ -148,6 +149,7 @@ export const useDashboardStore = defineStore(
       selectedTorrents,
       latestSelectedTorrent,
       displayMode,
+      scrollPosition,
       torrentCountString,
       isTorrentInSelection,
       selectTorrent,
@@ -163,6 +165,7 @@ export const useDashboardStore = defineStore(
         selectedTorrents.value = []
         latestSelectedTorrent.value = undefined
         displayMode.value = DashboardDisplayMode.LIST
+        scrollPosition.value = 0
       },
     }
   },
