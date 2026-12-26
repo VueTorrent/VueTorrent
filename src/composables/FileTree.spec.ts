@@ -63,6 +63,18 @@ describe('useFileTree', () => {
     ])
   })
 
+  it('builds the same tree for backslash-separated paths', async () => {
+    const { tree } = await setup([
+      { index: 0, name: 'root\\sub\\b.txt', size: 20, priority: FilePriority.NORMAL },
+      { index: 1, name: 'root\\a.txt', size: 10, priority: FilePriority.NORMAL },
+      { index: 2, name: 'root/sub\\c.txt', size: 30, priority: FilePriority.NORMAL },
+    ])
+    tree.expandAll()
+    await nextTick()
+
+    expect(tree.flatTree.value.map(node => `${node.type}:${node.name}`)).toEqual(['folder:(root)', 'folder:root', 'folder:sub', 'file:b.txt', 'file:c.txt', 'file:a.txt'])
+  })
+
   it('exposes the unfiltered source files, following later updates', async () => {
     const { tree, source } = await setup()
     tree.filter.value = 'b.txt'

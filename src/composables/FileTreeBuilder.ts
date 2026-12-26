@@ -37,27 +37,29 @@ export function useFileTreeBuilder(items: MaybeRefOrGetter<FileTreeSource[]>, op
 
     for (const file of files) {
       let cursor = rootNode
-      file.name
-        .replace(/\\/g, '/')
-        .split('/')
-        .reduce((parentPath, nodeName) => {
-          const nextPath = parentPath === '' ? nodeName : parentPath + '/' + nodeName
+      // Normalize separators once: the leaf check below must compare against the
+      // same normalized path that was split, or a backslash-separated name
+      // (`root\sub\file.txt`) never matches its parent path and its segments
+      // turn into phantom file/folder nodes.
+      const normalizedName = file.name.replace(/\\/g, '/')
+      normalizedName.split('/').reduce((parentPath, nodeName) => {
+        const nextPath = parentPath === '' ? nodeName : parentPath + '/' + nodeName
 
-          if (parentPath === file.name.substring(0, file.name.lastIndexOf('/'))) {
-            cursor.children.push(new TreeFile(file, nodeName))
+        if (parentPath === normalizedName.substring(0, normalizedName.lastIndexOf('/'))) {
+          cursor.children.push(new TreeFile(file, nodeName))
+        } else {
+          const folder = cursor.children.find(el => el.type === 'folder' && el.name === nodeName) as TreeFolder | undefined
+          if (folder) {
+            cursor = folder
           } else {
-            const folder = cursor.children.find(el => el.name === nodeName) as TreeFolder | undefined
-            if (folder) {
-              cursor = folder
-            } else {
-              const newFolder = new TreeFolder(nodeName, nextPath)
-              cursor.children.push(newFolder)
-              cursor = newFolder
-            }
+            const newFolder = new TreeFolder(nodeName, nextPath)
+            cursor.children.push(newFolder)
+            cursor = newFolder
           }
+        }
 
-          return nextPath
-        }, '')
+        return nextPath
+      }, '')
     }
 
     sortChildren(rootNode)
