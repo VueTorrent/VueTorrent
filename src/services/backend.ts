@@ -1,11 +1,18 @@
 import axios, { AxiosInstance } from 'axios'
+import { ref } from 'vue'
+
+export type BackendStatus = 'pending' | 'success' | 'fail'
 
 class BackendProvider {
   private axios: AxiosInstance
-  private up: boolean = false
+  private readonly pingStatus = ref<BackendStatus>('pending')
+
+  get status() {
+    return this.pingStatus.value
+  }
 
   get isUp() {
-    return this.up
+    return this.status === 'success'
   }
 
   constructor() {
@@ -27,6 +34,8 @@ class BackendProvider {
    * @returns true if backend is up, false otherwise
    */
   async ping(): Promise<boolean> {
+    this.pingStatus.value = 'pending'
+
     return await this.axios
       .get('/ping')
       .then(
@@ -34,7 +43,7 @@ class BackendProvider {
         () => false
       )
       .then(ok => {
-        this.up = ok
+        this.pingStatus.value = ok ? 'success' : 'fail'
 
         return ok
       })
@@ -44,7 +53,7 @@ class BackendProvider {
    * Get all values
    */
   async getAll(): Promise<Record<string, string> | null> {
-    if (!this.up) return null
+    if (!this.isUp) return null
 
     return this.axios.get('/config').then(res => res.data)
   }
@@ -55,7 +64,7 @@ class BackendProvider {
    * @returns string or null if key doesn't exists
    */
   async get(key: string): Promise<string | null> {
-    if (!this.up) return null
+    if (!this.isUp) return null
 
     return this.axios.get(`/config/${key}`).then(
       res => res.data[key],
@@ -70,7 +79,7 @@ class BackendProvider {
    * @returns true if value was set, false otherwise
    */
   async set(key: string, value: string): Promise<boolean> {
-    if (!this.up) return false
+    if (!this.isUp) return false
 
     return this.axios.put(`/config/${key}`, { value }).then(
       () => true,
@@ -84,7 +93,7 @@ class BackendProvider {
    * @returns true if value was deleted, false otherwise
    */
   async del(key: string): Promise<boolean> {
-    if (!this.up) return false
+    if (!this.isUp) return false
 
     return this.axios.delete(`/config/${key}`).then(
       () => true,
