@@ -187,9 +187,10 @@ watch(
       void backend.ping().then(async ok => {
         if (ok) {
           const syncObjects = [...backendSyncObjects, chipColorSync]
-          await Promise.allSettled(syncObjects.map(obj => obj.loadState()))
-          syncObjects.forEach(obj => obj.registerWatcher())
-          chipColorStore.isAvailable = true
+          const results = await Promise.allSettled(syncObjects.map(obj => obj.loadState()))
+          // A record that failed to load is not watched, to not overwrite it.
+          syncObjects.filter((_, i) => results[i].status === 'fulfilled').forEach(obj => obj.registerWatcher())
+          chipColorStore.isAvailable = results[syncObjects.indexOf(chipColorSync)].status === 'fulfilled'
         }
       })
     } else {

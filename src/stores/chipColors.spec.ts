@@ -116,6 +116,17 @@ describe('stores/chipColors', () => {
     expect(store.categories).toEqual(remaining)
   })
 
+  test.each(['old ', ' old', '   '])('renaming a tag to %j leaves it alone', async name => {
+    const store = availableStore()
+    store.setColor('tag', ['old'], '#FF0000')
+
+    await useTagStore().editTag('old', name)
+
+    expect(mocks.createTag).not.toHaveBeenCalled()
+    expect(mocks.deleteTags).not.toHaveBeenCalled()
+    expect(store.tags).toEqual({ old: '#FF0000' })
+  })
+
   test('deleting a tag removes its color', async () => {
     const store = availableStore()
     store.setColor('tag', ['a', 'b'], '#FF0000')
