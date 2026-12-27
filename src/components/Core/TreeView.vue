@@ -97,6 +97,14 @@ function onRightClick(e: MouseEvent, row: TreeRow<T>) {
   emit('rightClick', e, row.node)
 }
 
+function onLongPress(e: PointerEvent) {
+  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-row-key]') : null
+  const key = el?.dataset.rowKey
+  if (key === undefined) return
+  const row = rows.value.find(r => r.key === key)
+  if (row) onRightClick(e, row)
+}
+
 function toggle(row: TreeRow<T>) {
   const next = new Set(expandedKeys.value)
   if (!next.delete(row.key)) next.add(row.key)
@@ -160,10 +168,11 @@ defineExpose({ root, rows, scrollToKey })
     :style="fittedHeight === undefined ? undefined : { height: `${fittedHeight}px` }"
     @keydown="keyboard === 'local' && onKeydown($event)">
     <div ref="scrollArea" class="vt-tree-view-body">
-      <v-virtual-scroll ref="scrollView" :items="rows" :height="measuredHeight" :item-height="itemHeight" class="pa-2">
+      <v-virtual-scroll ref="scrollView" :items="rows" item-key="key" :height="measuredHeight" :item-height="itemHeight" class="pa-2">
         <template #default="{ item: row, index }">
           <div
-            v-on-long-press="(e: PointerEvent) => onRightClick(e, row)"
+            v-on-long-press="onLongPress"
+            :data-row-key="row.key"
             data-custom-context-menu
             :class="['vt-tree-row d-flex align-center', { divided: divided && index < rows.length - 1, selected: selection?.has(row.key) }]"
             :style="{ paddingLeft: `${row.depth * indent}px` }"
