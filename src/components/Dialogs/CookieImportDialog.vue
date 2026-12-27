@@ -42,9 +42,7 @@ const expirationDate = computed({
   set: value => {
     const date = new Date(formData.expirationDate * 1000)
     const newDate = new Date(value)
-    date.setFullYear(newDate.getFullYear())
-    date.setMonth(newDate.getMonth())
-    date.setDate(newDate.getDate())
+    date.setFullYear(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
     formData.expirationDate = date.getTime() / 1000
   },
 })
