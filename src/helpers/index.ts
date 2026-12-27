@@ -1,4 +1,4 @@
-export { getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
+export { formatRatio, getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
 export { default as comparators, type Comparator, isObjectEqual } from './comparators'
 export {
   buildCategoryTree,

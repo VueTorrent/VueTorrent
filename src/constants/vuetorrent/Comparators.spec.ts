@@ -99,6 +99,16 @@ describe('comparatorMap', () => {
     })
   })
 
+  it('sorts an infinite ratio (-1) after every finite ratio', () => {
+    const infinite = makeMockTorrent({ ratio: -1 })
+    const finite = makeMockTorrent({ ratio: 9999 })
+
+    expect(comparatorMap.ratio(infinite, finite, true)).toBeGreaterThan(0)
+    expect(comparatorMap.ratio(finite, infinite, true)).toBeLessThan(0)
+    expect(comparatorMap.ratio(infinite, finite, false)).toBeLessThan(0)
+    expect(comparatorMap.ratio(infinite, makeMockTorrent({ ratio: -1 }), true)).toBe(0)
+  })
+
   it('each comparator returns a number and behaves consistently', () => {
     keys.forEach(key => {
       const a = makeMockTorrent({ [key]: typeof makeMockTorrent()[key] === 'number' ? 1 : 'a' })
