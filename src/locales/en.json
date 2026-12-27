@@ -40,6 +40,11 @@
       "if_added": "If added",
       "never": "Never"
     },
+    "backendStatus": {
+      "fail": "Unavailable",
+      "pending": "Checking",
+      "success": "Available"
+    },
     "bittorrentProtocols": {
       "tcp": "TCP",
       "tcp_utp": "TCP and μTP",
@@ -336,6 +341,12 @@
       "title": "Add Torrents",
       "use_filename": "Rename torrent with filename",
       "use_filename_warning": "Warning: Adding multiple torrents at once with this option enabled may cause instability if you upload a very large number of files simultaneously."
+    },
+    "backendStatus": {
+      "description": "Additional backend for improved experience that stores server-side settings",
+      "see_repo": "see the repo for more info",
+      "status": "Status",
+      "title": "vuetorrent-backend"
     },
     "bulkEditTrackers": {
       "add": "Trackers to add",
@@ -754,7 +765,8 @@
         }
       },
       "free_space": {
-        "free_space_on_disk": "Free space for default save path"
+        "free_space_on_disk": "Free space for default save path",
+        "global_ratio": "Global ratio"
       },
       "performance_stats": {
         "average_time_queue": "Average time in queue",
@@ -1342,13 +1354,13 @@
     },
     "vuetorrent": {
       "general": {
-        "check_new": "Check for new version",
         "brandColorDefault": "Use theme color",
+        "check_new": "Check for new version",
         "currentVersion": "Current Version",
-        "customBrandPreText": "Brand text - first half",
+        "customBrandPostColor": "Brand color - second half",
         "customBrandPostText": "Brand text - second half",
         "customBrandPreColor": "Brand color - first half",
-        "customBrandPostColor": "Brand color - second half",
+        "customBrandPreText": "Brand text - first half",
         "customTitle": "Custom title",
         "darkVariants": "Dark theme variant",
         "dateFormat": "Date Format",
