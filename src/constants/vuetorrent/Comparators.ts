@@ -3,9 +3,10 @@ import { comparators } from '@/helpers'
 import { Torrent } from '@/types/vuetorrent'
 
 /**
- * Speed limits use -1 for "unlimited" and the effective share limits use -1 for "disabled"
- * (undefined on older qBittorrent versions). Both mean "no limit", so they sort after every
- * finite limit instead of before all of them.
+ * Speed limits use -1 for "unlimited", the effective share limits use -1 for "disabled"
+ * (undefined on older qBittorrent versions) and an infinite share ratio is reported as -1.
+ * All of them stand for an unbounded value, so they sort after every finite one instead of
+ * before all of them.
  */
 function compareLimits(a: number | undefined, b: number | undefined, isAsc: boolean) {
   const aValue = a === undefined || a < 0 ? Infinity : a
@@ -66,7 +67,7 @@ const comparatorMap: Record<keyof Torrent, (a: Torrent, b: Torrent, isAsc: boole
   },
   private: (a, b, isAsc) => comparators.boolean.compare(a.private!, b.private!, isAsc),
   progress: (a, b, isAsc) => comparators.numeric.compare(a.progress, b.progress, isAsc),
-  ratio: (a, b, isAsc) => comparators.numeric.compare(a.ratio, b.ratio, isAsc),
+  ratio: (a, b, isAsc) => compareLimits(a.ratio, b.ratio, isAsc),
   ratio_limit: (a, b, isAsc) => comparators.numeric.compare(a.ratio_limit, b.ratio_limit, isAsc),
   share_limit_action: (a, b, isAsc) => comparators.numeric.compare(a.share_limit_action!, b.share_limit_action!, isAsc),
   share_limits_mode: (a, b, isAsc) => comparators.numeric.compare(a.share_limits_mode!, b.share_limits_mode!, isAsc),

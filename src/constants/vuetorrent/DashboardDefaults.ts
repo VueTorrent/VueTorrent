@@ -4,7 +4,7 @@ import { DashboardProperty } from './DashboardProperty'
 import { DashboardPropertyType } from './DashboardPropertyType'
 import { QBIT_MAX_ETA } from './values'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
-import { formatDuration, formatEta, getDomainBody, getRatioColor, getTorrentStateColor } from '@/helpers'
+import { formatDuration, formatEta, formatRatio, getDomainBody, getRatioColor, getTorrentStateColor } from '@/helpers'
 import { useTrackerStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -504,7 +504,7 @@ export const propsMetadata: PropertyMetadata = {
   [DashboardProperty.RATIO]: {
     props: {
       titleKey: 'torrent.properties.ratio',
-      value: t => t.ratio.toFixed(2),
+      value: t => formatRatio(t.ratio),
       color: t => {
         const { enableRatioColors } = storeToRefs(useVueTorrentStore())
 

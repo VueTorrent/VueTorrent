@@ -7,7 +7,7 @@ import TorrentErrorIcon from '@/components/Core/TorrentErrorIcon.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import { TorrentState } from '@/constants/vuetorrent'
-import { downloadBlobData, formatPercent, getRatioColor, getTorrentStateColor, splitByUrl } from '@/helpers'
+import { downloadBlobData, formatPercent, formatRatio, getRatioColor, getTorrentStateColor, splitByUrl } from '@/helpers'
 import { useContentStore, useDialogStore, useTorrentDetailStore, useTrackerStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -262,7 +262,7 @@ onUnmounted(() => {
             <v-col cols="6">
               <div>{{ $t('torrentDetail.overview.ratio') }}:</div>
               <div :class="ratioColor">
-                {{ torrent.ratio }}
+                {{ formatRatio(torrent.ratio) }}
               </div>
             </v-col>
           </v-row>

@@ -87,6 +87,15 @@ describe('propsMetadata color logic', () => {
   })
 })
 
+describe('torrent ratio string', () => {
+  it('shows an infinite ratio (-1) as ∞ instead of -1.00', () => {
+    const ratioMetadata = propsMetadata[DashboardProperty.RATIO] as pptMetadataText
+
+    expect(ratioMetadata.props.value({ ratio: -1 } as Torrent)).toBe('∞')
+    expect(ratioMetadata.props.value({ ratio: 1.2 } as Torrent)).toBe('1.20')
+  })
+})
+
 describe('torrent ratio limit string', () => {
   it('returns correct ratio string', () => {
     const ratioLimitMetadata = propsMetadata[DashboardProperty.RATIO_LIMIT] as pptMetadataText
