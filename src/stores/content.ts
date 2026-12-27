@@ -38,14 +38,18 @@ export const useContentStore = defineStore('content', () => {
     {
       text: t(`torrentDetail.content.rename.${selectedNode.value?.type || 'file'}`),
       icon: 'mdi-rename',
-      hidden: internalSelection.value.size > 1 || selectedNode.value?.fullName === '',
-      action: () => void renameNode(selectedNode.value!),
+            hidden: internalSelection.value.size > 1 || !selectedNode.value || selectedNode.value.fullName === '',
+      action: () => {
+        if (selectedNode.value) renameNode(selectedNode.value)
+      },
     },
     {
       text: t(`torrentDetail.content.rename.bulk`),
       icon: 'mdi-rename',
       hidden: internalSelection.value.size !== 1 || (selectedNode.value?.type || 'file') === 'file',
-      action: () => void bulkRename(toRaw(selectedNode.value!) as TreeFolder),
+      action: () => {
+        if (selectedNode.value) bulkRename(toRaw(selectedNode.value) as TreeFolder)
+      },
     },
     ...priorityEntries.value,
     ...expansionEntries.value,
