@@ -38,7 +38,7 @@ export const useContentStore = defineStore('content', () => {
     {
       text: t(`torrentDetail.content.rename.${selectedNode.value?.type || 'file'}`),
       icon: 'mdi-rename',
-            hidden: internalSelection.value.size > 1 || !selectedNode.value || selectedNode.value.fullName === '',
+      hidden: internalSelection.value.size > 1 || !selectedNode.value || selectedNode.value.fullName === '',
       action: () => {
         if (selectedNode.value) renameNode(selectedNode.value)
       },
