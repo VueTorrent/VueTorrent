@@ -97,9 +97,15 @@ function onRightClick(e: MouseEvent, row: TreeRow<T>) {
   emit('rightClick', e, row.node)
 }
 
+let pressedKey: string | undefined
+
+function onPointerDown(row: TreeRow<T>) {
+  pressedKey = row.key
+}
+
 function onLongPress(e: PointerEvent) {
-  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-row-key]') : null
-  const key = el?.dataset.rowKey
+  const key = pressedKey
+  pressedKey = undefined
   if (key === undefined) return
   const row = rows.value.find(r => r.key === key)
   if (row) onRightClick(e, row)
@@ -172,10 +178,10 @@ defineExpose({ root, rows, scrollToKey })
         <template #default="{ item: row, index }">
           <div
             v-on-long-press="onLongPress"
-            :data-row-key="row.key"
             data-custom-context-menu
             :class="['vt-tree-row d-flex align-center', { divided: divided && index < rows.length - 1, selected: selection?.has(row.key) }]"
             :style="{ paddingLeft: `${row.depth * indent}px` }"
+            @pointerdown="onPointerDown(row)"
             @click.stop="onSelect($event, row)"
             @contextmenu="onRightClick($event, row)"
             @dblclick.stop="emit('activate', row.node)">
