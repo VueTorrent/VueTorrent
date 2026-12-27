@@ -1,6 +1,6 @@
 import { createTestingPinia } from '@pinia/testing'
 import { defineStore, setActivePinia, storeToRefs } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { type pptMetadataAmount, pptMetadataChip, pptMetadataText, propsData, propsMetadata } from './DashboardDefaults'
@@ -302,6 +302,25 @@ describe('DashboardDefaults Extended Coverage', () => {
         expect(meta.props.value(mockTorrentDefined)).toBe('formatted_duration_120_s')
         expect(formatDuration).toHaveBeenCalledWith(120, 's', 'mm:ss')
         expect(meta.props.value(mockTorrentUndefined)).toBe('???')
+      })
+
+      it('REANNOUNCE: value should keep the hours of a reannounce that is an hour or more away', async () => {
+        const actual = await vi.importActual<typeof import('@/helpers')>('@/helpers')
+        const mockedFormatDuration = vi.mocked(formatDuration)
+        const mockImplementation = mockedFormatDuration.getMockImplementation()!
+        mockedFormatDuration.mockImplementation(actual.formatDuration)
+        onTestFinished(() => void mockedFormatDuration.mockImplementation(mockImplementation))
+
+        const meta = propsMetadata[DashboardProperty.REANNOUNCE]
+        function value(reannounce: number) {
+          return meta.props.value({ reannounce } as unknown as Torrent)
+        }
+        expect(value(59)).toBe('00:59')
+        expect(value(3599)).toBe('59:59')
+        expect(value(3600)).toBe('1:00:00')
+        expect(value(5400)).toBe('1:30:00')
+        expect(value(36125)).toBe('10:02:05')
+        expect(value(90000)).toBe('25:00:00')
       })
 
       it('ROOT_PATH: value should handle defined and undefined rootPath', () => {
