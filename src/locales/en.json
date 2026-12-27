@@ -45,6 +45,11 @@
       "tcp_utp": "TCP and μTP",
       "utp": "μTP"
     },
+    "backendStatus": {
+      "fail": "Unavailable",
+      "pending": "Checking",
+      "success": "Available"
+    },
     "connectionStatus": {
       "connected": "Connected",
       "disconnected": "Disconnected",
@@ -403,6 +408,12 @@
       "stopAll": "Do you really want to stop all torrents?",
       "updateFilterPreset": "Do you really want to overwrite this quick filter with the current filters?"
     },
+    "backendStatus": {
+      "description": "Additional backend for improved experience that stores server-side settings",
+      "see_repo": "see the repo for more info",
+      "status": "Status",
+      "title": "vuetorrent-backend"
+    },
     "connectionStatus": {
       "dht_nodes": "DHT nodes",
       "externalIp": "External IP Address",
@@ -688,6 +699,7 @@
     "side": {
       "bottom_actions": {
         "alt_speed": "Toggle alternative speed",
+        "backend_status": "Backend status: {status}",
         "conn_status": "Connection status: {status}",
         "dark_mode": "Light mode | Dark mode | Follow system settings",
         "dark_mode.dark": "Dark mode",

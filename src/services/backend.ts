@@ -1,11 +1,21 @@
 import axios, { AxiosInstance } from 'axios'
+import { ref } from 'vue'
+
+export type BackendStatus = 'pending' | 'success' | 'fail'
 
 class BackendProvider {
   private axios: AxiosInstance
-  private up: boolean = false
+  private readonly pinging = ref(false)
+  private readonly up = ref<boolean>()
+
+  get status(): BackendStatus {
+    if (this.pinging.value || this.up.value === undefined) return 'pending'
+
+    return this.up.value ? 'success' : 'fail'
+  }
 
   get isUp() {
-    return this.up
+    return this.up.value === true
   }
 
   constructor() {
@@ -27,6 +37,8 @@ class BackendProvider {
    * @returns true if backend is up, false otherwise
    */
   async ping(): Promise<boolean> {
+    this.pinging.value = true
+
     return await this.axios
       .get('/ping')
       .then(
@@ -34,7 +46,8 @@ class BackendProvider {
         () => false
       )
       .then(ok => {
-        this.up = ok
+        this.up.value = ok
+        this.pinging.value = false
 
         return ok
       })
@@ -44,7 +57,7 @@ class BackendProvider {
    * Get all values
    */
   async getAll(): Promise<Record<string, string> | null> {
-    if (!this.up) return null
+    if (!this.isUp) return null
 
     return this.axios.get('/config').then(res => res.data)
   }
@@ -55,7 +68,7 @@ class BackendProvider {
    * @returns string or null if key doesn't exists
    */
   async get(key: string): Promise<string | null> {
-    if (!this.up) return null
+    if (!this.isUp) return null
 
     return this.axios.get(`/config/${key}`).then(
       res => res.data[key],
@@ -70,7 +83,7 @@ class BackendProvider {
    * @returns true if value was set, false otherwise
    */
   async set(key: string, value: string): Promise<boolean> {
-    if (!this.up) return false
+    if (!this.isUp) return false
 
     return this.axios.put(`/config/${key}`, { value }).then(
       () => true,
@@ -84,7 +97,7 @@ class BackendProvider {
    * @returns true if value was deleted, false otherwise
    */
   async del(key: string): Promise<boolean> {
-    if (!this.up) return false
+    if (!this.isUp) return false
 
     return this.axios.delete(`/config/${key}`).then(
       () => true,
