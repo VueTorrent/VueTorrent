@@ -20,7 +20,7 @@ export function isObjectEqual(a: any, b: any) {
 }
 
 function _isObjectEqual(a: any, b: any, recurseCount: number = 0) {
-  if (typeof a !== 'object' && typeof b !== 'object' && a === b) return true
+  if (a === b) return true
   if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
 
   // Sets have no own enumerable keys, so the key comparison below would call

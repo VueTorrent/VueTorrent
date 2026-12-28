@@ -238,6 +238,12 @@ describe('helpers/comparators', () => {
       expect(isObjectEqual(null!, a)).toBe(false)
     })
 
+    test('null on both sides', () => {
+      expect(isObjectEqual({ a: null, b: { c: null } }, { a: null, b: { c: null } })).toBe(true)
+      expect(isObjectEqual({ a: null }, { a: {} })).toBe(false)
+      expect(isObjectEqual({ a: null }, { a: undefined })).toBe(false)
+    })
+
     test('sets with the same values', () => {
       const a = { favourites: new Set(['name', 'size']) }
       const b = { favourites: new Set(['size', 'name']) }
