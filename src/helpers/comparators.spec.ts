@@ -251,6 +251,43 @@ describe('helpers/comparators', () => {
       expect(isObjectEqual(a, { favourites: new Set(['name', 'size']) })).toBe(false)
     })
 
+    test('maps with the same entries', () => {
+      const a = {
+        filters: new Map([
+          ['name', 'size'],
+          ['order', 'asc'],
+        ]),
+      }
+      const b = {
+        filters: new Map([
+          ['order', 'asc'],
+          ['name', 'size'],
+        ]),
+      }
+      expect(isObjectEqual(a, b)).toBe(true)
+    })
+
+    test('maps with different entries', () => {
+      const a = { filters: new Map([['name', 'size']]) }
+      expect(isObjectEqual(a, { filters: new Map([['name', 'date']]) })).toBe(false)
+      expect(isObjectEqual(a, { filters: new Map([['other', 'size']]) })).toBe(false)
+      expect(
+        isObjectEqual(a, {
+          filters: new Map([
+            ['name', 'size'],
+            ['order', 'asc'],
+          ]),
+        })
+      ).toBe(false)
+    })
+
+    test('map against a plain object or a set', () => {
+      // A Map has no own enumerable keys, so the key comparison alone would call it equal to `{}` or a Set
+      expect(isObjectEqual({ filters: new Map([['name', 'size']]) }, { filters: {} })).toBe(false)
+      expect(isObjectEqual({ filters: {} }, { filters: new Map([['name', 'size']]) })).toBe(false)
+      expect(isObjectEqual({ filters: new Map() }, { filters: new Set() })).toBe(false)
+    })
+
     test('set against a plain object', () => {
       // A Set survives a JSON round-trip as `{}`, so the two must not compare equal
       expect(isObjectEqual({ favourites: new Set(['name']) }, { favourites: {} })).toBe(false)
