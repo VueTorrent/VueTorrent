@@ -72,15 +72,15 @@ describe('TorrentDetail/Peers.vue sorting', () => {
   })
 
   // qBittorrent sends I2P peers without `ip`, `port` and `country`
-  test.each(['Host', 'Country'])('%s: I2P peers come last', async title => {
+  test.each(['Host', 'Country'])('%s: I2P peers come last and show their address', async title => {
     await mountPeers({
-      'b.b32.i2p': { client: 'I2P b' },
-      '9.9.9.9:6881': { ip: '9.9.9.9', port: 6881, country: null!, client: 'IPv4 9' },
-      'a.b32.i2p': { client: 'I2P a' },
-      '1.1.1.1:6881': { ip: '1.1.1.1', port: 6881, country: null!, client: 'IPv4 1' },
+      'b.b32.i2p': {},
+      '9.9.9.9:6881': { ip: '9.9.9.9', port: 6881, country: null! },
+      'a.b32.i2p': {},
+      '1.1.1.1:6881': { ip: '1.1.1.1', port: 6881, country: null! },
     })
 
     await sortBy(title)
-    expect(column(7)).toEqual(['IPv4 1', 'IPv4 9', 'I2P a', 'I2P b'])
+    expect(column(2)).toEqual(['1.1.1.1:6881', '9.9.9.9:6881', 'a.b32.i2p', 'b.b32.i2p'])
   })
 })

@@ -158,7 +158,7 @@ onBeforeRouteUpdate(() => !addPeersDialog.value)
       </template>
 
       <template #[`item.host`]="{ item }">
-        {{ item.ip }}<span class="text-grey">:{{ item.port }}</span>
+        {{ item.ip ?? item.host }}<span v-if="item.ip" class="text-grey">:{{ item.port }}</span>
       </template>
 
       <template #[`item.client`]="{ item }">
