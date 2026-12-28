@@ -527,7 +527,8 @@ export const propsMetadata: PropertyMetadata = {
     qbitVersion: '5.0.0',
     props: {
       titleKey: 'torrent.properties.reannounce',
-      value: t => (t.reannounce ? formatDuration(t.reannounce, 's', 'mm:ss').toString() : '???')
+      // `mm` only holds the minutes within the hour, so the hours (days included) are written out
+      value: t => (t.reannounce ? formatDuration(t.reannounce, 's', t.reannounce >= 3600 ? `[${Math.floor(t.reannounce / 3600)}]:mm:ss` : 'mm:ss').toString() : '???')
     },
     sortKey: 'reannounce',
     type: DashboardPropertyType.TEXT
