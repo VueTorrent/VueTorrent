@@ -2,7 +2,7 @@
 import { computed, readonly, ref, shallowReadonly, watch } from 'vue'
 import { onBeforeRouteUpdate } from 'vue-router'
 import { useI18nUtils, useNumberFormatter, useTimer } from '@/composables'
-import { codeToFlag, formatPercent, isWindows } from '@/helpers'
+import { codeToFlag, comparators, formatPercent, isWindows } from '@/helpers'
 import { useDialogStore, useMaindataStore, usePreferenceStore } from '@/stores'
 import { Peer } from '@/types/qbit/models'
 import { Torrent } from '@/types/vuetorrent'
@@ -45,24 +45,28 @@ const newPeers = ref('')
 
 const items = computed<PeerType[]>(() => Array.from(torrentPeers.value.entries()).map(([host, peer]) => ({ ...peer, host })))
 
+/** Numeric parts of an IP address: 4 for IPv4, 8 for IPv6 */
+function parseIp(ip: string): number[] {
+  if (!ip.includes(':')) return ip.split('.').map(Number)
+
+  const [head, tail] = ip.split('::').map(part => (part ? part.split(':').map(group => parseInt(group, 16)) : []))
+  return tail ? [...head, ...Array(8 - head.length - tail.length).fill(0), ...tail] : head
+}
+
 function sortHost(a: PeerType, b: PeerType) {
-  const ipA = a.ip.split('.').map(Number)
-  const ipB = b.ip.split('.').map(Number)
+  // I2P peers have no IP address
+  if (!a.ip || !b.ip) return Number(!a.ip) - Number(!b.ip) || a.host.localeCompare(b.host)
 
-  for (let i = 0; i < 4; i++) {
-    if (ipA[i] !== ipB[i]) {
-      return ipA[i] - ipB[i]
-    }
-  }
-
-  return a.port - b.port
+  const ipA = parseIp(a.ip)
+  const ipB = parseIp(b.ip)
+  return ipA.length - ipB.length || comparators.arrayNumeric.asc(ipA, ipB) || a.port! - b.port!
 }
 
 function sortCountry(a: PeerType, b: PeerType) {
   if (a.country && !b.country) return -1
   if (!a.country && b.country) return 1
-  if (a.country === b.country) return sortHost(a, b)
-  return a.country!.localeCompare(b.country!)
+  if (!a.country || !b.country || a.country === b.country) return sortHost(a, b)
+  return a.country.localeCompare(b.country)
 }
 
 function updatePeers(peers: Record<string, Peer>) {
