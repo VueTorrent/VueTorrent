@@ -50,15 +50,19 @@ export default interface TorrentCreatorTask {
    * @since 5.1.0
    */
   source?: string
-  timeAdded: string
   /**
+   * Unix timestamp since WebAPI >= v2.16.0 (qBittorrent 5.3), date string before
    * @example Wed May 20 03:40:13 1998
    */
-  timeFinished: string
+  timeAdded: number | string
   /**
-   * @example Wed May 20 03:40:13 1998
+   * Missing until the task is finished, same format as `timeAdded`
    */
-  timeStarted: string
+  timeFinished?: number | string
+  /**
+   * Missing until the task is started, same format as `timeAdded`
+   */
+  timeStarted?: number | string
   /**
    * Output torrent path
    */
