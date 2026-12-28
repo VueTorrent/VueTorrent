@@ -8,9 +8,9 @@ export default interface Peer {
   files: string
   flags: string
   flags_desc: string
-  ip: string
+  ip?: string
   peer_id_client: string
-  port: number
+  port?: number
   progress: number
   relevance: number
   up_speed: number
