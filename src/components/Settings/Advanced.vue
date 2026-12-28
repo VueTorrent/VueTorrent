@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeMount, ref } from 'vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
-import { useI18nUtils } from '@/composables'
+import { useI18nUtils, useScaledPreference } from '@/composables'
 import {
   DiskIOMode,
   DiskIOType,
@@ -84,25 +84,10 @@ const i2pLengthRules = [(v: number) => (v >= 0 && v <= 7) || t('settings.advance
 
 const sslRules = [(v: number) => (v >= 0 && v <= 65535) || t('settings.advanced.libtorrent.ssl.rule')]
 
-const torrentFileSizeLimit = computed({
-  get: () => pref.value!.torrent_file_size_limit / 1024 / 1024,
-  set: (value: number) => (pref.value!.torrent_file_size_limit = value * 1024 * 1024),
-})
-
-const diskQueueSize = computed({
-  get: () => pref.value!.disk_queue_size / 1024,
-  set: (value: number) => (pref.value!.disk_queue_size = value * 1024),
-})
-
-const socketSendBufferSize = computed({
-  get: () => pref.value!.socket_send_buffer_size / 1024,
-  set: (value: number) => (pref.value!.socket_send_buffer_size = value * 1024),
-})
-
-const socketReceiveBufferSize = computed({
-  get: () => pref.value!.socket_receive_buffer_size / 1024,
-  set: (value: number) => (pref.value!.socket_receive_buffer_size = value * 1024),
-})
+const torrentFileSizeLimit = useScaledPreference('torrent_file_size_limit')
+const diskQueueSize = useScaledPreference('disk_queue_size')
+const socketSendBufferSize = useScaledPreference('socket_send_buffer_size')
+const socketReceiveBufferSize = useScaledPreference('socket_receive_buffer_size')
 
 onBeforeMount(async () => {
   const networkInterfaces = await qbit.getNetworkInterfaces()
