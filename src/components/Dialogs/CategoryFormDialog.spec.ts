@@ -6,6 +6,7 @@ import CategoryFormDialog from './CategoryFormDialog.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
 import { useAppStore, useCategoryStore } from '@/stores'
+import { Category } from '@/types/qbit/models'
 
 const mocks = vi.hoisted(() => ({ createCategory: vi.fn(), editCategory: vi.fn() }))
 
@@ -13,11 +14,15 @@ vi.mock('@/services/qbit', () => ({ default: mocks }))
 
 let wrapper: VueWrapper | undefined
 
-async function mountDialog(props: { initialName?: string } = {}, webApiVersion = '2.15.0') {
+async function mountDialog(props: { initialName?: string; initialCategory?: Category } = {}, webApiVersion = '2.15.0', categories: string[] = []) {
   const pinia = createTestingPinia({ stubActions: false })
   setActivePinia(pinia)
   useAppStore().webApiVersion = webApiVersion
   useCategoryStore().serverUseSubcategories = undefined
+  useCategoryStore().syncFromMaindata(
+    true,
+    categories.map(name => [name, {}])
+  )
 
   wrapper = mount(CategoryFormDialog, {
     props: { guid: 'category-dialog', ...props },
@@ -42,7 +47,7 @@ function saveButton() {
 }
 
 function errorText() {
-  return document.body.querySelector('.v-messages')?.textContent?.trim() ?? ''
+  return nameField().element.querySelector('.v-messages')?.textContent?.trim() ?? ''
 }
 
 beforeEach(() => {
@@ -89,6 +94,33 @@ describe('Dialogs/CategoryFormDialog.vue name validation', () => {
 
     expect(saveButton().disabled).toBe(true)
     expect(errorText()).toBe(i18n.global.t('dialogs.category.nameRequired'))
+  })
+
+  test('an existing name cannot be created', async () => {
+    await mountDialog({}, '2.15.0', ['Movies'])
+    await typeName('Movies')
+
+    expect(saveButton().disabled).toBe(true)
+    expect(errorText()).toBe(i18n.global.t('dialogs.category.nameExists'))
+  })
+
+  test.each(['movies', 'Movies ', 'Movies/Action'])('%j does not collide with Movies', async name => {
+    await mountDialog({}, '2.15.0', ['Movies'])
+    await typeName(name)
+
+    expect(saveButton().disabled).toBe(false)
+  })
+
+  test('editing keeps its own name but cannot take another one', async () => {
+    const initialCategory = { name: 'Movies', savePath: '', downloadPathEnabled: false, downloadPath: '' }
+    await mountDialog({ initialCategory }, '2.8.19', ['Movies', 'Series'])
+
+    await typeName('Movies')
+    expect(saveButton().disabled).toBe(false)
+
+    await typeName('Series')
+    expect(saveButton().disabled).toBe(true)
+    expect(errorText()).toBe(i18n.global.t('dialogs.category.nameExists'))
   })
 
   test('the same rule applies on a server without subcategories', async () => {

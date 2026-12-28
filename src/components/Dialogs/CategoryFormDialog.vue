@@ -32,7 +32,12 @@ const categoryStore = useCategoryStore()
 const { isOpened } = useDialog(props.guid)
 
 const isFormValid = ref(false)
-const nameRules = [(v: string) => !!v || t('dialogs.category.nameRequired'), (v: string) => isValidCategoryName(v) || t('dialogs.category.nameInvalid')]
+const isSubmitting = ref(false)
+const nameRules = [
+  (v: string) => !!v || t('dialogs.category.nameRequired'),
+  (v: string) => isValidCategoryName(v) || t('dialogs.category.nameInvalid'),
+  (v: string) => isSubmitting.value || v === props.initialCategory?.name || !categoryStore.getCategoryFromName(v) || t('dialogs.category.nameExists'),
+]
 const isNameLocked = computed(() => !!props.initialCategory && categoryStore.subcategoriesEnabled)
 const downloadPathField = ref<InstanceType<typeof ServerPathField>>()
 const savePathField = ref<InstanceType<typeof ServerPathField>>()
@@ -111,16 +116,22 @@ function buildPayload(): Category {
 }
 
 async function submit() {
-  if (!isFormValid.value) return
+  if (!isFormValid.value || isSubmitting.value) return
+  isSubmitting.value = true
 
   savePathField.value?.saveValueToHistory()
   downloadPathField.value?.saveValueToHistory()
 
   const payload = buildPayload()
-  if (props.initialCategory) {
-    await categoryStore.editCategory(payload, props.initialCategory.name === payload.name ? undefined : props.initialCategory.name)
-  } else {
-    await categoryStore.createCategory(payload)
+  try {
+    if (props.initialCategory) {
+      await categoryStore.editCategory(payload, props.initialCategory.name === payload.name ? undefined : props.initialCategory.name)
+    } else {
+      await categoryStore.createCategory(payload)
+    }
+  } catch (error) {
+    isSubmitting.value = false
+    throw error
   }
 
   emit('submit', payload)
