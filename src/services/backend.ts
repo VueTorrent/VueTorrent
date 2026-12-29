@@ -2,7 +2,13 @@ import axios, { AxiosInstance } from 'axios'
 import { ref } from 'vue'
 
 export type BackendStatus = 'pending' | 'success' | 'fail'
+export type BackendReadResult = { status: 'found'; value: string } | { status: 'missing' } | { status: 'error' }
 
+function isNotFoundError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null || !('response' in err)) return false
+  const response = (err as { response?: unknown }).response
+  return typeof response === 'object' && response !== null && (response as { status?: unknown }).status === 404
+}
 class BackendProvider {
   private axios: AxiosInstance
   private readonly pinging = ref(false)
@@ -67,6 +73,29 @@ class BackendProvider {
    * @param key
    * @returns string or null if key doesn't exists
    */
+  /**
+   * Read a single value, distinguishing an absent key from a request failure
+   */
+  async read(key: string): Promise<BackendReadResult> {
+    if (!this.isUp) return { status: 'error' }
+
+    try {
+      const res = await this.axios.get(`/config/${key}`)
+      if (typeof res.data !== 'object' || res.data === null || Array.isArray(res.data)) {
+        return { status: 'error' }
+      }
+      const value = (res.data as Record<string, unknown>)[key]
+      if (value === undefined || value === null) {
+        return { status: 'missing' }
+      }
+      return typeof value === 'string' ? { status: 'found', value } : { status: 'error' }
+    } catch (err) {
+      if (isNotFoundError(err)) {
+        return { status: 'missing' }
+      }
+      return { status: 'error' }
+    }
+  }
   async get(key: string): Promise<string | null> {
     if (!this.isUp) return null
 
