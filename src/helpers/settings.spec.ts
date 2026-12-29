@@ -1,20 +1,87 @@
-import { describe, expect, it } from 'vitest'
-import { exportSettings, importSettings, parseSettingsImport, SETTINGS_EXPORT_VERSION, type SettingsStorage } from './settings'
+import { describe, expect, it, vi } from 'vitest'
+import { applySettingsImport, exportSettings, importSettings, parseSettingsImport, SETTINGS_EXPORT_VERSION, type SettingsBackend, type SettingsStorage } from './settings'
+import { DashboardDisplayMode, FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
+import type { FilterPreset } from '@/types/vuetorrent'
 
-function createStorage(initial: Record<string, string> = {}): SettingsStorage & { dump: () => Record<string, string> } {
+function makePreset(overrides: Partial<FilterPreset> = {}): FilterPreset {
+  return {
+    id: 'preset-1',
+    name: 'UL',
+    filterType: FilterType.CONJUNCTIVE,
+    textFilter: '',
+    statusFilter: [TorrentState.UPLOADING],
+    categoryFilterInclude: ['Movies'],
+    categoryFilterExclude: [],
+    tagFilterInclude: ['hd', null],
+    tagFilterExclude: [],
+    tagFilterType: FilterType.DISJUNCTIVE,
+    trackerFilterInclude: ['example.com', TrackerSpecialFilter.UNTRACKED],
+    trackerFilterExclude: [],
+    trackerFilterType: FilterType.DISJUNCTIVE,
+    sortCriterias: [{ value: 'upspeed', reverse: true }],
+    ...overrides,
+  }
+}
+
+function createStorage(initial: Record<string, string> = {}, options: { quota?: number } = {}): SettingsStorage & { dump: () => Record<string, string> } {
   const map = new Map<string, string>(Object.entries(initial))
+  function totalChars() {
+    return [...map.entries()].reduce((acc, [k, v]) => acc + k.length + v.length, 0)
+  }
+
   return {
     getItem: key => map.get(key) ?? null,
     setItem: (key, value) => {
+      if (options.quota !== undefined) {
+        const previous = map.get(key)
+        const prevSize = previous !== undefined ? key.length + previous.length : 0
+        const nextSize = totalChars() - prevSize + key.length + value.length
+        if (nextSize > options.quota) {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError')
+        }
+      }
       map.set(key, value)
     },
+    removeItem: key => {
+      map.delete(key)
+    },
     dump: () => Object.fromEntries(map.entries()),
+  }
+}
+
+function createBackend(
+  initial: Record<string, string> = {},
+  isUp = true
+): SettingsBackend & {
+  dump: () => Record<string, string>
+  setMock: ReturnType<typeof vi.fn>
+  delMock: ReturnType<typeof vi.fn>
+} {
+  const map = new Map<string, string>(Object.entries(initial))
+  const setMock = vi.fn((key: string, value: string) => {
+    map.set(key, value)
+    return Promise.resolve(true)
+  })
+  const delMock = vi.fn((key: string) => {
+    map.delete(key)
+    return Promise.resolve(true)
+  })
+
+  return {
+    isUp,
+    get: key => Promise.resolve(map.get(key) ?? null),
+    set: setMock,
+    del: delMock,
+    dump: () => Object.fromEntries(map.entries()),
+    setMock,
+    delMock,
   }
 }
 
 describe('helpers/settings', () => {
   describe('exportSettings', () => {
     it('exports all supported stores and omits volatile/excluded keys', () => {
+      const preset = makePreset()
       const storage = createStorage({
         vuetorrent_webuiSettings: JSON.stringify({
           paginationSize: 15,
@@ -26,20 +93,20 @@ describe('helpers/settings', () => {
           isDrawerRight: false,
         }),
         vuetorrent_filterPresets: JSON.stringify({
-          filterPresets: [{ id: '1', name: 'UL' }],
-          lastAppliedPresetId: '1',
+          filterPresets: [preset],
+          lastAppliedPresetId: preset.id,
         }),
         vuetorrent_dashboard: JSON.stringify({
-          displayMode: 'table',
+          displayMode: DashboardDisplayMode.TABLE,
           scrollPosition: 400,
         }),
         vuetorrent_torrents: JSON.stringify({
           sortCriterias: [{ value: 'upspeed', reverse: true }],
-          filterType: 0,
-          tagFilterType: 1,
-          trackerFilterType: 1,
+          filterType: FilterType.CONJUNCTIVE,
+          tagFilterType: FilterType.DISJUNCTIVE,
+          trackerFilterType: FilterType.DISJUNCTIVE,
           textFilter: 'private search',
-          statusFilter: ['downloading'],
+          statusFilter: [TorrentState.DOWNLOADING],
         }),
         vuetorrent_history: JSON.stringify({
           historySize: 5,
@@ -63,16 +130,16 @@ describe('helpers/settings', () => {
             isDrawerRight: false,
           },
           vuetorrent_filterPresets: {
-            filterPresets: [{ id: '1', name: 'UL' }],
+            filterPresets: [preset],
           },
           vuetorrent_dashboard: {
-            displayMode: 'table',
+            displayMode: DashboardDisplayMode.TABLE,
           },
           vuetorrent_torrents: {
             sortCriterias: [{ value: 'upspeed', reverse: true }],
-            filterType: 0,
-            tagFilterType: 1,
-            trackerFilterType: 1,
+            filterType: FilterType.CONJUNCTIVE,
+            tagFilterType: FilterType.DISJUNCTIVE,
+            trackerFilterType: FilterType.DISJUNCTIVE,
           },
           vuetorrent_history: {
             historySize: 5,
@@ -103,7 +170,9 @@ describe('helpers/settings', () => {
     it('ignores corrupt JSON and invalid picked field types', () => {
       const storage = createStorage({
         vuetorrent_webuiSettings: '{invalid',
-        vuetorrent_filterPresets: JSON.stringify({ filterPresets: 'not-an-array' }),
+        vuetorrent_dashboard: JSON.stringify({ displayMode: 'invalid' }),
+        vuetorrent_torrents: JSON.stringify({ sortCriterias: null }),
+        vuetorrent_filterPresets: JSON.stringify({ filterPresets: [{ id: 'a', name: 'DL' }] }),
         vuetorrent_history: JSON.stringify({ historySize: -1 }),
       })
       expect(exportSettings(storage)).toBeNull()
@@ -148,20 +217,78 @@ describe('helpers/settings', () => {
       })
     })
 
-    it('filters out unknown keys and disallowed fields in v2 envelope', () => {
+    it('filters out unknown stores and excluded volatile fields in v2 envelope', () => {
       const payload = JSON.stringify({
         version: SETTINGS_EXPORT_VERSION,
         settings: {
           vuetorrent_navbar: { isDrawerOpen: true },
-          vuetorrent_torrents: { filterType: 1, textFilter: 'ignored' },
-          vuetorrent_history: { historySize: 1.5, _history: { SAVE_PATH: ['/x'] } },
-          vuetorrent_filterPresets: { filterPresets: 'invalid' },
+          vuetorrent_torrents: { filterType: FilterType.DISJUNCTIVE, textFilter: 'ignored' },
+          vuetorrent_history: { historySize: 4, _history: { SAVE_PATH: ['/x'] } },
         },
       })
       expect(parseSettingsImport(payload)).toEqual({
         format: 'v2',
         settings: {
-          vuetorrent_torrents: { filterType: 1 },
+          vuetorrent_torrents: { filterType: FilterType.DISJUNCTIVE },
+          vuetorrent_history: { historySize: 4 },
+        },
+      })
+    })
+
+    it.each([
+      ['sortCriterias: null', { vuetorrent_torrents: { sortCriterias: null } }],
+      ['sortCriterias: []', { vuetorrent_torrents: { sortCriterias: [] } }],
+      ['unknown sort key', { vuetorrent_torrents: { sortCriterias: [{ value: 'nonexistent', reverse: false }] } }],
+      ['non-boolean reverse', { vuetorrent_torrents: { sortCriterias: [{ value: 'size', reverse: 'yes' }] } }],
+      ['invalid filterType', { vuetorrent_torrents: { filterType: 99 } }],
+      ['invalid displayMode', { vuetorrent_dashboard: { displayMode: 'invalid' } }],
+      ['non-integer historySize', { vuetorrent_history: { historySize: 1.5 } }],
+      ['negative historySize', { vuetorrent_history: { historySize: -1 } }],
+      ['non-array filterPresets', { vuetorrent_filterPresets: { filterPresets: 'invalid' } }],
+      ['incomplete filterPreset', { vuetorrent_filterPresets: { filterPresets: [{ id: 'a', name: 'DL' }] } }],
+      ['invalid preset statusFilter', { vuetorrent_filterPresets: { filterPresets: [makePreset({ statusFilter: ['downloading' as unknown as TorrentState] })] } }],
+      ['invalid preset sortCriterias', { vuetorrent_filterPresets: { filterPresets: [makePreset({ sortCriterias: [{ value: 'bad' as never, reverse: true }] })] } }],
+      ['non-object store entry', { vuetorrent_webuiSettings: null }],
+    ])('rejects malformed picked setting (%s)', (_label, settings) => {
+      const payload = JSON.stringify({ version: SETTINGS_EXPORT_VERSION, settings })
+      expect(parseSettingsImport(payload)).toBeNull()
+    })
+
+    it('migrates legacy sort keys and legacy categoryFilter in v2 backups', () => {
+      const { categoryFilterInclude: _inc, categoryFilterExclude: _exc, ...basePreset } = makePreset()
+      const legacyPreset = {
+        ...basePreset,
+        categoryFilter: ['Movies', 'Series'],
+        sortCriterias: [{ value: 'ratio_limit', reverse: true }],
+      }
+
+      const payload = JSON.stringify({
+        version: SETTINGS_EXPORT_VERSION,
+        settings: {
+          vuetorrent_torrents: {
+            sortCriterias: [{ value: 'seeding_time_limit', reverse: false }],
+          },
+          vuetorrent_filterPresets: {
+            filterPresets: [legacyPreset],
+          },
+        },
+      })
+
+      expect(parseSettingsImport(payload)).toEqual({
+        format: 'v2',
+        settings: {
+          vuetorrent_torrents: {
+            sortCriterias: [{ value: 'max_seeding_time', reverse: false }],
+          },
+          vuetorrent_filterPresets: {
+            filterPresets: [
+              makePreset({
+                categoryFilterInclude: ['Movies', 'Series'],
+                categoryFilterExclude: [],
+                sortCriterias: [{ value: 'max_ratio', reverse: true }],
+              }),
+            ],
+          },
         },
       })
     })
@@ -169,8 +296,9 @@ describe('helpers/settings', () => {
 
   describe('importSettings', () => {
     it('restores v2 settings and preserves existing volatile/history data', () => {
+      const preset = makePreset({ id: 'a', name: 'DL' })
       const storage = createStorage({
-        vuetorrent_torrents: JSON.stringify({ textFilter: 'keep-me', filterType: 0 }),
+        vuetorrent_torrents: JSON.stringify({ textFilter: 'keep-me', filterType: FilterType.CONJUNCTIVE }),
         vuetorrent_history: JSON.stringify({ historySize: 3, _history: { SAVE_PATH: ['/existing'] } }),
         vuetorrent_navbar: JSON.stringify({ isDrawerOpen: true }),
       })
@@ -183,9 +311,9 @@ describe('helpers/settings', () => {
             torrentSortFavourites: { type: '__special__set', value: ['ratio'] },
           },
           vuetorrent_sidebarSettings: { isDrawerRight: true },
-          vuetorrent_filterPresets: { filterPresets: [{ id: 'a', name: 'DL' }] },
-          vuetorrent_dashboard: { displayMode: 'grid' },
-          vuetorrent_torrents: { filterType: 1, sortCriterias: [{ value: 'size', reverse: false }], textFilter: 'overwrite-blocked' },
+          vuetorrent_filterPresets: { filterPresets: [preset] },
+          vuetorrent_dashboard: { displayMode: DashboardDisplayMode.GRID },
+          vuetorrent_torrents: { filterType: FilterType.DISJUNCTIVE, sortCriterias: [{ value: 'size', reverse: false }], textFilter: 'overwrite-blocked' },
           vuetorrent_history: { historySize: 10, _history: { SAVE_PATH: ['/evil'] } },
           vuetorrent_navbar: { isDrawerOpen: false },
         },
@@ -199,11 +327,11 @@ describe('helpers/settings', () => {
         torrentSortFavourites: { type: '__special__set', value: ['ratio'] },
       })
       expect(JSON.parse(dump.vuetorrent_sidebarSettings)).toEqual({ isDrawerRight: true })
-      expect(JSON.parse(dump.vuetorrent_filterPresets)).toEqual({ filterPresets: [{ id: 'a', name: 'DL' }] })
-      expect(JSON.parse(dump.vuetorrent_dashboard)).toEqual({ displayMode: 'grid' })
+      expect(JSON.parse(dump.vuetorrent_filterPresets)).toEqual({ filterPresets: [preset] })
+      expect(JSON.parse(dump.vuetorrent_dashboard)).toEqual({ displayMode: DashboardDisplayMode.GRID })
       expect(JSON.parse(dump.vuetorrent_torrents)).toEqual({
         textFilter: 'keep-me',
-        filterType: 1,
+        filterType: FilterType.DISJUNCTIVE,
         sortCriterias: [{ value: 'size', reverse: false }],
       })
       expect(JSON.parse(dump.vuetorrent_history)).toEqual({
@@ -230,6 +358,136 @@ describe('helpers/settings', () => {
       })
       expect(importSettings('null', storage)).toBe(false)
       expect(JSON.parse(storage.dump().vuetorrent_webuiSettings)).toEqual({ paginationSize: 15 })
+    })
+
+    it('rolls back earlier writes and removes newly added keys when a later write exceeds quota', () => {
+      const storage = createStorage(
+        {
+          vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+        },
+        { quota: 200 }
+      )
+
+      const payload = JSON.stringify({
+        version: SETTINGS_EXPORT_VERSION,
+        settings: {
+          vuetorrent_webuiSettings: { paginationSize: 50 },
+          vuetorrent_sidebarSettings: { isDrawerRight: true },
+          vuetorrent_filterPresets: {
+            filterPresets: [makePreset({ name: 'x'.repeat(250) })],
+          },
+        },
+      })
+
+      expect(importSettings(payload, storage)).toBe(false)
+      expect(storage.dump()).toEqual({
+        vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+      })
+    })
+  })
+
+  describe('applySettingsImport', () => {
+    it('skips backend calls when backend is unavailable', async () => {
+      const storage = createStorage()
+      const backendClient = createBackend({}, false)
+      const payload = JSON.stringify({
+        version: SETTINGS_EXPORT_VERSION,
+        settings: {
+          vuetorrent_dashboard: { displayMode: DashboardDisplayMode.TABLE },
+        },
+      })
+
+      expect(await applySettingsImport(payload, storage, backendClient)).toEqual({ ok: true })
+      expect(backendClient.setMock).not.toHaveBeenCalled()
+      expect(JSON.parse(storage.dump().vuetorrent_dashboard)).toEqual({ displayMode: DashboardDisplayMode.TABLE })
+    })
+
+    it('synchronises only backend-synced subsets and omits uiTitleCustom, filter types, and history', async () => {
+      const preset = makePreset()
+      const storage = createStorage({
+        vuetorrent_torrents: JSON.stringify({ textFilter: 'keep-local' }),
+        vuetorrent_history: JSON.stringify({ _history: { SAVE_PATH: ['/local'] } }),
+      })
+      const backendClient = createBackend({
+        vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+        vuetorrent_dashboard: JSON.stringify({ displayMode: DashboardDisplayMode.LIST }),
+      })
+
+      const payload = JSON.stringify({
+        version: SETTINGS_EXPORT_VERSION,
+        settings: {
+          vuetorrent_webuiSettings: { paginationSize: 30, uiTitleCustom: 'My Local Title' },
+          vuetorrent_sidebarSettings: { isDrawerRight: true },
+          vuetorrent_filterPresets: { filterPresets: [preset] },
+          vuetorrent_dashboard: { displayMode: DashboardDisplayMode.TABLE },
+          vuetorrent_torrents: {
+            sortCriterias: [{ value: 'size', reverse: false }],
+            filterType: FilterType.DISJUNCTIVE,
+            tagFilterType: FilterType.CONJUNCTIVE,
+          },
+          vuetorrent_history: { historySize: 8 },
+        },
+      })
+
+      expect(await applySettingsImport(payload, storage, backendClient)).toEqual({ ok: true })
+
+      const remote = backendClient.dump()
+      expect(JSON.parse(remote.vuetorrent_webuiSettings)).toEqual({ paginationSize: 30 })
+      expect(JSON.parse(remote.vuetorrent_sidebarSettings)).toEqual({ isDrawerRight: true })
+      expect(JSON.parse(remote.vuetorrent_filterPresets)).toEqual({ filterPresets: [preset] })
+      expect(JSON.parse(remote.vuetorrent_dashboard)).toEqual({ displayMode: DashboardDisplayMode.TABLE })
+      expect(JSON.parse(remote.vuetorrent_torrents)).toEqual({ sortCriterias: [{ value: 'size', reverse: false }] })
+      expect(remote.vuetorrent_history).toBeUndefined()
+
+      expect(JSON.parse(storage.dump().vuetorrent_webuiSettings)).toEqual({ paginationSize: 30, uiTitleCustom: 'My Local Title' })
+      expect(JSON.parse(storage.dump().vuetorrent_history)).toEqual({ historySize: 8, _history: { SAVE_PATH: ['/local'] } })
+    })
+
+    it('synchronises legacy webuiSettings to backend without uiTitleCustom', async () => {
+      const storage = createStorage()
+      const backendClient = createBackend()
+      const payload = JSON.stringify({ paginationSize: 40, uiTitleCustom: 'Local Only' })
+
+      expect(await applySettingsImport(payload, storage, backendClient)).toEqual({ ok: true })
+      expect(JSON.parse(backendClient.dump().vuetorrent_webuiSettings)).toEqual({ paginationSize: 40 })
+    })
+
+    it('rolls back localStorage and earlier backend writes when a backend write fails', async () => {
+      const storage = createStorage({
+        vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+      })
+      const remoteMap = new Map<string, string>([['vuetorrent_webuiSettings', JSON.stringify({ paginationSize: 15 })]])
+      let writeCount = 0
+      const failingBackend: SettingsBackend = {
+        isUp: true,
+        get: key => Promise.resolve(remoteMap.get(key) ?? null),
+        set: (key, value) => {
+          writeCount++
+          if (writeCount === 2) return Promise.resolve(false)
+          remoteMap.set(key, value)
+          return Promise.resolve(true)
+        },
+        del: key => {
+          remoteMap.delete(key)
+          return Promise.resolve(true)
+        },
+      }
+
+      const payload = JSON.stringify({
+        version: SETTINGS_EXPORT_VERSION,
+        settings: {
+          vuetorrent_webuiSettings: { paginationSize: 50 },
+          vuetorrent_dashboard: { displayMode: DashboardDisplayMode.GRID },
+        },
+      })
+
+      expect(await applySettingsImport(payload, storage, failingBackend)).toEqual({ ok: false, error: 'backend' })
+      expect(storage.dump()).toEqual({
+        vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+      })
+      expect(Object.fromEntries(remoteMap.entries())).toEqual({
+        vuetorrent_webuiSettings: JSON.stringify({ paginationSize: 15 }),
+      })
     })
   })
 })
