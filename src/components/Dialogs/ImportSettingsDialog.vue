@@ -44,8 +44,11 @@ async function submit() {
     }
 
     location.reload()
+  } catch {
+    toast.error(t('dialogs.importSettings.storageError'))
   } finally {
     isSubmitting.value = false
+  }
   }
 }
 </script>
