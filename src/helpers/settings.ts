@@ -4,8 +4,12 @@ import { migrateShareLimitSortKeys } from './sort'
 import comparatorMap from '@/constants/vuetorrent/Comparators'
 import { DashboardDisplayMode } from '@/constants/vuetorrent/DashboardDisplayMode'
 import { FilterType } from '@/constants/vuetorrent/FilterType'
+import { ThemeMode } from '@/constants/vuetorrent/ThemeMode'
+import { TitleOptions } from '@/constants/vuetorrent/TitleOptions'
+import { TorrentDetailTab } from '@/constants/vuetorrent/TorrentDetailTab'
 import { TorrentState } from '@/constants/vuetorrent/TorrentState'
 import { TrackerSpecialFilter } from '@/constants/vuetorrent/TrackerSpecialFilter'
+import type { BackendReadResult } from '@/services/backend'
 import type { FilterPreset } from '@/types/vuetorrent'
 
 export const SETTINGS_EXPORT_VERSION = 2
@@ -25,7 +29,7 @@ export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'
 
 export interface SettingsBackend {
   readonly isUp: boolean
-  get: (key: string) => Promise<string | null>
+  read: (key: string) => Promise<BackendReadResult>
   set: (key: string, value: string) => Promise<boolean>
   del: (key: string) => Promise<boolean>
 }
@@ -55,6 +59,38 @@ const VALID_DISPLAY_MODES = new Set<unknown>(Object.values(DashboardDisplayMode)
 const VALID_FILTER_TYPES = new Set<unknown>(Object.values(FilterType).filter(v => typeof v === 'number'))
 const VALID_TORRENT_STATES = new Set<unknown>(Object.values(TorrentState).filter(v => typeof v === 'number'))
 const VALID_TRACKER_SPECIAL_FILTERS = new Set<unknown>(Object.values(TrackerSpecialFilter).filter(v => typeof v === 'number'))
+const VALID_THEME_MODES = new Set<unknown>(Object.values(ThemeMode))
+const VALID_TITLE_OPTIONS = new Set<unknown>(Object.values(TitleOptions).filter(v => typeof v === 'number'))
+const VALID_TORRENT_DETAIL_TABS = new Set<unknown>(Object.values(TorrentDetailTab))
+const VALID_SIDEBAR_FILTER_NAMES = new Set<unknown>(['state', 'category', 'tag', 'tracker'])
+
+const WEBUI_BOOLEAN_KEYS = new Set([
+  'showSpeedInTitle',
+  'deleteWithFiles',
+  'hideChipIfUnset',
+  'enableRatioColors',
+  'enableHashColors',
+  'isShutdownButtonVisible',
+  'useBitSpeed',
+  'expandContent',
+  'useBinarySize',
+  'useIdForRssLinks',
+  'hideColoredChip',
+  'hideZeroStateEta',
+  'displayGraphLimits',
+  'useEmojiState',
+  'fetchExternalIpInfo',
+  'reduceMotion',
+  'enableRawValueTooltips',
+])
+
+const WEBUI_STRING_KEYS = new Set(['language', 'uiTitleCustom', 'uiBrandPreText', 'uiBrandPostText', 'dateFormat', 'durationFormat', 'thousandSeparator', 'logoutUrl'])
+
+const WEBUI_NULLABLE_STRING_KEYS = new Set(['uiBrandPreColor', 'uiBrandPostColor', 'searchPresetDefaultId'])
+
+const WEBUI_PROPERTY_DATA_KEYS = new Set(['_busyProperties', '_doneProperties', '_busyGridProperties', '_doneGridProperties', '_tableProperties'])
+
+const SEARCH_PRESET_CAPTURE_KEYS = ['sortBy', 'itemsPerPage', 'categoryAndPlugin', 'titleFilter', 'seedsFilter', 'sizeFilter'] as const
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -72,6 +108,10 @@ function readJsonObject(raw: string | null): Record<string, unknown> | null {
   } catch {
     return null
   }
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -92,6 +132,141 @@ function isValidFilterType(value: unknown): value is FilterType {
 
 function isValidTorrentState(value: unknown): value is TorrentState {
   return VALID_TORRENT_STATES.has(value)
+}
+
+function isValidSearchSortByArray(value: unknown): boolean {
+  return Array.isArray(value) && value.every(entry => isPlainObject(entry) && typeof entry.key === 'string' && (entry.order === 'asc' || entry.order === 'desc'))
+}
+
+function isValidSearchPreset(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  if (typeof value.id !== 'string' || value.id.trim().length === 0) return false
+  if (typeof value.name !== 'string' || value.name.trim().length === 0) return false
+  if (!isPlainObject(value.capture)) return false
+  for (const captureKey of SEARCH_PRESET_CAPTURE_KEYS) {
+    if (typeof value.capture[captureKey] !== 'boolean') return false
+  }
+  if (!isValidSearchSortByArray(value.sortBy)) return false
+  if (!isFiniteNumber(value.itemsPerPage)) return false
+  if (typeof value.category !== 'string' || typeof value.plugin !== 'string' || typeof value.title !== 'string') return false
+  if (!isFiniteNumber(value.seedsMin) || !isFiniteNumber(value.seedsMax) || !isFiniteNumber(value.sizeMin) || !isFiniteNumber(value.sizeMax)) return false
+  return true
+}
+
+function isValidTableColumnWidths(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  return Object.values(value).every(table => isPlainObject(table) && Object.values(table).every(width => isFiniteNumber(width) && width >= 0))
+}
+
+function isValidPropertyData(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  return Object.values(value).every(entry => isPlainObject(entry) && typeof entry.active === 'boolean' && isFiniteNumber(entry.order))
+}
+
+function isValidTheme(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  if (hasOwn(value, 'mode') && !VALID_THEME_MODES.has(value.mode)) return false
+  if (hasOwn(value, 'light') && typeof value.light !== 'string') return false
+  if (hasOwn(value, 'dark') && typeof value.dark !== 'string') return false
+  return true
+}
+
+function validateTorrentSortFavourites(value: unknown): { type: '__special__set'; value: string[] } | null {
+  let rawItems: unknown
+  if (Array.isArray(value)) {
+    rawItems = value
+  } else if (isPlainObject(value) && value.type === '__special__set' && Array.isArray(value.value)) {
+    rawItems = value.value
+  } else {
+    return null
+  }
+
+  if (!isStringArray(rawItems)) return null
+
+  const migrated = migrateShareLimitSortKeys({ torrentSortFavourites: rawItems }).torrentSortFavourites
+  if (!isStringArray(migrated)) return null
+  if (!migrated.every(key => hasOwn(comparatorMap, key))) return null
+
+  return { type: '__special__set', value: migrated }
+}
+
+function validateSidebarField(key: string, value: unknown): { valid: true; value: unknown } | { valid: false } {
+  if (key === 'isDrawerRight') {
+    return typeof value === 'boolean' ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'sidebarWidgets') {
+    if (!Array.isArray(value)) return { valid: false }
+    const ok = value.every(
+      entry => isPlainObject(entry) && typeof entry.name === 'string' && entry.name.trim().length > 0 && (entry.active === undefined || typeof entry.active === 'boolean')
+    )
+    return ok ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'filters') {
+    if (!Array.isArray(value)) return { valid: false }
+    const ok = value.every(entry => isPlainObject(entry) && VALID_SIDEBAR_FILTER_NAMES.has(entry.name) && typeof entry.active === 'boolean')
+    return ok ? { valid: true, value } : { valid: false }
+  }
+
+  return { valid: true, value }
+}
+
+function validateWebuiField(key: string, value: unknown): { valid: true; value: unknown } | { valid: false } {
+  if (WEBUI_BOOLEAN_KEYS.has(key)) {
+    return typeof value === 'boolean' ? { valid: true, value } : { valid: false }
+  }
+
+  if (WEBUI_STRING_KEYS.has(key)) {
+    return typeof value === 'string' ? { valid: true, value } : { valid: false }
+  }
+
+  if (WEBUI_NULLABLE_STRING_KEYS.has(key)) {
+    return value === null || typeof value === 'string' ? { valid: true, value } : { valid: false }
+  }
+
+  if (WEBUI_PROPERTY_DATA_KEYS.has(key)) {
+    return isValidPropertyData(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'theme') {
+    return isValidTheme(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'uiTitleType') {
+    return VALID_TITLE_OPTIONS.has(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'defaultTorrentDetailTab') {
+    return VALID_TORRENT_DETAIL_TABS.has(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'paginationSize') {
+    return typeof value === 'number' && Number.isInteger(value) && (value === -1 || value > 0) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'refreshInterval' || key === 'fileContentInterval') {
+    return isFiniteNumber(value) && value > 0 ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'searchEngineSortBy') {
+    return isValidSearchSortByArray(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'searchPresets') {
+    return Array.isArray(value) && value.every(isValidSearchPreset) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'tableColumnWidths') {
+    return isValidTableColumnWidths(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'torrentSortFavourites') {
+    const validated = validateTorrentSortFavourites(value)
+    return validated !== null ? { valid: true, value: validated } : { valid: false }
+  }
+
+  return { valid: true, value }
 }
 
 function validateSortCriterias(value: unknown): NonNullable<FilterPreset['sortCriterias']> | null {
@@ -209,10 +384,28 @@ function validatePickedField(storageKey: SettingsStorageKey, key: string, value:
 
 type ExtractStoreResult = { status: 'ok'; value: Record<string, unknown> } | { status: 'empty' } | { status: 'invalid' }
 
+function extractFullStoreSettings(storageKey: 'vuetorrent_webuiSettings' | 'vuetorrent_sidebarSettings', source: Record<string, unknown>, strict: boolean): ExtractStoreResult {
+  const validated: Record<string, unknown> = {}
+  const validator = storageKey === 'vuetorrent_sidebarSettings' ? validateSidebarField : validateWebuiField
+
+  for (const key of Object.keys(source)) {
+    const check = validator(key, source[key])
+    if (!check.valid) {
+      if (strict) return { status: 'invalid' }
+      continue
+    }
+    validated[key] = check.value
+  }
+
+  return Object.keys(validated).length > 0 ? { status: 'ok', value: validated } : { status: 'empty' }
+}
+
 function extractStoreSettings(storageKey: SettingsStorageKey, value: unknown, strict: boolean): ExtractStoreResult {
   if (!isPlainObject(value)) return { status: 'invalid' }
   const config = STORE_EXPORT_CONFIG[storageKey]
-  if (config.mode === 'full') return { status: 'ok', value }
+  if (config.mode === 'full') {
+    return extractFullStoreSettings(storageKey as 'vuetorrent_webuiSettings' | 'vuetorrent_sidebarSettings', value, strict)
+  }
 
   const picked: Record<string, unknown> = {}
   for (const key of config.keys) {
@@ -287,11 +480,12 @@ function rollbackStorageWrites(applied: ReadonlyArray<{ key: SettingsStorageKey;
 }
 
 function commitStorageWrites(
-  writes: readonly PlannedWrite[],
+  parsed: ParsedSettingsImport,
   storage: SettingsStorage
 ): { ok: true; applied: Array<{ key: SettingsStorageKey; previous: string | null }> } | { ok: false } {
   const applied: Array<{ key: SettingsStorageKey; previous: string | null }> = []
   try {
+    const writes = buildPlannedStorageWrites(parsed, storage)
     for (const { key, value, previous } of writes) {
       storage.setItem(key, value)
       applied.push({ key, previous })
@@ -339,17 +533,31 @@ function buildBackendSyncPayloads(parsed: ParsedSettingsImport): Array<{ key: Se
   return payloads
 }
 
+type BackendPreviousState = { existed: true; value: string } | { existed: false }
+
 async function syncPayloadsToBackend(payloads: ReadonlyArray<{ key: SettingsStorageKey; value: string }>, backendClient: SettingsBackend): Promise<boolean> {
-  const applied: Array<{ key: SettingsStorageKey; previous: string | null }> = []
+  // Capture all previous remote states before mutating any key so read failures abort cleanly without destructive rollbacks.
+  const snapshots: Array<{ key: SettingsStorageKey; value: string; previous: BackendPreviousState }> = []
 
   for (const { key, value } of payloads) {
-    let previous: string | null
+    let readResult: BackendReadResult
     try {
-      previous = (await backendClient.get(key)) ?? null
+      readResult = await backendClient.read(key)
     } catch {
-      previous = null
+      return false
     }
 
+    if (readResult.status === 'error') {
+      return false
+    }
+
+    const previous: BackendPreviousState = readResult.status === 'found' ? { existed: true, value: readResult.value } : { existed: false }
+    snapshots.push({ key, value, previous })
+  }
+
+  const applied: Array<{ key: SettingsStorageKey; previous: BackendPreviousState }> = []
+
+  for (const { key, value, previous } of snapshots) {
     let ok: boolean
     try {
       ok = await backendClient.set(key, value)
@@ -361,10 +569,10 @@ async function syncPayloadsToBackend(payloads: ReadonlyArray<{ key: SettingsStor
       for (let i = applied.length - 1; i >= 0; i--) {
         const entry = applied[i]
         try {
-          if (entry.previous === null) {
-            await backendClient.del(entry.key)
+          if (entry.previous.existed) {
+            await backendClient.set(entry.key, entry.previous.value)
           } else {
-            await backendClient.set(entry.key, entry.previous)
+            await backendClient.del(entry.key)
           }
         } catch {
           // Best-effort rollback
@@ -431,16 +639,14 @@ export function importSettings(raw: string, storage: SettingsStorage): boolean {
   const parsed = parseSettingsImport(raw)
   if (!parsed) return false
 
-  const writes = buildPlannedStorageWrites(parsed, storage)
-  return commitStorageWrites(writes, storage).ok
+  return commitStorageWrites(parsed, storage).ok
 }
 
 export async function applySettingsImport(raw: string, storage: SettingsStorage, backendClient?: SettingsBackend): Promise<SettingsImportResult> {
   const parsed = parseSettingsImport(raw)
   if (!parsed) return { ok: false, error: 'invalid' }
 
-  const writes = buildPlannedStorageWrites(parsed, storage)
-  const localCommit = commitStorageWrites(writes, storage)
+  const localCommit = commitStorageWrites(parsed, storage)
   if (!localCommit.ok) {
     return { ok: false, error: 'storage' }
   }
