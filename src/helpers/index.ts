@@ -31,6 +31,17 @@ export {
 } from './path'
 export { preloadErrorCount, trackPreloadErrors } from './preloadError'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
+export {
+  exportSettings,
+  type ExportedSettingsEnvelope,
+  importSettings,
+  parseSettingsImport,
+  type ParsedSettingsImport,
+  SETTINGS_EXPORT_VERSION,
+  SETTINGS_STORAGE_KEYS,
+  type SettingsStorage,
+  type SettingsStorageKey,
+} from './settings'
 export { migrateShareLimitSortKeys, sortFromPrevious } from './sort'
 export {
   isSubcategoriesEnabled,
