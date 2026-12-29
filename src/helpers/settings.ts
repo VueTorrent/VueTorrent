@@ -103,7 +103,7 @@ function validateSortCriterias(value: unknown): NonNullable<FilterPreset['sortCr
   const result: NonNullable<FilterPreset['sortCriterias']> = []
   for (const entry of migrated) {
     if (!isPlainObject(entry)) return null
-    if (typeof entry.value !== 'string' || !hasOwn(comparatorMap as Record<string, unknown>, entry.value)) return null
+    if (typeof entry.value !== 'string' || !hasOwn(comparatorMap, entry.value)) return null
     if (typeof entry.reverse !== 'boolean') return null
     result.push({ value: entry.value as keyof typeof comparatorMap, reverse: entry.reverse })
   }
