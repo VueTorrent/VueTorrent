@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 import { VForm } from 'vuetify/components/VForm'
 import { useDialog, useI18nUtils } from '@/composables'
+import { importSettings, parseSettingsImport } from '@/helpers'
 
 const props = defineProps<{
   guid: string
@@ -15,18 +16,7 @@ const form = ref<VForm>()
 const isFormValid = ref(false)
 const settings = ref('')
 
-const rules = [
-  (v: string) => !!v || t('dialogs.importSettings.required'),
-  (v: string) => {
-    try {
-      JSON.parse(v)
-    } catch (_) {
-      return t('dialogs.importSettings.valid')
-    }
-
-    return true
-  },
-]
+const rules = [(v: string) => !!v || t('dialogs.importSettings.required'), (v: string) => parseSettingsImport(v) !== null || t('dialogs.importSettings.valid')]
 
 function close() {
   isOpened.value = false
@@ -36,7 +26,7 @@ async function submit() {
   await form.value?.validate()
   if (!isFormValid.value) return
 
-  localStorage.setItem('vuetorrent_webuiSettings', settings.value)
+  if (!importSettings(settings.value, localStorage)) return
   location.reload()
 }
 </script>
