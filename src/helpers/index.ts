@@ -32,6 +32,7 @@ export {
 export { preloadErrorCount, trackPreloadErrors } from './preloadError'
 export { readSeedMode, seedModePayload, SEED_MODE_WEBAPI_VERSION, type WireTorrentParams, writeSeedMode } from './seedMode'
 export {
+  applySettingsImport,
   exportSettings,
   type ExportedSettingsEnvelope,
   importSettings,
@@ -39,6 +40,8 @@ export {
   type ParsedSettingsImport,
   SETTINGS_EXPORT_VERSION,
   SETTINGS_STORAGE_KEYS,
+  type SettingsBackend,
+  type SettingsImportResult,
   type SettingsStorage,
   type SettingsStorageKey,
 } from './settings'
