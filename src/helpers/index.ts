@@ -40,7 +40,7 @@ export {
   SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION,
   type SubcategoriesMode,
 } from './subcategories'
-export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
+export { formatSpeed, formatSpeedUnit, formatSpeedValue, getSpeedLimit } from './speed'
 export { reuseIfSame, reuseIfSameMap, reuseIfSameRecord } from './stable'
 export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'

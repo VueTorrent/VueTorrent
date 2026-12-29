@@ -96,6 +96,14 @@ describe('torrent ratio string', () => {
   })
 })
 
+describe('torrent speed limits', () => {
+  it.each([DashboardProperty.DOWNLOAD_LIMIT, DashboardProperty.UPLOAD_LIMIT])('%s: shows 0 and -1 (unlimited) as an infinite speed', prop => {
+    const { value } = (propsMetadata[prop] as any).props
+
+    expect([0, -1, 1000].map(limit => value({ dl_limit: limit, up_limit: limit }))).toEqual([Infinity, Infinity, 1000])
+  })
+})
+
 describe('torrent ratio limit string', () => {
   it('returns correct ratio string', () => {
     const ratioLimitMetadata = propsMetadata[DashboardProperty.RATIO_LIMIT] as pptMetadataText

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
+import { formatSpeed, formatSpeedUnit, formatSpeedValue, getSpeedLimit } from './speed'
 
 const BIT_UNIT = 'bps'
 const BYTE_UNIT = 'B/s'
@@ -92,4 +92,18 @@ test('helpers/speed/formatSpeed', () => {
 
   expect(formatSpeed(1000 ** 9, false, BIT_UNIT, BYTE_UNIT)).toBe('1000 YB/s')
   expect(formatSpeed(1000 ** 9, true, BIT_UNIT, BYTE_UNIT)).toBe('8000 Ybps')
+})
+
+test('helpers/speed/getSpeedLimit', () => {
+  expect(getSpeedLimit(0)).toBe(Infinity)
+  expect(getSpeedLimit(-1)).toBe(Infinity)
+  expect(getSpeedLimit(1000)).toBe(1000)
+})
+
+test('helpers/speed/infinite speed', () => {
+  for (const isBits of [false, true]) {
+    expect(formatSpeedValue(Infinity, isBits)).toBe('∞')
+    expect(formatSpeedUnit(Infinity, isBits, BIT_UNIT, BYTE_UNIT)).toBe('')
+    expect(formatSpeed(Infinity, isBits, BIT_UNIT, BYTE_UNIT)).toBe('∞')
+  }
 })
