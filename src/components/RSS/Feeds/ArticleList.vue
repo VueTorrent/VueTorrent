@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Article from './Article.vue'
 import { useArrayPagination } from '@/composables'
@@ -24,7 +24,23 @@ const articles = computed(() =>
   rssStore.filteredArticles.filter(article => !selectedFeed.value || article.feedIds.includes(selectedFeed.value)).sort((a, b) => Number(b.parsedDate) - Number(a.parsedDate))
 )
 
-const { paginatedResults, currentPage, pageCount } = useArrayPagination(articles, 15)
+const savedPosition = rssStore.articleListPosition.feedId === selectedFeed.value ? rssStore.articleListPosition : undefined
+// The page is not passed as a ref: it would be clamped while a refresh rebuilds the feed's articles, and go back to the first page
+const { paginatedResults, currentPage, pageCount } = useArrayPagination(articles, 15, savedPosition?.page)
+
+const listRef = useTemplateRef('listRef')
+
+// The route has already changed when this component unmounts. A post watcher doesn't run in that case, so this stays the feed on screen.
+let displayedFeed = selectedFeed.value
+watch(selectedFeed, feedId => (displayedFeed = feedId), { flush: 'post' })
+
+onMounted(() => {
+  if (savedPosition && listRef.value) listRef.value.$el.scrollTop = savedPosition.scrollTop
+})
+
+onBeforeUnmount(() => {
+  rssStore.articleListPosition = { feedId: displayedFeed, page: currentPage.value, scrollTop: listRef.value?.$el.scrollTop ?? 0 }
+})
 
 function downloadArticle(item: RssArticle) {
   addTorrentStore.pushTorrentToQueue(item.torrentURL)
@@ -36,7 +52,7 @@ async function markAsRead(item: RssArticle) {
 </script>
 
 <template>
-  <v-list :height="height">
+  <v-list ref="listRef" :height="height">
     <v-list-item v-if="articles.length">
       <v-pagination v-model="currentPage" :length="pageCount" next-icon="mdi-menu-right" prev-icon="mdi-menu-left" />
     </v-list-item>
