@@ -7,7 +7,7 @@ import TorrentErrorIcon from '@/components/Core/TorrentErrorIcon.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
 import { FilePriority } from '@/constants/qbit'
 import { TorrentState } from '@/constants/vuetorrent'
-import { downloadBlobData, formatPercent, formatRatio, getRatioColor, getTorrentStateColor, splitByUrl } from '@/helpers'
+import { downloadBlobData, formatPercent, formatRatio, getRatioColor, getTorrentStateColor, isTyping, splitByUrl } from '@/helpers'
 import { useContentStore, useDialogStore, useTorrentDetailStore, useTrackerStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -71,7 +71,7 @@ function openMoveTorrentFileDialog() {
 }
 
 function handleKeyboardShortcuts(e: KeyboardEvent) {
-  if (dialogStore.hasActiveDialog || !props.isActive) return false
+  if (dialogStore.hasActiveDialog || !props.isActive || isTyping(e)) return false
 
   if (e.key === 'd') {
     e.preventDefault()

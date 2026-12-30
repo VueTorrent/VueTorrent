@@ -42,7 +42,7 @@ export {
 } from './subcategories'
 export { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
 export { reuseIfSame, reuseIfSameMap, reuseIfSameRecord } from './stable'
-export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isWindows, openLink } from './system'
+export { doesCommand, downloadBlobData, downloadFromUrl, isMac, isTyping, isWindows, openLink } from './system'
 export { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'
 export { buildFilePriorities, getMagnetName, getMetadataInfohash, metadataToFileTreeSources, withFilePriority } from './torrentMetadata'
 export { getTouchPoint, type TouchEventLike, type TouchPoint } from './touch'

@@ -11,7 +11,7 @@ import ListView from '@/components/Dashboard/Views/List/ListView.vue'
 import TableView from '@/components/Dashboard/Views/Table/TableView.vue'
 import { useI18nUtils, useSafeArea } from '@/composables'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
-import { doesCommand, getTouchPoint } from '@/helpers'
+import { doesCommand, getTouchPoint, isTyping } from '@/helpers'
 import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RightClickProperties, Torrent as TorrentType } from '@/types/vuetorrent'
 
@@ -180,8 +180,7 @@ function handleKeyboardShortcuts(e: KeyboardEvent) {
   if (e.key === 'Delete') {
     if (selectedTorrents.value.length === 0) return
 
-    const searchInput = document.getElementById('searchInput')
-    if (document.activeElement !== searchInput) {
+    if (!isTyping(e)) {
       dialogStore.createDialog(
         defineAsyncComponent(() => import('@/components/Dialogs/Confirm/ConfirmDeleteDialog.vue')),
         { hashes: selectedTorrents.value }
@@ -193,8 +192,7 @@ function handleKeyboardShortcuts(e: KeyboardEvent) {
 
   // 'Search' => Search view
   if (e.key === '/') {
-    const searchInput = document.getElementById('searchInput')
-    if (document.activeElement !== searchInput) {
+    if (!isTyping(e)) {
       void router.push({ name: 'searchEngine' })
       e.preventDefault()
     }
