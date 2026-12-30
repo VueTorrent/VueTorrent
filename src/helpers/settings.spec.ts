@@ -560,8 +560,8 @@ describe('helpers/settings', () => {
         },
         set: (key, value) => {
           writeCount++
-          if (writeCount === 3) return Promise.resolve(false)
           remoteMap.set(key, value)
+          if (writeCount === 3) return Promise.resolve(false)
           return Promise.resolve(true)
         },
         del: key => {
