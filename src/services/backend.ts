@@ -2,6 +2,7 @@ import axios, { AxiosInstance } from 'axios'
 import { ref } from 'vue'
 
 export type BackendStatus = 'pending' | 'success' | 'fail'
+
 export type BackendReadResult = { status: 'found'; value: string } | { status: 'missing' } | { status: 'error' }
 
 function isNotFoundError(err: unknown): boolean {
@@ -9,6 +10,7 @@ function isNotFoundError(err: unknown): boolean {
   const response = (err as { response?: unknown }).response
   return typeof response === 'object' && response !== null && (response as { status?: unknown }).status === 404
 }
+
 class BackendProvider {
   private axios: AxiosInstance
   private readonly pinging = ref(false)
@@ -69,11 +71,6 @@ class BackendProvider {
   }
 
   /**
-   * Get a single value
-   * @param key
-   * @returns string or null if key doesn't exists
-   */
-  /**
    * Read a single value, distinguishing an absent key from a request failure
    */
   async read(key: string): Promise<BackendReadResult> {
@@ -96,6 +93,12 @@ class BackendProvider {
       return { status: 'error' }
     }
   }
+
+  /**
+   * Get a single value
+   * @param key
+   * @returns string or null if key doesn't exists
+   */
   async get(key: string): Promise<string | null> {
     if (!this.isUp) return null
 
