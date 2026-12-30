@@ -49,7 +49,6 @@ async function submit() {
   } finally {
     isSubmitting.value = false
   }
-  }
 }
 </script>
 
