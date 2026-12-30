@@ -566,7 +566,6 @@ async function syncPayloadsToBackend(payloads: ReadonlyArray<{ key: SettingsStor
     }
 
     if (!ok) {
-      if (!ok) {
       // A rejected request can still have stored the value, so restore this key too.
       applied.push({ key, previous })
       for (let i = applied.length - 1; i >= 0; i--) {
