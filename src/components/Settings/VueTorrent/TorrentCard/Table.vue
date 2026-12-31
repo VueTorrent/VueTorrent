@@ -33,6 +33,9 @@ function selectAll() {
   <v-row>
     <v-col cols="12">
       <v-list>
+        <v-list-item>
+          <v-checkbox v-model="vueTorrentStore.pinTorrentName" hide-details density="compact" :label="$t('settings.vuetorrent.torrentCard.table.pinTorrentName')" />
+        </v-list-item>
         <v-list-subheader>{{ $t('settings.vuetorrent.torrentCard.table.tip') }}</v-list-subheader>
 
         <v-list-item>

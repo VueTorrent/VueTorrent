@@ -71,6 +71,7 @@ export const useVueTorrentStore = defineStore(
     const searchPresets = ref<SearchPreset[]>([])
     /** Id of the preset applied automatically to new search tabs, or `null` for none. */
     const searchPresetDefaultId = ref<string | null>(null)
+    const pinTorrentName = ref(false)
     const tableColumnWidths = ref<Record<string, Record<string, number>>>({})
     const torrentSortFavourites = ref<Set<string>>(new Set())
     const logoutUrl = ref('')
@@ -329,6 +330,7 @@ export const useVueTorrentStore = defineStore(
       displayGraphLimits,
       useEmojiState,
       fetchExternalIpInfo,
+      pinTorrentName,
       tableColumnWidths,
       torrentSortFavourites,
       isTorrentSortFavourite,
@@ -395,6 +397,7 @@ export const useVueTorrentStore = defineStore(
         searchEngineSortBy.value = []
         searchPresets.value = []
         searchPresetDefaultId.value = null
+        pinTorrentName.value = false
         tableColumnWidths.value = {}
         torrentSortFavourites.value = new Set()
         logoutUrl.value = ''

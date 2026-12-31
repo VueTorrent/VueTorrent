@@ -1,6 +1,7 @@
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import Header from './Header.vue'
 import TableTorrent from './TableTorrent.vue'
 import TableComponent from '@/components/Core/TableComponent.vue'
@@ -29,6 +30,14 @@ const appStore = useAppStore()
 const dashboardStore = useDashboardStore()
 const { sortCriterias } = storeToRefs(useTorrentStore())
 const vuetorrentStore = useVueTorrentStore()
+
+const table = useTemplateRef('table')
+const nameHeader = useTemplateRef<{ $el: HTMLTableCellElement }[]>('nameHeader')
+const { width: tableWidth } = useElementSize(table)
+const { width: nameWidth } = useElementSize(() => nameHeader.value?.[0]?.$el, undefined, { box: 'border-box' })
+
+// Leave at least half the viewport for the scrolling columns, even after resizing the title.
+const pinName = computed(() => vuetorrentStore.pinTorrentName && nameWidth.value > 0 && nameWidth.value <= tableWidth.value / 2)
 
 const torrentProperties = computed(() => vuetorrentStore.tableProperties.filter(ppt => ppt.active).sort((a, b) => comparators.numeric.asc(a.order, b.order)))
 const sortCriteria = computed({
@@ -64,6 +73,7 @@ function getTorrentRowColorClass(torrent: TorrentType) {
 <template>
   <TableComponent
     id="torrentList"
+    ref="table"
     density="compact"
     :mobile="false"
     :headers="headers"
@@ -78,7 +88,14 @@ function getTorrentRowColorClass(torrent: TorrentType) {
         <template v-for="header in columns" :key="header.key">
           <th v-if="header.key === 'statusIndicator'" class="px-1" />
           <th v-else-if="header.key === 'multipleSelectionCheckbox'" :data-resizable-key="header.key" />
-          <Header v-else :title="header.title!" :sort-key="header.key!" :data-resizable-key="header.key" @on-header-click="onHeaderClick(header.key as keyof Torrent)" />
+          <Header
+            v-else
+            :ref="header.key === 'name' ? 'nameHeader' : undefined"
+            :class="{ 'v-data-table-column--fixed': pinName && header.key === 'name' }"
+            :title="header.title!"
+            :sort-key="header.key!"
+            :data-resizable-key="header.key"
+            @on-header-click="onHeaderClick(header.key as keyof Torrent)" />
         </template>
       </tr>
     </template>
@@ -112,7 +129,7 @@ function getTorrentRowColorClass(torrent: TorrentType) {
             @click.prevent.stop="$emit('onCheckboxClick', $event, torrent)" />
         </td>
 
-        <td>
+        <td :class="{ 'v-data-table-column--fixed': pinName }">
           {{ torrent.name }}
         </td>
         <TableTorrent :torrent="torrent" />
@@ -122,9 +139,22 @@ function getTorrentRowColorClass(torrent: TorrentType) {
 </template>
 
 <style lang="scss">
+// applyColumnWidths sets position: relative inline on every resizable header.
+#torrentList th.v-data-table-column--fixed {
+  position: sticky !important;
+}
+
 @layer vuetify-components {
   #torrentList {
     background-color: unset;
+
+    tbody tr:nth-child(odd):has(> .v-data-table-column--fixed) {
+      background-color: rgb(var(--v-theme-background));
+    }
+
+    td.v-data-table-column--fixed {
+      background-color: inherit;
+    }
 
     tbody tr:nth-child(even) {
       background-color: rgb(var(--v-theme-surface));

@@ -1424,6 +1424,7 @@
           "doneTip": "Properties to display for completed torrents in list view"
         },
         "table": {
+          "pinTorrentName": "Keep the torrent title visible while scrolling sideways",
           "tip": "Properties to display for torrents in table view"
         }
       }
