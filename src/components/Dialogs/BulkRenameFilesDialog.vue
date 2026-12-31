@@ -172,7 +172,10 @@ async function dryRunRename(partialItems?: ItemRow[]) {
   }
   ;(partialItems ?? items).forEach(item => {
     if (item.type === 'file') {
+      // With the g or y flag, test() and replace() start from regexp.lastIndex, which the previous call moved past its match
+      regexp.lastIndex = 0
       if (item.selected && regexp.test(item.name)) {
+        regexp.lastIndex = 0
         item.targetName = item.name.replace(regexp, targetInput.value)
         item.targetFullName = (item.parentItem!.fullName === '' ? '' : item.parentItem!.fullName + '/') + item.targetName
       } else {
