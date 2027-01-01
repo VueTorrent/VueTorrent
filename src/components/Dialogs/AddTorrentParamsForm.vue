@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
-import { useI18nUtils } from '@/composables'
+import { useChipColor, useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { isValidCategoryName, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
-import { useAppStore, useCategoryStore, usePreferenceStore, useTagStore } from '@/stores'
+import { useAppStore, useCategoryStore, useChipColorStore, usePreferenceStore, useTagStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
 const form = defineModel<AddTorrentParams>({ required: true })
@@ -15,6 +16,8 @@ const appStore = useAppStore()
 const categoryStore = useCategoryStore()
 const preferenceStore = usePreferenceStore()
 const tagStore = useTagStore()
+const { getDefaultColor } = useChipColor()
+const chipColorStore = useChipColorStore()
 
 const contentLayoutOptions = [
   { title: t('common.useGlobalSettings'), value: null },
@@ -171,6 +174,17 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
         <template #prepend>
           <v-icon color="accent"> mdi-tag </v-icon>
         </template>
+        <template #chip="{ item, props: chipProps }">
+          <v-chip v-bind="chipProps" :color="chipColorStore.getColor('tag', item) ?? getDefaultColor('tag', item)" variant="flat">{{ item }}</v-chip>
+        </template>
+        <template #item="{ item, props: itemProps }">
+          <v-list-item v-bind="itemProps">
+            <template #prepend="{ isSelected }">
+              <v-checkbox-btn :model-value="isSelected" :ripple="false" tabindex="-1" />
+              <ChipColorIcon kind="tag" :name="item" />
+            </template>
+          </v-list-item>
+        </template>
         <template #no-data>
           <v-list-item>
             <v-list-item-title v-if="tagSearch?.length > 0">
@@ -198,6 +212,16 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
         @update:model-value="onCategoryChanged">
         <template #prepend>
           <v-icon color="accent"> mdi-label </v-icon>
+        </template>
+        <template #prepend-inner>
+          <ChipColorIcon v-if="category" kind="category" :name="category" />
+        </template>
+        <template #item="{ item, props: itemProps }">
+          <v-list-item v-bind="itemProps">
+            <template #prepend>
+              <ChipColorIcon kind="category" :name="item" />
+            </template>
+          </v-list-item>
         </template>
         <template #no-data>
           <v-list-item>

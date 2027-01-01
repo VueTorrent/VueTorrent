@@ -56,6 +56,14 @@ describe('composables/BackendSync loadState', () => {
     expect(backendMock.set.mock.calls[0][0]).toBe('key')
   })
 
+  test('does not save over a record that could not be read', async () => {
+    backendMock.get.mockRejectedValue(new Error('server error'))
+    const sync = useBackendSync(useTestStore(), 'key')
+
+    await expect(sync.loadState()).rejects.toThrow('server error')
+    expect(backendMock.set).not.toHaveBeenCalled()
+  })
+
   test('does not rewrite the saved record when it holds a Set', async () => {
     backendMock.get.mockResolvedValue('{"favourites":{"type":"__special__set","value":["name","size"]}}')
     const store = useSetStore()

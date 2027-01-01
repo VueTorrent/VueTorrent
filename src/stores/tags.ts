@@ -1,6 +1,7 @@
 import { useSorted } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, shallowRef, triggerRef } from 'vue'
+import { useChipColorStore } from './chipColors'
 import { useTorrentStore } from './torrents'
 import { comparators, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
@@ -10,6 +11,7 @@ export const useTagStore = defineStore('tags', () => {
   const tags = useSorted(() => Array.from(_tags.value.values()), comparators.text.asc)
 
   const { torrents } = storeToRefs(useTorrentStore())
+  const chipColorStore = useChipColorStore()
 
   const torrentsByTag = computed<Record<string, number>>(previous =>
     reuseIfSameRecord(
@@ -55,7 +57,9 @@ export const useTagStore = defineStore('tags', () => {
   }
 
   async function editTag(oldTag: string, newTag: string) {
-    if (oldTag === newTag) return
+    // qBittorrent trims tag names.
+    newTag = newTag.trim()
+    if (!newTag || oldTag === newTag) return
 
     // Create new tag
     await qbit.createTag([newTag])
@@ -71,10 +75,12 @@ export const useTagStore = defineStore('tags', () => {
 
     // Delete old tag
     await qbit.deleteTags([oldTag])
+    chipColorStore.renameColor('tag', oldTag, newTag)
   }
 
   async function deleteTags(tags: string[]) {
     await qbit.deleteTags(tags)
+    chipColorStore.removeColors('tag', tags)
   }
 
   async function deleteUnusedTags() {

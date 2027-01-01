@@ -98,13 +98,17 @@ class BackendProvider {
    * Get a single value
    * @param key
    * @returns string or null if key doesn't exists
+   * @throws if the value couldn't be read, so that it doesn't get mistaken for a missing one.
    */
   async get(key: string): Promise<string | null> {
     if (!this.isUp) return null
 
     return this.axios.get(`/config/${key}`).then(
       res => res.data[key],
-      () => null
+      error => {
+        if (error.response?.status === 404) return null
+        throw error
+      }
     )
   }
 

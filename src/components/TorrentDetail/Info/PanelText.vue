@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import InfoBase from './InfoBase.vue'
+import ColoredChip from '@/components/Core/ColoredChip.vue'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
 import { formatEta, formatRatio } from '@/helpers'
 import { useTorrentDetailStore } from '@/stores'
@@ -9,7 +10,7 @@ import { Torrent } from '@/types/vuetorrent'
 
 const props = defineProps<{ torrent: Torrent }>()
 
-const { t, getTorrentStateString } = useI18nUtils()
+const { getTorrentStateString } = useI18nUtils()
 const { formatRatioLimit } = useShareLimitFormatter()
 const { properties } = storeToRefs(useTorrentDetailStore())
 
@@ -22,7 +23,7 @@ const torrentValues = computed(() => [
   { title: 'num_seeds', value: props.torrent.num_seeds },
   { title: 'availability', value: props.torrent.availability },
   { title: 'eta', value: formatEta(props.torrent.eta, props.torrent.forced) },
-  { title: 'category', value: props.torrent.category || t('common.NA') },
+  { title: 'category', value: props.torrent.category },
   { title: 'state', value: getTorrentStateString(props.torrent.state) },
   { title: 'trackers_count', value: props.torrent.trackers_count },
   { title: 'priority', value: props.torrent.priority },
@@ -40,7 +41,14 @@ const torrentValues = computed(() => [
             {{ $t(`torrent.properties.${ppt.title}`) }}
           </template>
           <template #text>
-            {{ ppt.value }}
+            <ColoredChip
+              v-if="ppt.title === 'category'"
+              default-color="category"
+              color-kind="category"
+              :disabled="!torrent.category"
+              :disabled-value="$t('common.NA')"
+              :value="torrent.category" />
+            <template v-else>{{ ppt.value }}</template>
           </template>
         </InfoBase>
       </v-row>

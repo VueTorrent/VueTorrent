@@ -17,9 +17,9 @@ const checkboxIcons: Record<SelectionState, string> = {
 }
 
 const categoryIcons: Record<SelectionState, string> = {
-  all: 'mdi-label-variant',
-  some: 'mdi-label-variant-outline',
-  none: 'mdi-blank',
+  all: 'mdi-radiobox-marked',
+  some: 'mdi-radiobox-indeterminate-variant',
+  none: 'mdi-radiobox-blank',
 }
 
 const rightClickProperties = defineModel<RightClickProperties>({ required: true })
@@ -297,6 +297,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     children: tagStore.tags.map(tag => ({
       text: tag,
       icon: checkboxIcons[tagState(tag)],
+      coloredItem: { kind: 'tag' as const, name: tag },
       action: () => void toggleTag(tag),
     })),
     slots: {
@@ -324,6 +325,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     children: categoryStore.categoryNodes.map(category => ({
       text: category.name,
       icon: categoryIcons[selectionState(t => t.category === category.name)],
+      coloredItem: { kind: 'category' as const, name: category.name },
       action: () => void torrentStore.setTorrentCategory(hashes.value, category.name).then(maindataStore.syncMaindata),
     })),
     slots: {

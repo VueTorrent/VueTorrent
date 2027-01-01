@@ -1,9 +1,11 @@
 <script setup lang="ts" generic="T">
 import { vOnLongPress } from '@vueuse/components'
 import { computed } from 'vue'
+import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType } from '@/constants/vuetorrent'
 import { arrayRemove } from '@/helpers'
+import type { ColoredItem } from '@/stores/chipColors'
 
 type Item = {
   title: string
@@ -11,6 +13,8 @@ type Item = {
   /** Set when the value is implicitly included or excluded through `source`, e.g. a parent category. */
   inherited?: { state: FilterState.INCLUDED | FilterState.EXCLUDED; source: string }
   tooltip?: string
+  /** The tag or category to show a colored icon for. An empty name only keeps the items aligned. */
+  coloredItem?: ColoredItem
 }
 
 defineProps<{
@@ -124,7 +128,7 @@ function onSelectionChange(values: T[]) {
       :items="items"
       :placeholder="t('navbar.side.filters.disabled')"
       bg-color="secondary"
-      class="text-accent pt-1"
+      :class="['text-accent pt-1', { 'has-color-icons': items.some(item => item.coloredItem?.name) }]"
       density="compact"
       hide-details
       multiple
@@ -152,6 +156,7 @@ function onSelectionChange(values: T[]) {
       </template>
       <template #selection="{ item, index }">
         <span v-if="index === 0 && filterCount === 1" class="text-nowrap-hide text-accent">
+          <ChipColorIcon v-if="item.coloredItem?.name" v-bind="item.coloredItem" size="small" class="mr-1" />
           {{ item.title }}
         </span>
         <span v-else-if="index === 0" class="text-nowrap-hide text-accent">
@@ -168,6 +173,7 @@ function onSelectionChange(values: T[]) {
           @contextmenu="disableFilter(item.value)">
           <template #prepend>
             <v-icon :icon="getIcon(item)" :title="getInheritedLabel(item)" :aria-label="getInheritedLabel(item)" />
+            <ChipColorIcon v-if="item.coloredItem" v-bind="item.coloredItem" :class="['ml-2', { 'color-icon-placeholder': !item.coloredItem.name }]" />
           </template>
           <template #title>
             {{ item.title }}
@@ -196,6 +202,27 @@ function onSelectionChange(values: T[]) {
 .filter-type-button:focus-visible {
   outline: 2px solid rgb(var(--v-theme-on-secondary));
   outline-offset: 2px;
+}
+
+// The icon would otherwise push the input onto a second line and make the field taller.
+.has-color-icons {
+  :deep(.v-field__input) {
+    flex-wrap: nowrap;
+  }
+
+  :deep(.v-autocomplete__selection) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :deep(.v-field__input input) {
+    flex-basis: 0;
+    min-width: 0;
+  }
+}
+
+.color-icon-placeholder {
+  visibility: hidden;
 }
 
 .inherited-state {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, shallowRef, watch } from 'vue'
+import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
 import TreeView from '@/components/Core/TreeView.vue'
 import { useI18nUtils } from '@/composables'
 import { formatCategoryCount } from '@/helpers'
@@ -121,6 +122,7 @@ function openCategoryFormDialog(initialCategory?: Category, initialName?: string
 
       <div v-if="tagStore.tags.length > 0" class="pa-2">
         <div v-for="(tag, index) in tagStore.tags" :key="tag" :class="['d-flex align-center py-1 pl-6 pr-2', { divided: index < tagStore.tags.length - 1 }]">
+          <ChipColorIcon kind="tag" :name="tag" class="mr-3" />
           <div class="flex-grow-1 text-truncate" style="min-width: 0" :title="tag">{{ tag }} ({{ tagStore.torrentsByTag[tag] ?? 0 }})</div>
           <div class="d-flex">
             <v-btn icon="mdi-pencil" variant="plain" :aria-label="t('common.edit')" @click="openTagFormDialog(tag)" />
@@ -163,6 +165,7 @@ function openCategoryFormDialog(initialCategory?: Category, initialName?: string
         @navigate="selectCategory">
         <template #row="{ node: category }">
           <div class="d-flex align-center py-1 pr-2">
+            <ChipColorIcon kind="category" :name="category.name" class="mr-3" />
             <div class="flex-grow-1 text-truncate" style="min-width: 0">
               {{ category.shortName }} ({{ formatCategoryCount(category) }})
               <v-tooltip activator="parent" location="top">

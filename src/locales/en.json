@@ -377,6 +377,11 @@
       "title": "Bulk Rename",
       "unfold": "Expand"
     },
+    "chipColor": {
+      "default": "Default",
+      "label": "Color",
+      "reset": "Reset color"
+    },
     "category": {
       "downloadPath": "Incomplete torrent path",
       "downloadPathEnabled": "Use another path for incomplete torrents",

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
+import ChipColorField from '@/components/Core/ChipColorField.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
 import { isValidCategoryName, joinPath, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
-import { useAppStore, useCategoryStore, usePreferenceStore } from '@/stores'
+import { useAppStore, useCategoryStore, useChipColorStore, usePreferenceStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 import { ShareLimitActionString, ShareLimitsModeString } from '@/types/vuetorrent'
 
@@ -29,8 +30,17 @@ const emit = defineEmits<{
 const { t } = useI18nUtils()
 const appStore = useAppStore()
 const categoryStore = useCategoryStore()
+const chipColorStore = useChipColorStore()
 const preferenceStore = usePreferenceStore()
 const { isOpened } = useDialog(props.guid)
+
+const color = ref<string | null>(null)
+const isColorChanged = ref(false)
+
+function setColor(value: string | null) {
+  color.value = value
+  isColorChanged.value = true
+}
 
 const isFormValid = ref(false)
 const isSubmitting = ref(false)
@@ -166,6 +176,8 @@ async function submit() {
     throw error
   }
 
+  if (isColorChanged.value) chipColorStore.setColor('category', [payload.name], color.value)
+
   emit('submit', payload)
 
   close()
@@ -177,6 +189,7 @@ function close() {
 
 onBeforeMount(() => {
   formData.name = props.initialCategory?.name || props.initialName || ''
+  color.value = (props.initialCategory && chipColorStore.getColor('category', props.initialCategory.name)) || null
   formData.savePath = props.initialCategory?.savePath || ''
   formData.downloadPathEnabled = props.initialCategory?.downloadPathEnabled || false
   formData.downloadPath = props.initialCategory?.downloadPath || ''
@@ -197,6 +210,7 @@ onBeforeMount(() => {
         <v-form ref="form" v-model="isFormValid" @submit.prevent @keydown.enter.prevent="submit">
           <v-text-field v-if="!!initialCategory && !isNameLocked" :model-value="initialCategory.name" disabled :label="$t('dialogs.category.oldName')" />
           <v-text-field v-model="formData.name" :rules="nameRules" :autofocus="!initialCategory" :disabled="isNameLocked" :label="$t('dialogs.category.name')" />
+          <ChipColorField v-if="chipColorStore.isAvailable" :model-value="color" kind="category" :name="formData.name" @update:model-value="setColor" />
           <server-path-field
             ref="savePathField"
             :model-value="formData.savePath || undefined"

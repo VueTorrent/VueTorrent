@@ -1,5 +1,6 @@
 import { useArrayPagination } from './ArrayPagination'
 import { useBackendSync } from './BackendSync'
+import { useChipColor } from './ChipColor'
 import { useClipboard } from './Clipboard'
 import { useDialog } from './Dialog'
 import { useFileTree, useFileTreeMenu } from './FileTree'
@@ -45,6 +46,7 @@ export {
   sortPathSuggestions,
   useArrayPagination,
   useBackendSync,
+  useChipColor,
   useClipboard,
   useDialog,
   useFileTree,

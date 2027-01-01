@@ -6,6 +6,7 @@ import { QBIT_MAX_ETA } from './values'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
 import { formatDuration, formatEta, formatRatio, getDomainBody, getRatioColor, getSpeedLimit, getTorrentStateColor } from '@/helpers'
 import { useTrackerStore, useVueTorrentStore } from '@/stores'
+import type { ChipColorKind } from '@/stores/chipColors'
 import { Torrent } from '@/types/vuetorrent'
 
 type pptData = { active: boolean; order: number }
@@ -16,7 +17,7 @@ export type pptMetadataAmount = { type: DashboardPropertyType.AMOUNT; props: ppt
 type pptMetadataBoolean = { type: DashboardPropertyType.BOOLEAN; props: pptMetadataBase<boolean> }
 export type pptMetadataChip = {
   type: DashboardPropertyType.CHIP
-  props: pptMetadataBase<string[]> & { emptyValueKey: string; color: (t: Torrent) => string; error?: (t: Torrent) => string | undefined; enableHashColor?: boolean }
+  props: pptMetadataBase<string[]> & { emptyValueKey: string; color: (t: Torrent) => string; error?: (t: Torrent) => string | undefined; enableHashColor?: boolean; colorKind?: ChipColorKind }
 }
 type pptMetadataData = { type: DashboardPropertyType.DATA; props: pptMetadataBase<number> }
 type pptMetadataDatetime = { type: DashboardPropertyType.DATETIME; props: pptMetadataBase<number> }
@@ -347,7 +348,8 @@ export const propsMetadata: PropertyMetadata = {
       emptyValueKey: 'torrent.properties.empty_category',
       value: t => [t.category],
       color: () => 'category',
-      enableHashColor: true
+      enableHashColor: true,
+      colorKind: 'category'
     },
     sortKey: 'category',
     type: DashboardPropertyType.CHIP
@@ -599,7 +601,8 @@ export const propsMetadata: PropertyMetadata = {
       emptyValueKey: 'torrent.properties.empty_tags',
       value: t => t.tags,
       color: () => 'tag',
-      enableHashColor: true
+      enableHashColor: true,
+      colorKind: 'tag'
     },
     sortKey: 'tags',
     type: DashboardPropertyType.CHIP
