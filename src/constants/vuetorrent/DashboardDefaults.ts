@@ -4,7 +4,7 @@ import { DashboardProperty } from './DashboardProperty'
 import { DashboardPropertyType } from './DashboardPropertyType'
 import { QBIT_MAX_ETA } from './values'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
-import { formatDuration, formatEta, formatRatio, getDomainBody, getRatioColor, getTorrentStateColor } from '@/helpers'
+import { formatDuration, formatEta, formatRatio, getDomainBody, getRatioColor, getSpeedLimit, getTorrentStateColor } from '@/helpers'
 import { useTrackerStore, useVueTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -369,7 +369,7 @@ export const propsMetadata: PropertyMetadata = {
     type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.DOWNLOAD_LIMIT]: {
-    props: { titleKey: 'torrent.properties.download_limit', value: t => t.dl_limit },
+    props: { titleKey: 'torrent.properties.download_limit', value: t => getSpeedLimit(t.dl_limit) },
     sortKey: 'dl_limit',
     type: DashboardPropertyType.SPEED
   },
@@ -640,7 +640,7 @@ export const propsMetadata: PropertyMetadata = {
     type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.UPLOAD_LIMIT]: {
-    props: { titleKey: 'torrent.properties.upload_limit', value: t => t.up_limit },
+    props: { titleKey: 'torrent.properties.upload_limit', value: t => getSpeedLimit(t.up_limit) },
     sortKey: 'up_limit',
     type: DashboardPropertyType.SPEED
   },
