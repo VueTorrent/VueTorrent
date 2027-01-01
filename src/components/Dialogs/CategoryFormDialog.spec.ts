@@ -6,8 +6,8 @@ import CategoryFormDialog from './CategoryFormDialog.vue'
 import ChipColorField from '@/components/Core/ChipColorField.vue'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useAppStore, useCategoryStore, useChipColorStore } from '@/stores'
-import { Category } from '@/types/qbit/models'
+import { useAppStore, useCategoryStore, useChipColorStore, usePreferenceStore } from '@/stores'
+import type { Category } from '@/types/qbit/models'
 
 const mocks = vi.hoisted(() => ({ createCategory: vi.fn(), editCategory: vi.fn() }))
 
@@ -34,7 +34,7 @@ async function mountDialog(props: { initialName?: string; initialCategory?: Cate
     attachTo: document.body,
   })
   await flushPromises()
-  return { chipColorStore }
+  return { pinia, chipColorStore }
 }
 
 function nameField() {
@@ -189,5 +189,114 @@ describe('Dialogs/CategoryFormDialog.vue color', () => {
 
     expect(mocks.createCategory).toHaveBeenCalledTimes(1)
     expect(chipColorStore.categories).toEqual({ Movies: '#FF0000' })
+  })
+})
+
+describe('Dialogs/CategoryFormDialog.vue save path placeholder', () => {
+  type Options = {
+    initialName?: string
+    initialCategory?: Category
+    webApiVersion?: string
+    useSubcategories?: boolean
+    platform?: 'windows' | 'linux'
+    defaultSavePath?: string
+    savePaths?: Record<string, string>
+  }
+
+  async function mountWithServer({
+    initialName,
+    initialCategory,
+    webApiVersion,
+    useSubcategories,
+    platform = 'linux',
+    defaultSavePath = '/downloads',
+    savePaths = {},
+  }: Options = {}) {
+    const { pinia } = await mountDialog({ initialName, initialCategory }, webApiVersion)
+    // An earlier test's pinia can become the active one again while mounting.
+    setActivePinia(pinia)
+    useAppStore().buildInfo = { platform } as never
+    usePreferenceStore().preferences = { save_path: defaultSavePath } as never
+    useCategoryStore().serverUseSubcategories = useSubcategories
+    useCategoryStore().syncFromMaindata(
+      true,
+      Object.entries(savePaths).map(([name, savePath]) => [name, { name, savePath }])
+    )
+    await flushPromises()
+  }
+
+  function placeholder() {
+    const label = i18n.global.t('dialogs.category.savePath')
+    const field = wrapper!.findAllComponents({ name: 'VCombobox' }).find(combobox => combobox.props('label') === label)!
+    return field.find('input').attributes('placeholder')
+  }
+
+  test('an empty name shows the default save path', async () => {
+    await mountWithServer()
+
+    expect(placeholder()).toBe('/downloads')
+  })
+
+  test.each(['Movies/', 'a//b', 'a\\b'])('the invalid name %j shows nothing', async name => {
+    await mountWithServer({ initialName: name })
+
+    expect(placeholder()).toBeUndefined()
+  })
+
+  test('the placeholder follows the typed name', async () => {
+    await mountWithServer()
+
+    await typeName('Movies')
+    expect(placeholder()).toBe('/downloads/Movies')
+
+    await typeName('Movies/Action')
+    expect(placeholder()).toBe('/downloads/Movies/Action')
+  })
+
+  test.each([
+    ['/media/films', '/media/films/Action'],
+    ['films', '/downloads/films/Action'],
+  ])('a subcategory inherits the parent save path %j', async (parentPath, expected) => {
+    await mountWithServer({ savePaths: { Movies: parentPath } })
+    await typeName('Movies/Action')
+
+    expect(placeholder()).toBe(expected)
+  })
+
+  test('editing a category ignores its own stored save path', async () => {
+    const initialCategory = { name: 'Movies/Action', savePath: '/elsewhere' }
+    await mountWithServer({ initialCategory, savePaths: { Movies: '/media/films', 'Movies/Action': '/elsewhere' } })
+
+    expect(placeholder()).toBeUndefined()
+
+    const label = i18n.global.t('dialogs.category.savePath')
+    wrapper!
+      .findAllComponents({ name: 'VCombobox' })
+      .find(combobox => combobox.props('label') === label)!
+      .vm.$emit('update:modelValue', null)
+    await flushPromises()
+
+    expect(placeholder()).toBe('/media/films/Action')
+  })
+
+  test('before qBittorrent 5.0 the parent save path is not inherited', async () => {
+    await mountWithServer({ webApiVersion: '2.9.3', useSubcategories: true, savePaths: { Movies: '/media/films' } })
+    await typeName('Movies/Act?on')
+
+    expect(placeholder()).toBe('/downloads/Movies/Act on')
+  })
+
+  test.each(['2.8.19', '2.11.4'])('nothing is shown with subcategories disabled (WebAPI %s)', async webApiVersion => {
+    await mountWithServer({ webApiVersion, useSubcategories: false })
+    await typeName('Movies')
+
+    expect(placeholder()).toBeUndefined()
+  })
+
+  test.each(['2.9.3', '2.15.0'])('a Windows server shows backslashes only (WebAPI %s)', async webApiVersion => {
+    await mountWithServer({ webApiVersion, useSubcategories: true, platform: 'windows', defaultSavePath: 'C:\\Downloads', savePaths: { Movies: 'D:/films' } })
+    await typeName('Movies/Action')
+
+    expect(placeholder()).toBe(webApiVersion === '2.9.3' ? 'C:\\Downloads\\Movies\\Action' : 'D:\\films\\Action')
   })
 })
