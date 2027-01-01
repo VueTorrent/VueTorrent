@@ -1622,7 +1622,14 @@
         "file": "Rename",
         "folder": "Rename folder"
       },
-      "rootNode": "(Root)"
+      "rootNode": "(Root)",
+      "downloadStatus": {
+        "label": "Download status",
+        "all": "All",
+        "completed": "Completed",
+        "partial": "Partially downloaded",
+        "notDownloaded": "Not downloaded"
+      }
     },
     "error": {
       "content": "The torrent you are trying to access does not exist.",

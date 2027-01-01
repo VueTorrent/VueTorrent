@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent, nextTick, provide, ref } from 'vue'
 import { fileTreeKey } from './context'
 import FileTreeNode from './FileTreeNode.vue'
 import TreeView from '@/components/Core/TreeView.vue'
-import { fileTreeNodeAccessors, UseFileTreeReturn } from '@/composables'
+import { fileTreeNodeAccessors, useI18nUtils, UseFileTreeReturn } from '@/composables'
 import { useDialogStore } from '@/stores'
 import { TreeNode } from '@/types/vuetorrent'
 
@@ -20,13 +20,21 @@ const props = withDefaults(
 
 provide(fileTreeKey, { tree: props.tree, showProgress: () => props.showProgress })
 
-const { filter, openedItems, internalSelection, rightClickProperties } = props.tree
+const { filter, downloadStatusFilter, openedItems, internalSelection, rightClickProperties } = props.tree
 const dialogStore = useDialogStore()
+const { t } = useI18nUtils()
 
 const root = ref<HTMLElement>()
 
 const roots = computed(() => [props.tree.tree.value])
 const itemHeight = computed(() => (props.showProgress ? 68 : 64))
+const downloadStatusItems = computed(() => [
+  { title: t('torrentDetail.content.downloadStatus.all'), value: 'all' },
+  { title: t('torrentDetail.content.downloadStatus.completed'), value: 'completed' },
+  { title: t('torrentDetail.content.downloadStatus.partial'), value: 'partial' },
+  { title: t('torrentDetail.content.downloadStatus.notDownloaded'), value: 'notDownloaded' },
+])
+
 const keyboardMode = computed(() => (props.keyboardDisabled ? 'off' : props.globalKeyboard ? 'global' : 'local'))
 
 function openFilterDialog() {
@@ -62,6 +70,16 @@ defineExpose({ root })
         </template>
       </v-tooltip>
 
+      <v-select
+        v-if="showProgress"
+        v-model="downloadStatusFilter"
+        :items="downloadStatusItems"
+        :label="t('torrentDetail.content.downloadStatus.label')"
+        hide-details
+        density="compact"
+        class="vt-file-tree-status-filter"
+        data-testid="download-status-filter" />
+
       <slot name="toolbar-append" />
     </div>
 
@@ -91,6 +109,10 @@ defineExpose({ root })
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.vt-file-tree-status-filter {
+  max-width: 220px;
 }
 
 .vt-file-tree-toolbar {
