@@ -5,7 +5,7 @@ import { toast } from 'vue3-toastify'
 import { useTheme } from 'vuetify'
 import { useI18nUtils } from '@/composables'
 import { defaultDateFormat, defaultDurationFormat, FilterType, TitleOptions, TorrentDetailTab } from '@/constants/vuetorrent'
-import { downloadBlobData, openLink } from '@/helpers'
+import { downloadBlobData, exportSettings, openLink } from '@/helpers'
 import { LOCALES } from '@/locales'
 import { backend } from '@/services/backend'
 import { Github } from '@/services/Github'
@@ -111,13 +111,13 @@ function resetSettings() {
 }
 
 function downloadSettings() {
-  const settings = localStorage.getItem('vuetorrent_webuiSettings')
+  const settings = exportSettings(localStorage)
   if (!settings) {
     toast.warn(t('toast.export.no_settings'))
     return
   }
 
-  const jsonString = JSON.stringify(JSON.parse(settings), null, 2)
+  const jsonString = JSON.stringify(settings, null, 2)
   const blob = new Blob([jsonString], { type: 'application/json' })
 
   const currentVersion = vueTorrentVersion.value
