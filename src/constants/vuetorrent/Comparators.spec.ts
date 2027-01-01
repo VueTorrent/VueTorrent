@@ -99,6 +99,27 @@ describe('comparatorMap', () => {
     })
   })
 
+  it('sorts a speed limit of 0 (unlimited) after every finite limit', () => {
+    for (const key of ['dl_limit', 'up_limit'] as const) {
+      const [unlimited, slow, fast, unlimitedOldQbit] = [0, 100_000, 500_000, -1].map(limit => makeMockTorrent({ [key]: limit }))
+      const comparator = comparatorMap[key]
+
+      expect([unlimited, fast, slow].sort((a, b) => comparator(a, b, true))).toEqual([slow, fast, unlimited])
+      expect([slow, fast, unlimited].sort((a, b) => comparator(a, b, false))).toEqual([unlimited, fast, slow])
+      expect(comparator(unlimited, unlimitedOldQbit, true)).toBe(0)
+    }
+  })
+
+  it('sorts an infinite ratio (-1) after every finite ratio', () => {
+    const infinite = makeMockTorrent({ ratio: -1 })
+    const finite = makeMockTorrent({ ratio: 9999 })
+
+    expect(comparatorMap.ratio(infinite, finite, true)).toBeGreaterThan(0)
+    expect(comparatorMap.ratio(finite, infinite, true)).toBeLessThan(0)
+    expect(comparatorMap.ratio(infinite, finite, false)).toBeLessThan(0)
+    expect(comparatorMap.ratio(infinite, makeMockTorrent({ ratio: -1 }), true)).toBe(0)
+  })
+
   it('each comparator returns a number and behaves consistently', () => {
     keys.forEach(key => {
       const a = makeMockTorrent({ [key]: typeof makeMockTorrent()[key] === 'number' ? 1 : 'a' })

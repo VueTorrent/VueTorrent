@@ -15,6 +15,16 @@ function sameSort(a: NonNullable<FilterPreset['sortCriterias']>, b: NonNullable<
   return a.length === b.length && a.every((c, i) => c.value === b[i].value && c.reverse === b[i].reverse)
 }
 
+/** How many of the status, category, tag and tracker filters are set. The filter type combines these with each other, so it only matters for two or more. */
+function countCombinedFilters(f: FilterPresetValues) {
+  return [
+    f.statusFilter.length,
+    f.categoryFilterInclude.length + f.categoryFilterExclude.length,
+    f.tagFilterInclude.length + f.tagFilterExclude.length,
+    f.trackerFilterInclude.length + f.trackerFilterExclude.length,
+  ].filter(count => count > 0).length
+}
+
 function hasFilters(f: FilterPresetValues) {
   return (
     f.textFilter.length > 0 ||
@@ -78,7 +88,7 @@ export const useFilterPresetStore = defineStore(
         sameItems(preset.tagFilterExclude, f.tagFilterExclude) &&
         sameItems(preset.trackerFilterInclude, f.trackerFilterInclude) &&
         sameItems(preset.trackerFilterExclude, f.trackerFilterExclude) &&
-        (preset.statusFilter.length + preset.categoryFilterInclude.length + preset.categoryFilterExclude.length === 0 || preset.filterType === f.filterType) &&
+        (countCombinedFilters(preset) < 2 || preset.filterType === f.filterType) &&
         (preset.tagFilterInclude.length + preset.tagFilterExclude.length === 0 || preset.tagFilterType === f.tagFilterType) &&
         (preset.trackerFilterInclude.length + preset.trackerFilterExclude.length === 0 || preset.trackerFilterType === f.trackerFilterType) &&
         (hasFilters(preset) || (!!preset.sortCriterias && sameSort(preset.sortCriterias, sortCriterias.value)))

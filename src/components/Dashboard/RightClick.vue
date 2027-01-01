@@ -6,7 +6,21 @@ import RightClickMenu from '@/components/Core/RightClickMenu'
 import { useClipboard, useI18nUtils } from '@/composables'
 import { downloadBlobData } from '@/helpers'
 import { useAppStore, useCategoryStore, useDashboardStore, useDialogStore, useMaindataStore, usePreferenceStore, useTagStore, useTorrentStore } from '@/stores'
-import { RightClickMenuEntryType, RightClickProperties } from '@/types/vuetorrent'
+import { RightClickMenuEntryType, RightClickProperties, Torrent } from '@/types/vuetorrent'
+
+type SelectionState = 'all' | 'some' | 'none'
+
+const checkboxIcons: Record<SelectionState, string> = {
+  all: 'mdi-checkbox-marked',
+  some: 'mdi-minus-box-outline',
+  none: 'mdi-checkbox-blank-outline',
+}
+
+const categoryIcons: Record<SelectionState, string> = {
+  all: 'mdi-label-variant',
+  some: 'mdi-label-variant-outline',
+  none: 'mdi-blank',
+}
 
 const rightClickProperties = defineModel<RightClickProperties>({ required: true })
 
@@ -80,24 +94,36 @@ async function forceReannounce() {
   await torrentStore.reannounceTorrents(hashes)
 }
 
+function selectionState(predicate: (torrent: Torrent) => boolean): SelectionState {
+  const matches = torrents.value.filter(predicate).length
+  if (matches === 0) return 'none'
+  return matches === torrents.value.length ? 'all' : 'some'
+}
+
+/** For server endpoints that flip each torrent: skips those already in the target state. */
+function getHashesToFlip(predicate: (torrent: Torrent) => boolean) {
+  const isEnabledOnAll = selectionState(predicate) === 'all'
+  return torrents.value.filter(torrent => predicate(torrent) === isEnabledOnAll).map(torrent => torrent.hash)
+}
+
 async function toggleSuperSeeding() {
-  await torrentStore.setSuperSeeding(hashes, !torrent.value?.super_seeding)
+  await torrentStore.setSuperSeeding(hashes, selectionState(t => t.super_seeding) !== 'all')
 }
 
 async function toggleSeqDl() {
-  await torrentStore.toggleSeqDl(hashes)
+  await torrentStore.toggleSeqDl(getHashesToFlip(t => t.seq_dl))
 }
 
 async function toggleFLPiecePrio() {
-  await torrentStore.toggleFLPiecePrio(hashes)
+  await torrentStore.toggleFLPiecePrio(getHashesToFlip(t => t.f_l_piece_prio))
 }
 
 async function toggleAutoTMM() {
-  await torrentStore.toggleAutoTmm(hashes, !torrent.value?.auto_tmm)
+  await torrentStore.toggleAutoTmm(hashes, selectionState(t => t.auto_tmm) !== 'all')
 }
 
-function hasTag(tag: string) {
-  return torrents.value.every(torrent => torrent && torrent.tags && torrent.tags.includes(tag))
+function tagState(tag: string) {
+  return selectionState(t => t.tags.includes(tag))
 }
 
 function openNewTagFormDialog() {
@@ -107,18 +133,6 @@ function openNewTagFormDialog() {
     { onSubmit: tags => torrentStore.addTorrentTags(selectedHashes, tags) },
     () => void maindataStore.syncMaindata()
   )
-}
-
-function deleteUnusedTags() {
-  dialogStore.confirmListAction({
-    title: t('dialogs.confirm.deleteUnusedTags'),
-    items: tagStore.unusedTags,
-    yesColor: 'error',
-    onConfirm: async () => {
-      await tagStore.deleteUnusedTags()
-      maindataStore.syncMaindata()
-    },
-  })
 }
 
 async function clearAllTags() {
@@ -142,7 +156,7 @@ async function clearCategory() {
 }
 
 async function toggleTag(tag: string) {
-  if (hasTag(tag)) await torrentStore.removeTorrentTags(hashes.value, [tag])
+  if (tagState(tag) === 'all') await torrentStore.removeTorrentTags(hashes.value, [tag])
   else await torrentStore.addTorrentTags(hashes.value, [tag])
   maindataStore.syncMaindata()
 }
@@ -227,22 +241,22 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
       },
       {
         text: t('dashboard.right_click.advanced.super_seeding'),
-        icon: torrent.value?.super_seeding ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
+        icon: checkboxIcons[selectionState(t => t.super_seeding)],
         action: () => void toggleSuperSeeding(),
       },
       {
         text: t('dashboard.right_click.advanced.seq_dl'),
-        icon: torrent.value?.seq_dl ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
+        icon: checkboxIcons[selectionState(t => t.seq_dl)],
         action: () => void toggleSeqDl(),
       },
       {
         text: t('dashboard.right_click.advanced.f_l_prio'),
-        icon: torrent.value?.f_l_piece_prio ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
+        icon: checkboxIcons[selectionState(t => t.f_l_piece_prio)],
         action: () => void toggleFLPiecePrio(),
       },
       {
         text: t('dashboard.right_click.advanced.auto_tmm'),
-        icon: torrent.value?.auto_tmm ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
+        icon: checkboxIcons[selectionState(t => t.auto_tmm)],
         action: () => void toggleAutoTMM(),
       },
     ],
@@ -282,8 +296,8 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabledIcon: 'mdi-tag-off',
     children: tagStore.tags.map(tag => ({
       text: tag,
-      icon: hasTag(tag) ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline',
-      action: () => void toggleTag(tag).then(maindataStore.syncMaindata),
+      icon: checkboxIcons[tagState(tag)],
+      action: () => void toggleTag(tag),
     })),
     slots: {
       top: [
@@ -293,17 +307,9 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
           action: openNewTagFormDialog,
         },
         {
-          text: t('settings.tagsAndCategories.deleteUnusedTags'),
-          icon: 'mdi-delete',
-          hidden: tagStore.deleteUnusedTags.length === 0,
-          action: () => {
-            deleteUnusedTags()
-          },
-        },
-        {
           text: t('dashboard.right_click.tags.clear_all'),
           icon: 'mdi-playlist-remove',
-          hidden: torrent.value?.tags.length === 0,
+          hidden: selectionState(t => t.tags.length > 0) === 'none',
           action: () => void clearAllTags().then(maindataStore.syncMaindata),
         },
       ],
@@ -317,7 +323,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabledIcon: 'mdi-label-off',
     children: categoryStore.categoryNodes.map(category => ({
       text: category.name,
-      icon: torrent.value?.category === category.name ? 'mdi-label-variant' : undefined,
+      icon: categoryIcons[selectionState(t => t.category === category.name)],
       action: () => void torrentStore.setTorrentCategory(hashes.value, category.name).then(maindataStore.syncMaindata),
     })),
     slots: {
@@ -330,7 +336,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
         {
           text: t('dashboard.right_click.category.clear'),
           icon: 'mdi-backspace-reverse',
-          hidden: torrent.value?.category.length === 0,
+          hidden: selectionState(t => t.category.length > 0) === 'none',
           action: () => void clearCategory().then(maindataStore.syncMaindata),
         },
       ],

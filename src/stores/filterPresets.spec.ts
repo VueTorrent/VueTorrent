@@ -170,6 +170,33 @@ describe('stores/filterPresets', () => {
     expect(presets.activeFilterPresetId).toBeNull()
   })
 
+  test('compares the filter type when it combines several filters of the preset', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    torrents.filterType = FilterType.CONJUNCTIVE
+    torrents.tagFilterInclude = ['hd']
+    torrents.trackerFilterInclude = ['example.com']
+    const preset = presets.saveFilterPreset('HD on example.com')
+    expect(presets.activeFilterPresetId).toBe(preset.id)
+
+    // Tags OR trackers is another set of torrents than tags AND trackers
+    torrents.filterType = FilterType.DISJUNCTIVE
+    expect(presets.activeFilterPresetId).toBeNull()
+  })
+
+  test('ignores the filter type when the preset has a single filter for it to combine', () => {
+    const torrents = useTorrentStore()
+    const presets = useFilterPresetStore()
+    torrents.filterType = FilterType.CONJUNCTIVE
+    torrents.textFilter = 'peaky'
+    torrents.statusFilter = [TorrentState.UPLOADING]
+    const preset = presets.saveFilterPreset('Uploading')
+
+    // The text filter is applied on its own: the status filter is the only one the filter type combines, so the result is the same
+    torrents.filterType = FilterType.DISJUNCTIVE
+    expect(presets.activeFilterPresetId).toBe(preset.id)
+  })
+
   test('preset is not considered active when one of its filters is disabled', () => {
     const torrents = useTorrentStore()
     const presets = useFilterPresetStore()

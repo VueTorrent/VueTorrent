@@ -145,6 +145,20 @@ describe('composables/SearchQuery', () => {
     expect(results.value).toHaveLength(1)
   })
 
+  test('should match a quoted dash literally', () => {
+    const items = ['Movie 1080p-GROUP', 'Movie 720p GROUP', 'Movie 480p']
+    const { results: res1 } = useSearchQuery(items, '"-group"', identity)
+    const { results: res2 } = useSearchQuery(items, 'movie "-group"', identity)
+    const { results: res3 } = useSearchQuery(items, '-"p group"', identity)
+    const { results: res4 } = useSearchQuery(items, '-"-group"', identity)
+    const { results: res5 } = useSearchQuery(items, '"movie" -group', identity)
+    expect(res1.value).toEqual(['Movie 1080p-GROUP'])
+    expect(res2.value).toEqual(['Movie 1080p-GROUP'])
+    expect(res3.value).toEqual(['Movie 1080p-GROUP', 'Movie 480p'])
+    expect(res4.value).toEqual(['Movie 720p GROUP', 'Movie 480p'])
+    expect(res5.value).toEqual(['Movie 480p'])
+  })
+
   test('should not mutate the original array with empty query', () => {
     const items = ['foo', 'bar', 'baz']
     const { results } = useSearchQuery(items, '', identity, items => items.sort())

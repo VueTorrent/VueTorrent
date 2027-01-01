@@ -3,6 +3,7 @@
   "common": {
     "auto": "Auto",
     "cancel": "Annuler",
+    "category_default_marker": "(catégorie par défaut)",
     "close": "Fermer",
     "create": "Créer",
     "delete": "Supprimer",
@@ -10,6 +11,7 @@
     "disabled": "Désactivé",
     "edit": "Modifier",
     "emptyList": "Rien à voir ici !",
+    "global_default_marker": "(valeur par défaut globale)",
     "global_value": "Valeur globale",
     "NA": "N/A",
     "no": "Non",
@@ -37,6 +39,11 @@
       "always": "Toujours",
       "if_added": "Si ajouté",
       "never": "Jamais"
+    },
+    "backendStatus": {
+      "fail": "Indisponible",
+      "pending": "Vérification",
+      "success": "Disponible"
     },
     "bittorrentProtocols": {
       "tcp": "TCP",
@@ -325,6 +332,12 @@
       "use_filename": "Renommer le torrent avec le nom du fichier",
       "use_filename_warning": "Attention : l'ajout de plusieurs torrents simultanément avec cette option activée peut provoquer une instabilité si vous téléversez un très grand nombre de fichiers à la fois."
     },
+    "backendStatus": {
+      "description": "Backend supplémentaire pour une meilleure expérience, qui stocke les paramètres côté serveur",
+      "see_repo": "voir le dépôt pour plus d’infos",
+      "status": "État",
+      "title": "vuetorrent-backend"
+    },
     "bulkEditTrackers": {
       "add": "Trackers à ajouter",
       "edit": {
@@ -363,9 +376,15 @@
       "downloadPath": "Chemin des torrents incomplets",
       "downloadPathEnabled": "Utiliser un autre chemin pour les torrents incomplets",
       "name": "Nom de la catégorie",
+      "nameInvalid": "Un nom de catégorie ne peut pas contenir de backslash, commencer ou finir par un slash, ni contenir deux slashs consécutifs",
       "nameRequired": "Le nom de la catégorie est requis",
       "oldName": "Ancien nom de la catégorie",
       "savePath": "Répertoire de destination",
+      "shareLimits": {
+        "custom": "Personnalisé",
+        "invalid": "Doit être supérieur ou égal à 0",
+        "title": "Limites de partage"
+      },
       "title": {
         "create": "Créer une catégorie",
         "edit": "Modifier la catégorie"
@@ -464,6 +483,23 @@
       },
       "title": "Gestionnaire de plugins",
       "update": "Mettre à jour les plugins"
+    },
+    "preview": {
+      "add_error_item": "{name} : non ajouté ({reason})",
+      "add_error_priorities": "{name} : non ajouté, les priorités des fichiers n’ont pas été appliquées ({reason})",
+      "add_one": "Ajouter un",
+      "metadata": {
+        "pieces": "Morceaux",
+        "summary": "{selected} sur {total} sélectionné, {n} fichier | {selected} sur {total} sélectionnés, {n} fichiers",
+        "trackers": "Trackers",
+        "web_seeds": "Web seeds"
+      },
+      "retry": "Réessayer",
+      "tab": {
+        "content": "Contenu",
+        "options": "Options"
+      },
+      "timeout": "Délai d'attente dépassé lors de la récupération des métadonnées"
     },
     "renameTorrent": {
       "newName": "Nouveau nom",
@@ -646,6 +682,7 @@
     "side": {
       "bottom_actions": {
         "alt_speed": "(Dés)activer les vitesses alternatives",
+        "backend_status": "État du backend : {status}",
         "conn_status": "Statut de connexion : {status}",
         "dark_mode": " Mode clair | Mode sombre | Suivre les paramètres système",
         "dark_mode.dark": "Mode sombre",
@@ -663,6 +700,10 @@
         "download": "Vitesse de téléchargement",
         "title": "Vitesse actuelle",
         "upload": "Vitesse d'envoi"
+      },
+      "external_ip": {
+        "ip": "Adresse IP externe",
+        "location": "Localisation"
       },
       "filters": {
         "activeFilter": "{n} filtres actifs",
@@ -1294,10 +1335,12 @@
       "sidebar": {
         "ConnectionStats": "Afficher les statistiques de connexion",
         "CurrentSpeed": "Afficher la vitesse actuelle",
+        "ExternalIp": "Afficher l’adresse IP externe",
         "Filters": "Afficher les filtres",
         "FreeSpace": "Afficher l'espace libre",
         "isDrawerRight": "Menu latéral à droite",
         "PerformanceStats": "Afficher les statistiques de performance",
+        "Ratio": "Afficher le ratio global",
         "showFilters": {
           "allFiltersEnabled": "Tous les filtres activés",
           "category": "Catégorie",
@@ -1411,6 +1454,9 @@
     "network_error": {
       "action": "Recharger",
       "message": "Un erreur réseau est survenue"
+    },
+    "outdated_app": {
+      "action": "Recharger"
     },
     "qbit": {
       "not_supported": "Disponible uniquement pour qbit >= {version}"

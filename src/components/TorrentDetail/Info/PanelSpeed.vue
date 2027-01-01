@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import InfoBase from './InfoBase.vue'
 import RawNumberTooltip from '@/components/Core/RawNumberTooltip.vue'
 import { useI18nUtils, useNumberFormatter } from '@/composables'
+import { getSpeedLimit } from '@/helpers'
 import { useTorrentDetailStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -15,10 +16,10 @@ const { formatSpeed } = useNumberFormatter()
 const { properties } = storeToRefs(useTorrentDetailStore())
 
 const torrentValues = computed(() => [
-  { title: 'download_limit', value: props.torrent.dl_limit },
+  { title: 'download_limit', value: getSpeedLimit(props.torrent.dl_limit) },
   { title: 'download_speed', value: props.torrent.dlspeed },
   { title: 'avg_download_speed', value: properties.value?.dl_speed_avg ?? 0 },
-  { title: 'upload_limit', value: props.torrent.up_limit },
+  { title: 'upload_limit', value: getSpeedLimit(props.torrent.up_limit) },
   { title: 'upload_speed', value: props.torrent.upspeed },
   { title: 'avg_upload_speed', value: properties.value?.up_speed_avg ?? 0 },
   { title: 'global_speed', value: props.torrent.globalSpeed },

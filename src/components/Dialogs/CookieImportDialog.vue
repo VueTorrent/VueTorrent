@@ -42,9 +42,7 @@ const expirationDate = computed({
   set: value => {
     const date = new Date(formData.expirationDate * 1000)
     const newDate = new Date(value)
-    date.setFullYear(newDate.getFullYear())
-    date.setMonth(newDate.getMonth())
-    date.setDate(newDate.getDate())
+    date.setFullYear(newDate.getFullYear(), newDate.getMonth(), newDate.getDate())
     formData.expirationDate = date.getTime() / 1000
   },
 })
@@ -111,16 +109,28 @@ function readNetscape() {
 }
 
 function readHeader() {
-  return cookieString.value.split(';').map(cookie => {
-    const [name, value] = cookie.split('=')
-    return new Cookie({
-      domain: formData.domain,
-      path: formData.path,
-      name: name.trim(),
-      value: value.trim(),
-      expirationDate: formData.expirationDate,
-    })
-  })
+  const cookies: Cookie[] = []
+
+  for (const rawCookie of cookieString.value.split(';')) {
+    const separatorIndex = rawCookie.indexOf('=')
+    if (separatorIndex === -1) continue
+
+    const name = rawCookie.slice(0, separatorIndex).trim()
+    if (!name) continue
+
+    const value = rawCookie.slice(separatorIndex + 1).trim()
+    cookies.push(
+      new Cookie({
+        domain: formData.domain,
+        path: formData.path,
+        name,
+        value,
+        expirationDate: formData.expirationDate,
+      })
+    )
+  }
+
+  return cookies
 }
 
 async function submit() {

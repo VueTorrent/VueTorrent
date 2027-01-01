@@ -1,6 +1,6 @@
 import { createTestingPinia } from '@pinia/testing'
 import { defineStore, setActivePinia, storeToRefs } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ref } from 'vue'
 import { useTheme } from 'vuetify'
 import { type pptMetadataAmount, pptMetadataChip, pptMetadataText, propsData, propsMetadata } from './DashboardDefaults'
@@ -84,6 +84,23 @@ describe('propsMetadata color logic', () => {
         expect(color).toBe('')
       })
     }
+  })
+})
+
+describe('torrent ratio string', () => {
+  it('shows an infinite ratio (-1) as ∞ instead of -1.00', () => {
+    const ratioMetadata = propsMetadata[DashboardProperty.RATIO] as pptMetadataText
+
+    expect(ratioMetadata.props.value({ ratio: -1 } as Torrent)).toBe('∞')
+    expect(ratioMetadata.props.value({ ratio: 1.2 } as Torrent)).toBe('1.20')
+  })
+})
+
+describe('torrent speed limits', () => {
+  it.each([DashboardProperty.DOWNLOAD_LIMIT, DashboardProperty.UPLOAD_LIMIT])('%s: shows 0 and -1 (unlimited) as an infinite speed', prop => {
+    const { value } = (propsMetadata[prop] as any).props
+
+    expect([0, -1, 1000].map(limit => value({ dl_limit: limit, up_limit: limit }))).toEqual([Infinity, Infinity, 1000])
   })
 })
 
@@ -293,6 +310,25 @@ describe('DashboardDefaults Extended Coverage', () => {
         expect(meta.props.value(mockTorrentDefined)).toBe('formatted_duration_120_s')
         expect(formatDuration).toHaveBeenCalledWith(120, 's', 'mm:ss')
         expect(meta.props.value(mockTorrentUndefined)).toBe('???')
+      })
+
+      it('REANNOUNCE: value should keep the hours of a reannounce that is an hour or more away', async () => {
+        const actual = await vi.importActual<typeof import('@/helpers')>('@/helpers')
+        const mockedFormatDuration = vi.mocked(formatDuration)
+        const mockImplementation = mockedFormatDuration.getMockImplementation()!
+        mockedFormatDuration.mockImplementation(actual.formatDuration)
+        onTestFinished(() => void mockedFormatDuration.mockImplementation(mockImplementation))
+
+        const meta = propsMetadata[DashboardProperty.REANNOUNCE]
+        function value(reannounce: number) {
+          return meta.props.value({ reannounce } as unknown as Torrent)
+        }
+        expect(value(59)).toBe('00:59')
+        expect(value(3599)).toBe('59:59')
+        expect(value(3600)).toBe('1:00:00')
+        expect(value(5400)).toBe('1:30:00')
+        expect(value(36125)).toBe('10:02:05')
+        expect(value(90000)).toBe('25:00:00')
       })
 
       it('ROOT_PATH: value should handle defined and undefined rootPath', () => {

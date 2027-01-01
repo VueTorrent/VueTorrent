@@ -10,6 +10,8 @@ import qbit from '@/services/qbit'
 import type { FeedRule, FeedArticle, Feed } from '@/types/qbit/models'
 import type { RssArticle, RssFeed } from '@/types/vuetorrent'
 
+type ArticleListPosition = { feedId: string | undefined; page: number; scrollTop: number }
+
 export const useRssStore = defineStore(
   'rss',
   () => {
@@ -21,6 +23,7 @@ export const useRssStore = defineStore(
     const feeds = ref<RssFeed[]>([])
     const rules = ref<FeedRule[]>([])
     const lastView = ref('feeds')
+    const articleListPosition = ref<ArticleListPosition>({ feedId: undefined, page: 1, scrollTop: 0 })
 
     const _articleMap = reactive(new Map<string, RssArticle>())
     const _feednamesByArticle = reactive(new Map<string, string[]>())
@@ -249,6 +252,7 @@ export const useRssStore = defineStore(
       feeds,
       rules,
       lastView,
+      articleListPosition,
       filters,
       articles,
       filteredArticles,
@@ -280,6 +284,7 @@ export const useRssStore = defineStore(
         isFeedsLoaded.value = false
         isRulesLoaded.value = false
         lastView.value = 'feeds'
+        articleListPosition.value = { feedId: undefined, page: 1, scrollTop: 0 }
         filters.title = ''
         filters.unread = false
         pauseFeedTimer()
@@ -288,7 +293,7 @@ export const useRssStore = defineStore(
     }
   },
   {
-    persist: [{ storage: sessionStorage, omit: ['isFeedsLoaded', 'isRulesLoaded'] }],
+    persist: [{ storage: sessionStorage, omit: ['isFeedsLoaded', 'isRulesLoaded', 'articleListPosition'] }],
   }
 )
 
