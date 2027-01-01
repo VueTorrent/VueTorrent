@@ -23,7 +23,7 @@ export interface RawTorrent {
   completion_on: number
   /** Absolute path of torrent content (root path for multifile torrents, absolute file path for singlefile torrents) */
   content_path: string
-  /** Torrent download speed limit (bytes/s). -1 if unlimited. */
+  /** Torrent download speed limit (bytes/s). 0 if unlimited (before qBittorrent 4.5 also -1). */
   dl_limit: number
   /** Torrent download speed (bytes/s) */
   dlspeed: number
@@ -152,7 +152,7 @@ export interface RawTorrent {
   tracker: string
   /** The number of trackers registered for that torrent */
   trackers_count: number
-  /** Torrent upload speed limit (bytes/s). -1 if unlimited. */
+  /** Torrent upload speed limit (bytes/s). 0 if unlimited (before qBittorrent 4.5 also -1). */
   up_limit: number
   /** Amount of data uploaded */
   uploaded: number

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
+import { formatRatio, getColorFromName, getRatioColor, getTorrentStateColor, getTorrentStateValue } from './colors'
 import { TorrentState } from '@/constants/vuetorrent'
 
 test('helpers/colors/getColorFromName', () => {
@@ -17,6 +17,15 @@ test('helpers/colors/getRatioColor', () => {
   expect(getRatioColor(4.9)).toBe('text-ratio-good')
   expect(getRatioColor(5)).toBe('text-ratio-best')
   expect(getRatioColor(10)).toBe('text-ratio-best')
+  // -1 is qBittorrent's infinite ratio, not a bad one
+  expect(getRatioColor(-1)).toBe('text-ratio-best')
+})
+
+test('helpers/colors/formatRatio', () => {
+  expect(formatRatio(0)).toBe('0.00')
+  expect(formatRatio(1.2)).toBe('1.20')
+  expect(formatRatio(9999)).toBe('9999.00')
+  expect(formatRatio(-1)).toBe('∞')
 })
 
 test('helpers/colors/getTorrentStateColor', () => {

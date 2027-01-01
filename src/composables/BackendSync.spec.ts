@@ -10,6 +10,8 @@ vi.mock('@/services/backend', () => ({ backend: backendMock }))
 
 const useTestStore = defineStore('backend-sync-test', () => ({ items: ref<string[]>([]), other: ref(0) }))
 
+const useNullStore = defineStore('backend-sync-null-test', () => ({ color: ref<string | null>(null), local: ref('') }))
+
 const useSetStore = defineStore('backend-sync-set-test', () => ({ favourites: ref<Set<string>>(new Set()) }))
 
 function stored(state: Record<string, unknown>) {
@@ -74,6 +76,21 @@ describe('composables/BackendSync loadState', () => {
     expect(backendMock.set).not.toHaveBeenCalled()
 
     store.favourites = new Set(['name'])
+    await sync.saveState()
+    expect(backendMock.set).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not rewrite the saved record when it holds a null value', async () => {
+    stored({ color: null })
+    const store = useNullStore()
+    const sync = useBackendSync(store, 'key', { blacklist: ['local'] })
+
+    await sync.loadState()
+    store.local = 'only on this device'
+    await sync.saveState()
+    expect(backendMock.set).not.toHaveBeenCalled()
+
+    store.color = '#fff'
     await sync.saveState()
     expect(backendMock.set).toHaveBeenCalledTimes(1)
   })

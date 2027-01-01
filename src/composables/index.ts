@@ -12,6 +12,7 @@ import { createFileInput, createLinkInput } from './PreviewInput'
 import type { TorrentPreviewFileInput, TorrentPreviewInput, TorrentPreviewLinkInput, TorrentPreviewSettings, TorrentPreviewStatus } from './PreviewInput'
 import { useRelativeTime } from './RelativeTime'
 import { APP_BAR_CONTENT_HEIGHT, useSafeArea } from './SafeArea'
+import { useScaledPreference } from './ScaledPreference'
 import { useSearchQuery } from './SearchQuery'
 import { ServerDirectoryFetcher, useServerDirectoryFetcher } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
@@ -56,6 +57,7 @@ export {
   useNumberFormatter,
   useRelativeTime,
   useSafeArea,
+  useScaledPreference,
   useSearchQuery,
   useServerPathConfig,
   useShareLimitFormatter,

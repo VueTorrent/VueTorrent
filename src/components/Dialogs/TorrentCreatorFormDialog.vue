@@ -59,7 +59,7 @@ const pieceSizeOptions = computed(() => {
   return sizes
 })
 
-const paddedLimitRules = [(v: number) => !v || v < -1 || t('dialogs.torrentCreator.paddedFileSizeLimitRule')]
+const paddedLimitRules = [(v: number) => !v || v >= -1 || t('dialogs.torrentCreator.paddedFileSizeLimitRule')]
 
 function saveFields() {
   sourcePath.value?.saveValueToHistory()
@@ -73,7 +73,8 @@ function saveFields() {
 async function submit() {
   if (!isFormValid.value) return
 
-  await torrentCreatorStore.createTask(formData)
+  const limit = formData.paddedFileSizeLimit
+  await torrentCreatorStore.createTask({ ...formData, paddedFileSizeLimit: limit > 0 ? limit * 1024 : limit })
   saveFields()
 
   close()

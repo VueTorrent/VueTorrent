@@ -107,6 +107,13 @@ function sanitizeHtml(html?: string) {
   return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }).replaceAll('\n', '<br>')
 }
 
+function formatTaskDate(value?: number | string) {
+  if (!value) return t('common.NA')
+
+  // qBittorrent sends a timestamp in seconds since WebAPI 2.16.0, and a date string before
+  return dayjs(typeof value === 'number' ? value * 1000 : value).format(vueTorrentStore.dateFormat)
+}
+
 function goHome() {
   void router.push({ name: 'dashboard' })
 }
@@ -207,17 +214,17 @@ onBeforeUnmount(() => {
           </template>
           <template #[`item.timeAdded`]="{ value }">
             <div class="text-no-wrap">
-              {{ dayjs(value).format(vueTorrentStore.dateFormat) }}
+              {{ formatTaskDate(value) }}
             </div>
           </template>
           <template #[`item.timeFinished`]="{ value }">
             <div class="text-no-wrap">
-              {{ dayjs(value).format(vueTorrentStore.dateFormat) }}
+              {{ formatTaskDate(value) }}
             </div>
           </template>
           <template #[`item.timeStarted`]="{ value }">
             <div class="text-no-wrap">
-              {{ dayjs(value).format(vueTorrentStore.dateFormat) }}
+              {{ formatTaskDate(value) }}
             </div>
           </template>
           <template #[`item.trackers`]="{ value }">

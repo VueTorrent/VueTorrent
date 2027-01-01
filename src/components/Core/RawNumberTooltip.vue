@@ -16,7 +16,7 @@ const formattedValue = computed(() => formatRawNumber({ value: props.value, unit
 </script>
 
 <template>
-  <v-tooltip v-if="enableRawValueTooltips" :text="formattedValue" location="top">
+  <v-tooltip v-if="enableRawValueTooltips && value !== Infinity" :text="formattedValue" location="top">
     <template #activator="{ props: activatorProps }">
       <span v-bind="activatorProps" class="raw-number-tooltip" tabindex="0">
         <slot />

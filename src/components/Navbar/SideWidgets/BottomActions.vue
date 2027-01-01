@@ -4,6 +4,7 @@ import { toast } from 'vue3-toastify'
 import { useI18nUtils } from '@/composables'
 import { ConnectionStatus } from '@/constants/qbit'
 import { ThemeMode } from '@/constants/vuetorrent'
+import { backend } from '@/services/backend'
 import { useAppStore, useDialogStore, useMaindataStore, useVueTorrentStore } from '@/stores'
 
 const { t } = useI18nUtils()
@@ -54,6 +55,9 @@ const connectionStatusText = computed(() => {
   return t('navbar.side.bottom_actions.conn_status', { status: t(`constants.connectionStatus.${key}`) })
 })
 
+const backendStatusClass = computed(() => ({ pending: 'text-warning', success: 'text-success', fail: 'text-error' })[backend.status])
+const backendStatusText = computed(() => t('navbar.side.bottom_actions.backend_status', { status: t(`constants.backendStatus.${backend.status}`) }))
+
 const themeIcon = computed(() => {
   switch (vueTorrentStore.theme.mode) {
     case ThemeMode.DARK:
@@ -84,6 +88,10 @@ function openConnectionStatusDialog() {
   dialogStore.createDialog(defineAsyncComponent(() => import('@/components/Dialogs/ConnectionStatusDialog.vue')))
 }
 
+function openBackendStatusDialog() {
+  dialogStore.createDialog(defineAsyncComponent(() => import('@/components/Dialogs/BackendStatusDialog.vue')))
+}
+
 function openStatsDialog() {
   dialogStore.createDialog(defineAsyncComponent(() => import('@/components/Dialogs/StatsDialog.vue')))
 }
@@ -111,7 +119,7 @@ function openConfirmShutdownDialog() {
     <v-col class="d-flex justify-center">
       <v-tooltip :text="t('navbar.side.bottom_actions.logout')" location="top">
         <template #activator="{ props }">
-          <v-btn variant="plain" icon="mdi-exit-to-app" v-bind="props" @click="logout" />
+          <v-btn density="comfortable" variant="plain" icon="mdi-exit-to-app" v-bind="props" @click="logout" />
         </template>
       </v-tooltip>
     </v-col>
@@ -119,7 +127,7 @@ function openConfirmShutdownDialog() {
     <v-col class="d-flex justify-center">
       <v-tooltip :text="t('navbar.side.bottom_actions.statistics')" location="top">
         <template #activator="{ props }">
-          <v-btn variant="plain" icon="mdi-chart-bar" v-bind="props" @click="openStatsDialog" />
+          <v-btn density="comfortable" variant="plain" icon="mdi-chart-bar" v-bind="props" @click="openStatsDialog" />
         </template>
       </v-tooltip>
     </v-col>
@@ -128,6 +136,7 @@ function openConfirmShutdownDialog() {
       <v-tooltip :text="t('navbar.side.bottom_actions.alt_speed')" location="top">
         <template #activator="{ props }">
           <v-btn
+            density="comfortable"
             variant="plain"
             :color="isAltSpeedEnabled ? 'accent' : undefined"
             :icon="isAltSpeedEnabled ? 'mdi-speedometer-slow' : 'mdi-speedometer'"
@@ -140,7 +149,22 @@ function openConfirmShutdownDialog() {
     <v-col class="d-flex justify-center">
       <v-tooltip :text="connectionStatusText" location="top">
         <template #activator="{ props }">
-          <v-btn variant="plain" :icon="connectionStatusIcon" :class="connectionStatusClass" v-bind="props" @click="openConnectionStatusDialog" />
+          <v-btn density="comfortable" variant="plain" :icon="connectionStatusIcon" :class="connectionStatusClass" v-bind="props" @click="openConnectionStatusDialog" />
+        </template>
+      </v-tooltip>
+    </v-col>
+
+    <v-col class="d-flex justify-center">
+      <v-tooltip :text="backendStatusText" location="top">
+        <template #activator="{ props }">
+          <v-btn
+            density="comfortable"
+            variant="plain"
+            icon="mdi-database"
+            :aria-label="backendStatusText"
+            :class="backendStatusClass"
+            v-bind="props"
+            @click="openBackendStatusDialog" />
         </template>
       </v-tooltip>
     </v-col>
@@ -148,7 +172,7 @@ function openConfirmShutdownDialog() {
     <v-col class="d-flex justify-center">
       <v-tooltip :text="t('navbar.side.bottom_actions.dark_mode', vueTorrentStore.theme.mode)" location="top">
         <template #activator="{ props }">
-          <v-btn variant="plain" :icon="themeIcon" v-bind="props" @click="vueTorrentStore.toggleTheme()" />
+          <v-btn density="comfortable" variant="plain" :icon="themeIcon" v-bind="props" @click="vueTorrentStore.toggleTheme()" />
         </template>
       </v-tooltip>
     </v-col>

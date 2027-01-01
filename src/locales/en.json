@@ -40,6 +40,11 @@
       "if_added": "If added",
       "never": "Never"
     },
+    "backendStatus": {
+      "fail": "Unavailable",
+      "pending": "Checking",
+      "success": "Available"
+    },
     "bittorrentProtocols": {
       "tcp": "TCP",
       "tcp_utp": "TCP and μTP",
@@ -332,6 +337,12 @@
       "use_filename": "Rename torrent with filename",
       "use_filename_warning": "Warning: Adding multiple torrents at once with this option enabled may cause instability if you upload a very large number of files simultaneously."
     },
+    "backendStatus": {
+      "description": "Additional backend for improved experience that stores server-side settings",
+      "see_repo": "see the repo for more info",
+      "status": "Status",
+      "title": "vuetorrent-backend"
+    },
     "bulkEditTrackers": {
       "add": "Trackers to add",
       "edit": {
@@ -375,6 +386,7 @@
       "downloadPath": "Incomplete torrent path",
       "downloadPathEnabled": "Use another path for incomplete torrents",
       "name": "Category Name",
+      "nameExists": "A category with this name already exists",
       "nameInvalid": "A category name cannot contain a backslash, start or end with a slash, or have two slashes in a row",
       "nameRequired": "Category name is required",
       "oldName": "Old category name",
@@ -447,7 +459,9 @@
       "warnDelete": "Ticking this checkbox will delete everything contained in those torrents"
     },
     "importSettings": {
+      "backendError": "Failed to sync imported settings with the backend",
       "required": "Providing settings is required",
+      "storageError": "Failed to save imported settings to browser storage",
       "title": "Import Settings",
       "valid": "Please provide valid settings"
     },
@@ -693,6 +707,7 @@
     "side": {
       "bottom_actions": {
         "alt_speed": "Toggle alternative speed",
+        "backend_status": "Backend status: {status}",
         "conn_status": "Connection status: {status}",
         "dark_mode": "Light mode | Dark mode | Follow system settings",
         "dark_mode.dark": "Dark mode",
@@ -747,7 +762,8 @@
         }
       },
       "free_space": {
-        "free_space_on_disk": "Free space for default save path"
+        "free_space_on_disk": "Free space for default save path",
+        "global_ratio": "Global ratio"
       },
       "performance_stats": {
         "average_time_queue": "Average time in queue",
@@ -1335,13 +1351,13 @@
     },
     "vuetorrent": {
       "general": {
-        "check_new": "Check for new version",
         "brandColorDefault": "Use theme color",
+        "check_new": "Check for new version",
         "currentVersion": "Current Version",
-        "customBrandPreText": "Brand text - first half",
+        "customBrandPostColor": "Brand color - second half",
         "customBrandPostText": "Brand text - second half",
         "customBrandPreColor": "Brand color - first half",
-        "customBrandPostColor": "Brand color - second half",
+        "customBrandPreText": "Brand text - first half",
         "customTitle": "Custom title",
         "darkVariants": "Dark theme variant",
         "dateFormat": "Date Format",

@@ -4,7 +4,7 @@ import { DashboardProperty } from './DashboardProperty'
 import { DashboardPropertyType } from './DashboardPropertyType'
 import { QBIT_MAX_ETA } from './values'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
-import { formatDuration, formatEta, getDomainBody, getRatioColor, getTorrentStateColor } from '@/helpers'
+import { formatDuration, formatEta, formatRatio, getDomainBody, getRatioColor, getSpeedLimit, getTorrentStateColor } from '@/helpers'
 import { useTrackerStore, useVueTorrentStore } from '@/stores'
 import type { ChipColorKind } from '@/stores/chipColors'
 import { Torrent } from '@/types/vuetorrent'
@@ -371,7 +371,7 @@ export const propsMetadata: PropertyMetadata = {
     type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.DOWNLOAD_LIMIT]: {
-    props: { titleKey: 'torrent.properties.download_limit', value: t => t.dl_limit },
+    props: { titleKey: 'torrent.properties.download_limit', value: t => getSpeedLimit(t.dl_limit) },
     sortKey: 'dl_limit',
     type: DashboardPropertyType.SPEED
   },
@@ -506,7 +506,7 @@ export const propsMetadata: PropertyMetadata = {
   [DashboardProperty.RATIO]: {
     props: {
       titleKey: 'torrent.properties.ratio',
-      value: t => t.ratio.toFixed(2),
+      value: t => formatRatio(t.ratio),
       color: t => {
         const { enableRatioColors } = storeToRefs(useVueTorrentStore())
 
@@ -529,7 +529,8 @@ export const propsMetadata: PropertyMetadata = {
     qbitVersion: '5.0.0',
     props: {
       titleKey: 'torrent.properties.reannounce',
-      value: t => (t.reannounce ? formatDuration(t.reannounce, 's', 'mm:ss').toString() : '???')
+      // `mm` only holds the minutes within the hour, so the hours (days included) are written out
+      value: t => (t.reannounce ? formatDuration(t.reannounce, 's', t.reannounce >= 3600 ? `[${Math.floor(t.reannounce / 3600)}]:mm:ss` : 'mm:ss').toString() : '???')
     },
     sortKey: 'reannounce',
     type: DashboardPropertyType.TEXT
@@ -642,7 +643,7 @@ export const propsMetadata: PropertyMetadata = {
     type: DashboardPropertyType.TEXT
   },
   [DashboardProperty.UPLOAD_LIMIT]: {
-    props: { titleKey: 'torrent.properties.upload_limit', value: t => t.up_limit },
+    props: { titleKey: 'torrent.properties.upload_limit', value: t => getSpeedLimit(t.up_limit) },
     sortKey: 'up_limit',
     type: DashboardPropertyType.SPEED
   },

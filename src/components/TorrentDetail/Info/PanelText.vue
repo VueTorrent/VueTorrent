@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import InfoBase from './InfoBase.vue'
 import ColoredChip from '@/components/Core/ColoredChip.vue'
 import { useI18nUtils, useShareLimitFormatter } from '@/composables'
-import { formatEta } from '@/helpers'
+import { formatEta, formatRatio } from '@/helpers'
 import { useTorrentDetailStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
 
@@ -17,7 +17,7 @@ const { properties } = storeToRefs(useTorrentDetailStore())
 const torrentValues = computed(() => [
   { title: 'available_peers', value: props.torrent.available_peers },
   { title: 'available_seeds', value: props.torrent.available_seeds },
-  { title: 'ratio', value: props.torrent.ratio.toFixed(2) },
+  { title: 'ratio', value: formatRatio(props.torrent.ratio) },
   { title: 'ratio_limit', value: formatRatioLimit(props.torrent) },
   { title: 'num_leechs', value: props.torrent.num_leechs },
   { title: 'num_seeds', value: props.torrent.num_seeds },
