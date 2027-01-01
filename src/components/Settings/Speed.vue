@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
-import { useI18nUtils } from '@/composables'
+import { ref } from 'vue'
+import { useI18nUtils, useScaledPreference } from '@/composables'
 import { SchedulerDays } from '@/constants/qbit/AppPreferences'
 import { usePreferenceStore } from '@/stores'
 
@@ -21,23 +21,10 @@ const schedulerOptions = ref([
   { title: t('constants.scheduler.everySunday'), value: SchedulerDays.EVERY_SUNDAY },
 ])
 
-const upLimit = computed({
-  get: () => pref.value!.up_limit / 1024,
-  set: (value: number) => (pref.value!.up_limit = value * 1024),
-})
-const dlLimit = computed({
-  get: () => pref.value!.dl_limit / 1024,
-  set: (value: number) => (pref.value!.dl_limit = value * 1024),
-})
-
-const altUpLimit = computed({
-  get: () => pref.value!.alt_up_limit / 1024,
-  set: (value: number) => (pref.value!.alt_up_limit = value * 1024),
-})
-const altDlLimit = computed({
-  get: () => pref.value!.alt_dl_limit / 1024,
-  set: (value: number) => (pref.value!.alt_dl_limit = value * 1024),
-})
+const upLimit = useScaledPreference('up_limit')
+const dlLimit = useScaledPreference('dl_limit')
+const altUpLimit = useScaledPreference('alt_up_limit')
+const altDlLimit = useScaledPreference('alt_dl_limit')
 
 const hourRules = [(v: number) => (v >= 0 && v <= 23) || '0–23']
 const minRules = [(v: number) => (v >= 0 && v <= 59) || '0–59']
