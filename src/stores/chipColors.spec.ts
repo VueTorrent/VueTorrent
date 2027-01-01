@@ -24,6 +24,18 @@ vi.mock('./torrents', async () => {
   return { useTorrentStore: defineStore('torrents', () => ({ torrents: ref([]) })) }
 })
 
+vi.mock('./vuetorrent', async () => {
+  const { defineStore } = await import('pinia')
+  return {
+    useVueTorrentStore: defineStore('vuetorrent', () => ({
+      renameTagFavourite: vi.fn(),
+      removeTagFavourites: vi.fn(),
+      renameCategoryFavourite: vi.fn(),
+      removeCategoryFavourites: vi.fn(),
+    })),
+  }
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.getTorrents.mockResolvedValue([])

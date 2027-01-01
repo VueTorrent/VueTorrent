@@ -1,15 +1,19 @@
-<script setup lang="ts" generic="T">
+<script setup lang="ts" generic="T extends string | number | null">
 import { vOnLongPress } from '@vueuse/components'
 import { computed } from 'vue'
 import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
+import PinButton from '@/components/Core/PinButton.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType } from '@/constants/vuetorrent'
-import { arrayRemove } from '@/helpers'
+import { arrayRemove, filterOutPinnedCopies, type PinnedSectionFlags, toSourceValue } from '@/helpers'
 import type { ColoredItem } from '@/stores/chipColors'
 
-type Item = {
+type Item = PinnedSectionFlags<T> & {
+  /** Shows a button to pin the item. */
+  pin?: { pinned: boolean; toggle: () => void }
   title: string
-  value: T
+  /** A number for pinned copies. */
+  value: T | number
   /** Set when the value is implicitly included or excluded through `source`, e.g. a parent category. */
   inherited?: { state: FilterState.INCLUDED | FilterState.EXCLUDED; source: string }
   tooltip?: string
@@ -17,7 +21,7 @@ type Item = {
   coloredItem?: ColoredItem
 }
 
-defineProps<{
+const props = defineProps<{
   title: string
   items: Item[]
   filterType?: FilterType
@@ -35,6 +39,11 @@ const { t } = useI18nUtils()
 
 const filterCount = computed(() => includeValues.value.length + excludeValues.value.length)
 
+/** The filtered value, which pinned copies hold apart from their own. */
+function getFilterValue(item: Item) {
+  return toSourceValue(props.items, item.value)
+}
+
 function getValueState(value: T) {
   if (includeValues.value.includes(value)) {
     return FilterState.INCLUDED
@@ -46,11 +55,11 @@ function getValueState(value: T) {
 }
 
 function getInherited(item: Item) {
-  return getValueState(item.value) === FilterState.DISABLED ? item.inherited : undefined
+  return getValueState(getFilterValue(item)) === FilterState.DISABLED ? item.inherited : undefined
 }
 
 function getDisplayedState(item: Item) {
-  const state = getValueState(item.value)
+  const state = getValueState(getFilterValue(item))
   return state === FilterState.DISABLED ? (getInherited(item)?.state ?? state) : state
 }
 
@@ -109,11 +118,11 @@ function disableFilter(value: T) {
 }
 
 /** The autocomplete changes its selection with the keyboard (Backspace, Delete, Enter). The clicks are handled by `toggleValue`. */
-function onSelectionChange(values: T[]) {
+function onSelectionChange(values: (T | number)[]) {
   const selected = [...includeValues.value, ...excludeValues.value]
 
   selected.filter(value => !values.includes(value)).forEach(disableFilter)
-  values.filter(value => !selected.includes(value)).forEach(toggleValue)
+  values.filter(value => !selected.some(other => other === value)).forEach(value => toggleValue(toSourceValue(props.items, value)))
 }
 </script>
 
@@ -126,6 +135,7 @@ function onSelectionChange(values: T[]) {
     <v-autocomplete
       :model-value="[...includeValues, ...excludeValues]"
       :items="items"
+      :custom-filter="filterOutPinnedCopies"
       :placeholder="t('navbar.side.filters.disabled')"
       bg-color="secondary"
       :class="['text-accent pt-1', { 'has-color-icons': items.some(item => item.coloredItem?.name) }]"
@@ -164,13 +174,14 @@ function onSelectionChange(values: T[]) {
         </span>
       </template>
       <template #item="{ item, props: itemProps }">
+        <v-divider v-if="item.isFirstPinned" thickness="3" />
         <v-list-item
-          v-on-long-press="() => disableFilter(item.value)"
+          v-on-long-press="() => disableFilter(getFilterValue(item))"
           v-bind="{ ...itemProps, onClick: undefined }"
           data-custom-context-menu
           :class="[getClassColor(item), { 'inherited-state': getInherited(item) }]"
-          @click="toggleValue(item.value)"
-          @contextmenu="disableFilter(item.value)">
+          @click="toggleValue(getFilterValue(item))"
+          @contextmenu="disableFilter(getFilterValue(item))">
           <template #prepend>
             <v-icon :icon="getIcon(item)" :title="getInheritedLabel(item)" :aria-label="getInheritedLabel(item)" />
             <ChipColorIcon v-if="item.coloredItem" v-bind="item.coloredItem" :class="['ml-2', { 'color-icon-placeholder': !item.coloredItem.name }]" />
@@ -179,7 +190,11 @@ function onSelectionChange(values: T[]) {
             {{ item.title }}
             <v-tooltip v-if="item.tooltip" activator="parent" location="right" :text="item.tooltip" />
           </template>
+          <template v-if="item.pin" #append>
+            <PinButton :pinned="item.pin.pinned" @toggle="item.pin.toggle()" />
+          </template>
         </v-list-item>
+        <v-divider v-if="item.isLastPinned" thickness="3" />
       </template>
     </v-autocomplete>
   </v-list-item>

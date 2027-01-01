@@ -5,8 +5,8 @@ import FilterSelectMulti from './FilterSelectMulti.vue'
 import FilterSelectSingle from './FilterSelectSingle.vue'
 import { useI18nUtils } from '@/composables'
 import { FilterState, FilterType, TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
-import { comparators, formatCategoryCount, resolveCategoryRule } from '@/helpers'
-import { useAppStore, useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore } from '@/stores'
+import { addPinnedSection, comparators, formatCategoryCount, resolveCategoryRule, sortPinnedFirst } from '@/helpers'
+import { useAppStore, useCategoryStore, useTagStore, useTorrentStore, useTrackerStore, useSidebarStore, useVueTorrentStore } from '@/stores'
 import type { CategoryNode } from '@/types/vuetorrent'
 
 const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
@@ -28,6 +28,7 @@ const {
 } = storeToRefs(useTorrentStore())
 const { hostnameTrackers } = storeToRefs(useTrackerStore())
 const { filters } = storeToRefs(useSidebarStore())
+const vueTorrentStore = useVueTorrentStore()
 const appStore = useAppStore()
 
 const statuses = computed(() =>
@@ -55,6 +56,7 @@ function getCategoryItem(node: CategoryNode) {
     title: `${node.name} (${formatCategoryCount(node)})`,
     value: node.name,
     coloredItem: { kind: 'category' as const, name: node.name },
+    pin: { pinned: vueTorrentStore.isCategoryFavourite(node.name), toggle: () => vueTorrentStore.toggleCategoryFavourite(node.name) },
     inherited: getInheritedCategoryState(node.name),
     tooltip: hasChildren ? t('navbar.side.filters.category.countTooltip', { own: node.ownCount, total: node.totalCount }) : undefined,
   }
@@ -66,7 +68,7 @@ const categories = computed(() => [
     value: '',
     coloredItem: { kind: 'category' as const, name: '' },
   },
-  ...categoryNodes.value.map(getCategoryItem),
+  ...addPinnedSection(categoryNodes.value.map(getCategoryItem), item => item.pin.pinned),
 ])
 
 const tags = computed(() => [
@@ -75,9 +77,17 @@ const tags = computed(() => [
     value: null,
     coloredItem: { kind: 'tag' as const, name: '' },
   },
-  ..._tags.value
-    .map(tag => ({ title: `${tag} (${torrentsByTag.value[tag] ?? 0})`, value: tag, coloredItem: { kind: 'tag' as const, name: tag } }))
-    .sort((a, b) => comparators.text.asc(a.value, b.value)),
+  ...sortPinnedFirst(
+    _tags.value
+      .map(tag => ({
+        title: `${tag} (${torrentsByTag.value[tag] ?? 0})`,
+        value: tag,
+        coloredItem: { kind: 'tag' as const, name: tag },
+        pin: { pinned: vueTorrentStore.isTagFavourite(tag), toggle: () => vueTorrentStore.toggleTagFavourite(tag) },
+      }))
+      .sort((a, b) => comparators.text.asc(a.value, b.value)),
+    item => item.pin.pinned
+  ),
 ])
 
 const trackers = computed(() => [
