@@ -32,6 +32,11 @@ function getNodeColor(node: TreeNode) {
   return showProgress.value && node.progress === 1 ? 'green' : ''
 }
 
+/** qBittorrent reports -1 when it has no piece availability, e.g. for a seeding torrent */
+function formatAvailability(availability: number) {
+  return availability < 0 ? t('common.NA') : formatPercent(availability)
+}
+
 function getNodeDeepCount(node: TreeNode) {
   const [folderCount, fileCount] = node.deepCount
 
@@ -48,7 +53,7 @@ function getNodeDeepCount(node: TreeNode) {
 </script>
 
 <template>
-  <div class="d-flex flex-column py-2 pr-3" :title="showProgress ? `${formatPercent(props.node.progress)} / ${formatPercent(props.node.availability)}` : undefined">
+  <div class="d-flex flex-column py-2 pr-3" :title="showProgress ? `${formatPercent(props.node.progress)} / ${formatAvailability(props.node.availability)}` : undefined">
     <div class="d-flex">
       <!-- Selection checkbox -->
       <div class="d-flex align-center cursor-pointer" @click.stop="tree.toggleSelection(node)">
