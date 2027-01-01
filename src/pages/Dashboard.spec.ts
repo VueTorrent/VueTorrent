@@ -2,12 +2,13 @@ import { createTestingPinia } from '@pinia/testing'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { h, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import Dashboard from './Dashboard.vue'
 import { TorrentState } from '@/constants/qbit'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useDashboardStore, useTorrentStore, useVueTorrentStore } from '@/stores'
+import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RawQbitTorrent } from '@/types/qbit/models'
 
 function mountApp() {
@@ -81,5 +82,34 @@ describe('Dashboard table pinning', () => {
     settings.$reset()
     await nextTick()
     expect(app.find(pinned).exists()).toBe(false)
+  })
+})
+
+describe('Dashboard shortcuts', () => {
+  async function pressShortcuts(target: HTMLElement) {
+    const push = vi.fn()
+    vi.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>)
+    mountApp()
+    await syncTorrents('a', 'b')
+    useDashboardStore().selectTorrents('a', 'b')
+    const createDialog = vi.spyOn(useDialogStore(), 'createDialog').mockReturnValue('')
+
+    document.body.append(target)
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))
+    target.remove()
+    return { push, createDialog }
+  }
+
+  test('open the search page and the delete dialog', async () => {
+    const { push, createDialog } = await pressShortcuts(document.createElement('div'))
+    expect(push).toHaveBeenCalledExactlyOnceWith({ name: 'searchEngine' })
+    expect(createDialog).toHaveBeenCalledExactlyOnceWith(expect.anything(), { hashes: ['a', 'b'] })
+  })
+
+  test('are ignored while typing in a text field', async () => {
+    const { push, createDialog } = await pressShortcuts(document.createElement('input'))
+    expect(push).not.toHaveBeenCalled()
+    expect(createDialog).not.toHaveBeenCalled()
   })
 })

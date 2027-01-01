@@ -4,8 +4,8 @@ import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { isValidCategoryName } from '@/helpers'
-import { useAppStore, useCategoryStore } from '@/stores'
+import { isValidCategoryName, joinPath, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
+import { useAppStore, useCategoryStore, usePreferenceStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 import { ShareLimitActionString, ShareLimitsModeString } from '@/types/vuetorrent'
 
@@ -29,6 +29,7 @@ const emit = defineEmits<{
 const { t } = useI18nUtils()
 const appStore = useAppStore()
 const categoryStore = useCategoryStore()
+const preferenceStore = usePreferenceStore()
 const { isOpened } = useDialog(props.guid)
 
 const isFormValid = ref(false)
@@ -50,6 +51,37 @@ const formData = reactive<Category>({
 })
 
 const supportsShareLimits = computed(() => appStore.isWebApiVersionAtLeast(CATEGORY_SHARE_LIMITS_WEBAPI_VERSION))
+
+/**
+ * The save path qBittorrent uses if the category has none of its own.
+ * @since WebAPI >= v2.9.0 (qBittorrent 4.6.0)
+ */
+const savePathPlaceholder = computed(() => {
+  const defaultSavePath = preferenceStore.preferences?.save_path
+  const name = formData.name
+  if (!categoryStore.subcategoriesEnabled || !defaultSavePath || !isValidCategoryName(name)) return
+  if (name === '') return defaultSavePath
+
+  const platform = appStore.buildInfo?.platform
+  const separator = platform === 'windows' ? '\\' : '/'
+  const rules = resolveFolderNameRules(appStore.isWebApiVersionAtLeast)
+  function toFolderName(segment: string) {
+    return toServerFolderName(segment, rules, platform)
+  }
+
+  const path = appStore.isWebApiVersionAtLeast(SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION)
+    ? resolveCategorySavePath(
+        name,
+        // The edited category's stored path must not show up once the field is cleared.
+        ancestor => (ancestor === name ? undefined : categoryStore.getCategoryFromName(ancestor)?.savePath),
+        defaultSavePath,
+        toFolderName
+      )
+    : joinPath(defaultSavePath, name.split('/').map(toFolderName).join('/'), separator)
+
+  // Stored category paths use `/` on every platform.
+  return platform === 'windows' ? path.replaceAll('/', separator) : path
+})
 
 type LimitField = { type: LimitType; value: number }
 const ratioLimit = reactive<LimitField>({ type: 'global', value: 1 })
@@ -167,11 +199,14 @@ onBeforeMount(() => {
           <v-text-field v-model="formData.name" :rules="nameRules" :autofocus="!initialCategory" :disabled="isNameLocked" :label="$t('dialogs.category.name')" />
           <server-path-field
             ref="savePathField"
-            v-model="formData.savePath"
+            :model-value="formData.savePath || undefined"
             :history-key="HistoryKey.TORRENT_PATH"
             :mode="PathSelectionMode.DIRECTORY"
             :title="t('dialogs.category.savePath')"
-            hide-details>
+            :placeholder="savePathPlaceholder"
+            persistent-placeholder
+            hide-details
+            @update:model-value="formData.savePath = $event ?? ''">
             <template #prepend>
               <v-icon color="accent">mdi-content-save</v-icon>
             </template>

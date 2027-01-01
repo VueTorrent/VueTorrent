@@ -454,7 +454,9 @@
       "warnDelete": "Ticking this checkbox will delete everything contained in those torrents"
     },
     "importSettings": {
+      "backendError": "Failed to sync imported settings with the backend",
       "required": "Providing settings is required",
+      "storageError": "Failed to save imported settings to browser storage",
       "title": "Import Settings",
       "valid": "Please provide valid settings"
     },

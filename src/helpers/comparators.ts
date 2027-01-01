@@ -34,6 +34,16 @@ function _isObjectEqual(a: any, b: any, recurseCount: number = 0) {
     return true
   }
 
+  // Maps have no own enumerable keys either, so the key comparison below would call
+  // any two Maps (or a Map and `{}`) equal regardless of their entries.
+  if (a instanceof Map || b instanceof Map) {
+    if (!(a instanceof Map) || !(b instanceof Map) || a.size !== b.size) return false
+    for (const [key, value] of a) {
+      if (!b.has(key) || !_isObjectEqual(value, b.get(key), recurseCount + 1)) return false
+    }
+    return true
+  }
+
   const keysA = Object.keys(a)
   const keysB = Object.keys(b)
   if (keysA.length !== keysB.length) return false
@@ -75,17 +85,14 @@ const comparators = {
 
       if (i % 2 === 1) {
         const diff = +as[i] - +bs[i]
-        if (diff !== 0 && !Number.isNaN(diff)) return diff
-        if (Number.isNaN(diff)) {
-          // Both chunks overflow to Infinity, so Infinity - Infinity is NaN.
-          // Compare the exact integer values instead: stripped of leading
-          // zeros, a longer chunk is larger, and equal lengths compare
-          // lexicographically.
-          const aNum = as[i].replace(/^0+/, '')
-          const bNum = bs[i].replace(/^0+/, '')
-          if (aNum.length !== bNum.length) return aNum.length - bNum.length
-          if (aNum !== bNum) return aNum < bNum ? -1 : 1
-        }
+        if (diff) return diff
+
+        // Distinct integers can round to the same Number or both overflow to Infinity.
+        // Compare their significant digits before letting a later chunk decide.
+        const aNum = as[i].replace(/^0+/, '')
+        const bNum = bs[i].replace(/^0+/, '')
+        if (aNum.length !== bNum.length) return aNum.length - bNum.length
+        if (aNum !== bNum) return aNum < bNum ? -1 : 1
       } else {
         const diff = as[i].localeCompare(bs[i])
         if (diff !== 0) return diff

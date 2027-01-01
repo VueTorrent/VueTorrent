@@ -101,4 +101,34 @@ describe('Dialogs/CookieImportDialog.vue header format', () => {
     const [[[cookie]]] = mocks.setCookies.mock.calls as unknown as [[[{ expirationDate: number }]]]
     expect(new Date(cookie.expirationDate * 1000).toDateString()).toBe('Wed Feb 10 2027')
   })
+
+  test('preserves = characters in cookie values', async () => {
+    wrapper = mountDialog()
+    await flushPromises()
+
+    wrapper.findComponent({ name: 'VSelect' }).vm.$emit('update:modelValue', 2)
+    wrapper.findComponent({ name: 'VTextarea' }).vm.$emit('update:modelValue', 'token=abc=def==; session=xyz')
+    await flushPromises()
+    await submit()
+
+    expect(mocks.setCookies).toHaveBeenCalledExactlyOnceWith([
+      { domain: '', path: '', name: 'token', value: 'abc=def==', expirationDate: 0 },
+      { domain: '', path: '', name: 'session', value: 'xyz', expirationDate: 0 },
+    ])
+  })
+
+  test('ignores trailing and empty semicolon-separated entries', async () => {
+    wrapper = mountDialog()
+    await flushPromises()
+
+    wrapper.findComponent({ name: 'VSelect' }).vm.$emit('update:modelValue', 2)
+    wrapper.findComponent({ name: 'VTextarea' }).vm.$emit('update:modelValue', 'session=abc123; ; empty=;')
+    await flushPromises()
+    await submit()
+
+    expect(mocks.setCookies).toHaveBeenCalledExactlyOnceWith([
+      { domain: '', path: '', name: 'session', value: 'abc123', expirationDate: 0 },
+      { domain: '', path: '', name: 'empty', value: '', expirationDate: 0 },
+    ])
+  })
 })

@@ -105,6 +105,15 @@ describe('helpers/comparators', () => {
       expect(comparators.textWithNumbers.asc('file1', 'file1')).toBe(0)
     })
 
+    test('distinct numeric chunks that round to the same Number take precedence over later chunks', () => {
+      const smaller = 'file9007199254740992-part10'
+      const larger = 'file9007199254740993-part2'
+
+      expect(comparators.textWithNumbers.asc(smaller, larger)).toBeLessThan(0)
+      expect(comparators.textWithNumbers.desc(smaller, larger)).toBeGreaterThan(0)
+      expect(comparators.textWithNumbers.asc('file9999999999999999', 'file10000000000000000')).toBeLessThan(0)
+    })
+
     test('numeric chunks too large for a float do not produce NaN', () => {
       const nines = '9'.repeat(309)
       const eights = '8'.repeat(309)
@@ -255,6 +264,43 @@ describe('helpers/comparators', () => {
       const b = { favourites: new Set(['size']) }
       expect(isObjectEqual(a, b)).toBe(false)
       expect(isObjectEqual(a, { favourites: new Set(['name', 'size']) })).toBe(false)
+    })
+
+    test('maps with the same entries', () => {
+      const a = {
+        filters: new Map([
+          ['name', 'size'],
+          ['order', 'asc'],
+        ]),
+      }
+      const b = {
+        filters: new Map([
+          ['order', 'asc'],
+          ['name', 'size'],
+        ]),
+      }
+      expect(isObjectEqual(a, b)).toBe(true)
+    })
+
+    test('maps with different entries', () => {
+      const a = { filters: new Map([['name', 'size']]) }
+      expect(isObjectEqual(a, { filters: new Map([['name', 'date']]) })).toBe(false)
+      expect(isObjectEqual(a, { filters: new Map([['other', 'size']]) })).toBe(false)
+      expect(
+        isObjectEqual(a, {
+          filters: new Map([
+            ['name', 'size'],
+            ['order', 'asc'],
+          ]),
+        })
+      ).toBe(false)
+    })
+
+    test('map against a plain object or a set', () => {
+      // A Map has no own enumerable keys, so the key comparison alone would call it equal to `{}` or a Set
+      expect(isObjectEqual({ filters: new Map([['name', 'size']]) }, { filters: {} })).toBe(false)
+      expect(isObjectEqual({ filters: {} }, { filters: new Map([['name', 'size']]) })).toBe(false)
+      expect(isObjectEqual({ filters: new Map() }, { filters: new Set() })).toBe(false)
     })
 
     test('set against a plain object', () => {
