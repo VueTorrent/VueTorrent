@@ -34,6 +34,16 @@ function _isObjectEqual(a: any, b: any, recurseCount: number = 0) {
     return true
   }
 
+  // Maps have no own enumerable keys either, so the key comparison below would call
+  // any two Maps (or a Map and `{}`) equal regardless of their entries.
+  if (a instanceof Map || b instanceof Map) {
+    if (!(a instanceof Map) || !(b instanceof Map) || a.size !== b.size) return false
+    for (const [key, value] of a) {
+      if (!b.has(key) || !_isObjectEqual(value, b.get(key), recurseCount + 1)) return false
+    }
+    return true
+  }
+
   const keysA = Object.keys(a)
   const keysB = Object.keys(b)
   if (keysA.length !== keysB.length) return false
