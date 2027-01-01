@@ -6,13 +6,31 @@ import { FilePriority } from '@/constants/qbit'
 import { doesCommand } from '@/helpers'
 import { FileTreeSource, RightClickMenuEntryType, RightClickProperties, TreeNode } from '@/types/vuetorrent'
 
+export type DownloadStatusFilter = 'all' | 'completed' | 'partial' | 'notDownloaded'
+
+export function matchesDownloadStatus(file: Pick<FileTreeSource, 'progress'>, status: DownloadStatusFilter) {
+  const progress = file.progress ?? 0
+  switch (status) {
+    case 'completed':
+      return progress >= 1
+    case 'partial':
+      return progress > 0 && progress < 1
+    case 'notDownloaded':
+      return progress === 0
+    default:
+      return true
+  }
+}
+
 export interface UseFileTreeOptions {
   onSetPriority: (ids: number[], priority: FilePriority) => void | Promise<void>
 }
 
 export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: UseFileTreeOptions) {
   const filter = shallowRef('')
-  const { results: filteredFiles } = useSearchQuery(files, filter, item => item.name)
+  const downloadStatusFilter = shallowRef<DownloadStatusFilter>('all')
+  const { results: nameFilteredFiles } = useSearchQuery(files, filter, item => item.name)
+  const filteredFiles = computed(() => nameFilteredFiles.value.filter(file => matchesDownloadStatus(file, downloadStatusFilter.value)))
   const openedItems = shallowRef(new Set(['']))
   const { tree, flatTree } = useFileTreeBuilder(filteredFiles, openedItems)
   const internalSelection = shallowRef<Set<string>>(new Set())
@@ -96,6 +114,7 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
   function reset() {
     internalSelection.value = new Set()
     filter.value = ''
+    downloadStatusFilter.value = 'all'
     openedItems.value = new Set([''])
     rightClickProperties.target = ''
     rightClickProperties.isVisible = false
@@ -105,6 +124,7 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
   return {
     getFiles,
     filter,
+    downloadStatusFilter,
     filteredFiles,
     openedItems,
     tree,

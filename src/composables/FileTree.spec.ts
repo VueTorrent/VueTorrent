@@ -170,3 +170,51 @@ describe('useFileTree', () => {
     expect(tree.rightClickProperties.isVisible).toBe(false)
   })
 })
+
+describe('useFileTree download status filter', () => {
+  const files: FileTreeSource[] = [
+    { index: 0, name: 'done.bin', size: 10, priority: FilePriority.NORMAL, progress: 1 },
+    { index: 1, name: 'half.bin', size: 10, priority: FilePriority.NORMAL, progress: 0.5 },
+    { index: 2, name: 'none.bin', size: 10, priority: FilePriority.NORMAL, progress: 0 },
+    { index: 3, name: 'unknown.bin', size: 10, priority: FilePriority.NORMAL },
+  ]
+
+  it('shows every file when no download status is selected', async () => {
+    const { tree } = await setup(files)
+    expect(tree.filteredFiles.value.map(file => file.name)).toEqual(['done.bin', 'half.bin', 'none.bin', 'unknown.bin'])
+  })
+
+  it('keeps only completed files', async () => {
+    const { tree } = await setup(files)
+    tree.downloadStatusFilter.value = 'completed'
+    await nextTick()
+    expect(tree.filteredFiles.value.map(file => file.name)).toEqual(['done.bin'])
+  })
+
+  it('keeps only partially downloaded files', async () => {
+    const { tree } = await setup(files)
+    tree.downloadStatusFilter.value = 'partial'
+    await nextTick()
+    expect(tree.filteredFiles.value.map(file => file.name)).toEqual(['half.bin'])
+  })
+
+  it('treats files without progress as not downloaded', async () => {
+    const { tree } = await setup(files)
+    tree.downloadStatusFilter.value = 'notDownloaded'
+    await nextTick()
+    expect(tree.filteredFiles.value.map(file => file.name)).toEqual(['none.bin', 'unknown.bin'])
+  })
+
+  it('combines the download status with the name filter and clears it on reset', async () => {
+    const { tree } = await setup(files)
+    tree.downloadStatusFilter.value = 'notDownloaded'
+    tree.filter.value = 'none'
+    await nextTick()
+    expect(tree.filteredFiles.value.map(file => file.name)).toEqual(['none.bin'])
+
+    tree.reset()
+    await nextTick()
+    expect(tree.downloadStatusFilter.value).toBe('all')
+    expect(tree.filteredFiles.value).toHaveLength(4)
+  })
+})
