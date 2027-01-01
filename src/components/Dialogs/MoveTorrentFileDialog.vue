@@ -2,6 +2,7 @@
 import { nextTick, onBeforeMount, reactive, ref } from 'vue'
 import { VForm } from 'vuetify/components/VForm'
 import { useDialog, useI18nUtils } from '@/composables'
+import { splitExt } from '@/helpers'
 import { useContentStore } from '@/stores'
 
 const props = defineProps<{
@@ -48,10 +49,10 @@ onBeforeMount(() => {
     void nextTick(() => input.value?.select())
   } else {
     const startIndex = formData.newName.lastIndexOf('/')
-    const endIndex = formData.newName.lastIndexOf('.')
+    const endIndex = splitExt(formData.newName)[0].length
 
     void nextTick(() => {
-      input.value?.setSelectionRange(startIndex + 1, endIndex == -1 ? formData.newName.length : endIndex)
+      input.value?.setSelectionRange(startIndex + 1, endIndex)
     })
   }
 })
