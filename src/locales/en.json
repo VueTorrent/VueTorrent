@@ -1622,7 +1622,9 @@
         "file": "Rename",
         "folder": "Rename folder"
       },
-      "rootNode": "(Root)"
+      "rootNode": "(Root)",
+      "sort_by_name": "Sort by name",
+      "sort_by_size": "Sort by size"
     },
     "error": {
       "content": "The torrent you are trying to access does not exist.",

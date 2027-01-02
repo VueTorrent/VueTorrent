@@ -6,16 +6,16 @@ function getEmptyRoot() {
   return new TreeFolder('(root)', '')
 }
 
-function compareNodes(a: TreeNode, b: TreeNode) {
+function compareNodes(a: TreeNode, b: TreeNode, sortBySize: boolean) {
   if (a.type === 'folder' && b.type === 'file') return -1
   if (a.type === 'file' && b.type === 'folder') return 1
-  return comparators.textWithNumbers.asc(a.name, b.name)
+  return (sortBySize && comparators.numeric.desc(a.size, b.size)) || comparators.textWithNumbers.asc(a.name, b.name)
 }
 
-function sortChildren(folder: TreeFolder) {
-  folder.children.sort(compareNodes)
+function sortChildren(folder: TreeFolder, sortBySize: boolean) {
+  folder.children.sort((a, b) => compareNodes(a, b, sortBySize))
   folder.children.forEach(child => {
-    if (child.type === 'folder') sortChildren(child)
+    if (child.type === 'folder') sortChildren(child, sortBySize)
   })
 }
 
@@ -25,7 +25,7 @@ export const fileTreeNodeAccessors = {
   getChildren: (node: TreeNode) => (node.type === 'folder' ? node.children : []),
 }
 
-export function useFileTreeBuilder(items: MaybeRefOrGetter<FileTreeSource[]>, openedItems: MaybeRefOrGetter<Set<string>>) {
+export function useFileTreeBuilder(items: MaybeRefOrGetter<FileTreeSource[]>, openedItems: MaybeRefOrGetter<Set<string>>, sortBySize: MaybeRefOrGetter<boolean> = false) {
   const tree = shallowRef(getEmptyRoot())
 
   const rows = computed(() => flattenTree<TreeNode>([tree.value], { ...fileTreeNodeAccessors, isExpanded: key => toValue(openedItems).has(key) }))
@@ -62,10 +62,10 @@ export function useFileTreeBuilder(items: MaybeRefOrGetter<FileTreeSource[]>, op
       }, '')
     }
 
-    sortChildren(rootNode)
-    tree.value = rootNode
-
+    // Folder sizes are only known once the cache is built
     rootNode.buildCache()
+    sortChildren(rootNode, toValue(sortBySize))
+    tree.value = rootNode
   }
 
   watchEffect(() => {

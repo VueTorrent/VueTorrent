@@ -14,7 +14,8 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
   const filter = shallowRef('')
   const { results: filteredFiles } = useSearchQuery(files, filter, item => item.name)
   const openedItems = shallowRef(new Set(['']))
-  const { tree, flatTree } = useFileTreeBuilder(filteredFiles, openedItems)
+  const sortBySize = shallowRef(false)
+  const { tree, flatTree } = useFileTreeBuilder(filteredFiles, openedItems, sortBySize)
   const internalSelection = shallowRef<Set<string>>(new Set())
   const rightClickProperties = reactive<RightClickProperties>({
     target: '',
@@ -106,6 +107,7 @@ export function useFileTree(files: MaybeRefOrGetter<FileTreeSource[]>, options: 
     getFiles,
     filter,
     filteredFiles,
+    sortBySize,
     openedItems,
     tree,
     flatTree,
