@@ -34,6 +34,22 @@ describe('useFileTree', () => {
     expect(tree.flatTree.value).toHaveLength(2)
   })
 
+  it('lists the largest folders and files first when sorted by size', async () => {
+    const { tree } = await setup([
+      { index: 0, name: 'small.txt', size: 1, priority: FilePriority.NORMAL },
+      { index: 1, name: 'big 10.txt', size: 9, priority: FilePriority.NORMAL },
+      { index: 2, name: 'big 2.txt', size: 9, priority: FilePriority.NORMAL },
+      { index: 3, name: 'adir/a.txt', size: 2, priority: FilePriority.NORMAL },
+      { index: 4, name: 'bdir/a.txt', size: 2, priority: FilePriority.NORMAL },
+      { index: 5, name: 'bdir/b.txt', size: 3, priority: FilePriority.NORMAL },
+    ])
+    tree.expandAll()
+    tree.sortBySize.value = true
+    await nextTick()
+
+    expect(tree.flatTree.value.map(node => node.fullName)).toEqual(['', 'bdir', 'bdir/b.txt', 'bdir/a.txt', 'adir', 'adir/a.txt', 'big 2.txt', 'big 10.txt', 'small.txt'])
+  })
+
   it('lists folders before files, each in natural name order, at every level', async () => {
     const { tree } = await setup([
       { index: 0, name: 'z.txt', size: 1, priority: FilePriority.NORMAL },

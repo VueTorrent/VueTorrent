@@ -20,7 +20,7 @@ const props = withDefaults(
 
 provide(fileTreeKey, { tree: props.tree, showProgress: () => props.showProgress })
 
-const { filter, openedItems, internalSelection, rightClickProperties } = props.tree
+const { filter, sortBySize, openedItems, internalSelection, rightClickProperties } = props.tree
 const dialogStore = useDialogStore()
 
 const root = ref<HTMLElement>()
@@ -59,6 +59,17 @@ defineExpose({ root })
       <v-tooltip :text="$t('torrentDetail.content.filter.activator')" location="bottom">
         <template #activator="{ props: tooltipProps }">
           <v-btn v-bind="tooltipProps" icon="mdi-select-multiple" color="primary" @click="openFilterDialog" />
+        </template>
+      </v-tooltip>
+
+      <v-tooltip :text="$t(`torrentDetail.content.sort_by_${sortBySize ? 'name' : 'size'}`)" location="bottom">
+        <template #activator="{ props: tooltipProps }">
+          <v-btn
+            v-bind="tooltipProps"
+            :icon="sortBySize ? 'mdi-sort-alphabetical-ascending' : 'mdi-sort-numeric-descending'"
+            color="primary"
+            data-testid="toggle-sort"
+            @click="sortBySize = !sortBySize" />
         </template>
       </v-tooltip>
 
