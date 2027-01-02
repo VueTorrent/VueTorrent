@@ -4,6 +4,7 @@ import { computed, ref, shallowRef, triggerRef } from 'vue'
 import { useAppStore } from './app'
 import { useChipColorStore } from './chipColors'
 import { useTorrentStore } from './torrents'
+import { useVueTorrentStore } from './vuetorrent'
 import { buildCategoryTree, comparators, flattenCategoryTree, isCategoryOrDescendant, isSubcategoriesEnabled, resolveSubcategoriesMode, reuseIfSameMap } from '@/helpers'
 import qbit from '@/services/qbit'
 import { Category } from '@/types/qbit/models'
@@ -111,6 +112,7 @@ export const useCategoryStore = defineStore('categories', () => {
       // Delete old category
       await qbit.deleteCategory([oldCategory])
       useChipColorStore().renameColor('category', oldCategory, category.name)
+      useVueTorrentStore().renameCategoryFavourite(oldCategory, category.name)
       return torrents.length
     } else {
       await qbit.editCategory(category)
@@ -122,6 +124,7 @@ export const useCategoryStore = defineStore('categories', () => {
     const removed = categoryNames.flatMap(name => [name, ...getDescendantNames(name)])
     await qbit.deleteCategory(categoryNames)
     useChipColorStore().removeColors('category', removed)
+    useVueTorrentStore().removeCategoryFavourites(removed)
   }
 
   async function deleteUnusedCategories() {

@@ -190,6 +190,10 @@ function validateTorrentSortFavourites(value: unknown): { type: '__special__set'
   return { type: '__special__set', value: migrated }
 }
 
+function isSerializedStringSet(value: unknown): boolean {
+  return isPlainObject(value) && value.type === '__special__set' && isStringArray(value.value)
+}
+
 function validateSidebarField(key: string, value: unknown): { valid: true; value: unknown } | { valid: false } {
   if (key === 'isDrawerRight') {
     return typeof value === 'boolean' ? { valid: true, value } : { valid: false }
@@ -259,6 +263,10 @@ function validateWebuiField(key: string, value: unknown): { valid: true; value: 
 
   if (key === 'tableColumnWidths') {
     return isValidTableColumnWidths(value) ? { valid: true, value } : { valid: false }
+  }
+
+  if (key === 'tagFavourites' || key === 'categoryFavourites') {
+    return isSerializedStringSet(value) ? { valid: true, value } : { valid: false }
   }
 
   if (key === 'torrentSortFavourites') {

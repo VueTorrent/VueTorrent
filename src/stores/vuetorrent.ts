@@ -73,6 +73,8 @@ export const useVueTorrentStore = defineStore(
     const searchPresetDefaultId = ref<string | null>(null)
     const tableColumnWidths = ref<Record<string, Record<string, number>>>({})
     const torrentSortFavourites = ref<Set<string>>(new Set())
+    const tagFavourites = ref<Set<string>>(new Set())
+    const categoryFavourites = ref<Set<string>>(new Set())
     const logoutUrl = ref('')
 
     const _busyProperties = ref<PropertyData>(JSON.parse(JSON.stringify(propsData)))
@@ -260,12 +262,48 @@ export const useVueTorrentStore = defineStore(
       return torrentSortFavourites.value.has(value)
     }
 
-    function toggleTorrentSortFavourite(value: string) {
-      if (torrentSortFavourites.value.has(value)) {
-        torrentSortFavourites.value.delete(value)
+    function toggleFavourite(favourites: Set<string>, value: string) {
+      if (favourites.has(value)) {
+        favourites.delete(value)
       } else {
-        torrentSortFavourites.value.add(value)
+        favourites.add(value)
       }
+    }
+
+    function toggleTorrentSortFavourite(value: string) {
+      toggleFavourite(torrentSortFavourites.value, value)
+    }
+
+    function isTagFavourite(name: string) {
+      return tagFavourites.value.has(name)
+    }
+
+    function toggleTagFavourite(name: string) {
+      toggleFavourite(tagFavourites.value, name)
+    }
+
+    function renameTagFavourite(oldName: string, newName: string) {
+      if (tagFavourites.value.delete(oldName)) tagFavourites.value.add(newName)
+    }
+
+    function removeTagFavourites(names: string[]) {
+      names.forEach(name => tagFavourites.value.delete(name))
+    }
+
+    function isCategoryFavourite(name: string) {
+      return categoryFavourites.value.has(name)
+    }
+
+    function toggleCategoryFavourite(name: string) {
+      toggleFavourite(categoryFavourites.value, name)
+    }
+
+    function renameCategoryFavourite(oldName: string, newName: string) {
+      if (categoryFavourites.value.delete(oldName)) categoryFavourites.value.add(newName)
+    }
+
+    function removeCategoryFavourites(names: string[]) {
+      names.forEach(name => categoryFavourites.value.delete(name))
     }
 
     function toggleBusyProperty(name: DashboardProperty) {
@@ -333,6 +371,16 @@ export const useVueTorrentStore = defineStore(
       torrentSortFavourites,
       isTorrentSortFavourite,
       toggleTorrentSortFavourite,
+      tagFavourites,
+      isTagFavourite,
+      toggleTagFavourite,
+      renameTagFavourite,
+      removeTagFavourites,
+      categoryFavourites,
+      isCategoryFavourite,
+      toggleCategoryFavourite,
+      renameCategoryFavourite,
+      removeCategoryFavourites,
       setLanguage,
       updateTheme,
       toggleTheme,
@@ -397,6 +445,8 @@ export const useVueTorrentStore = defineStore(
         searchPresetDefaultId.value = null
         tableColumnWidths.value = {}
         torrentSortFavourites.value = new Set()
+        tagFavourites.value = new Set()
+        categoryFavourites.value = new Set()
         logoutUrl.value = ''
 
         _busyProperties.value = JSON.parse(JSON.stringify(propsData))

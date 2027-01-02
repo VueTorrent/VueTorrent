@@ -1,12 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ChipColorIcon from '@/components/Core/ChipColorIcon.vue'
+import PinButton from '@/components/Core/PinButton.vue'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useChipColor, useI18nUtils } from '@/composables'
 import { AppPreferences } from '@/constants/qbit'
 import { HistoryKey, PathSelectionMode } from '@/constants/vuetorrent'
-import { isValidCategoryName, resolveCategorySavePath, resolveFolderNameRules, SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION, toServerFolderName } from '@/helpers'
-import { useAppStore, useCategoryStore, useChipColorStore, usePreferenceStore, useTagStore } from '@/stores'
+import {
+  addPinnedSection,
+  filterOutPinnedCopies,
+  isValidCategoryName,
+  resolveCategorySavePath,
+  resolveFolderNameRules,
+  sortPinnedFirst,
+  SUBCATEGORY_SAVE_PATH_WEBAPI_VERSION,
+  toServerFolderName,
+  toSourceValue,
+} from '@/helpers'
+import { useAppStore, useCategoryStore, useChipColorStore, usePreferenceStore, useTagStore, useVueTorrentStore } from '@/stores'
 import { AddTorrentParams } from '@/types/qbit/models'
 
 const form = defineModel<AddTorrentParams>({ required: true })
@@ -16,6 +27,7 @@ const appStore = useAppStore()
 const categoryStore = useCategoryStore()
 const preferenceStore = usePreferenceStore()
 const tagStore = useTagStore()
+const vueTorrentStore = useVueTorrentStore()
 const { getDefaultColor } = useChipColor()
 const chipColorStore = useChipColorStore()
 
@@ -39,10 +51,16 @@ const savePathEdited = defineModel<boolean>('savePathEdited', { default: false }
 const tagSearch = ref('')
 
 const categorySearch = ref('')
-const categoryNames = computed(() => categoryStore.categoryNodes.map(cat => cat.name))
-const category = computed<string | undefined>({
+const tagNames = computed(() => sortPinnedFirst(tagStore.tags, vueTorrentStore.isTagFavourite))
+const categoryItems = computed(() =>
+  addPinnedSection(
+    categoryStore.categoryNodes.map(cat => ({ title: cat.name, value: cat.name })),
+    item => vueTorrentStore.isCategoryFavourite(item.title)
+  )
+)
+const category = computed<string | undefined, string | number | undefined>({
   get: () => form.value.category || categorySearch.value || undefined,
-  set: value => (form.value.category = value || undefined),
+  set: value => (form.value.category = (value !== undefined && toSourceValue(categoryItems.value, value)) || undefined),
 })
 
 const isCategoryValid = computed(() => isValidCategoryName(category.value ?? ''))
@@ -164,7 +182,7 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
         v-model="form.tags"
         v-model:search="tagSearch"
         :hide-no-data="false"
-        :items="tagStore.tags"
+        :items="tagNames"
         :label="t('dialogs.add.params.tags')"
         chips
         clearable
@@ -182,6 +200,9 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
             <template #prepend="{ isSelected }">
               <v-checkbox-btn :model-value="isSelected" :ripple="false" tabindex="-1" />
               <ChipColorIcon kind="tag" :name="item" />
+            </template>
+            <template #append>
+              <PinButton :pinned="vueTorrentStore.isTagFavourite(item)" @toggle="vueTorrentStore.toggleTagFavourite(item)" />
             </template>
           </v-list-item>
         </template>
@@ -203,7 +224,9 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
         v-model="category"
         v-model:search="categorySearch"
         :hide-no-data="false"
-        :items="categoryNames"
+        :items="categoryItems"
+        :custom-filter="filterOutPinnedCopies"
+        :return-object="false"
         :label="$t('dialogs.add.params.category')"
         :error-messages="categoryErrors"
         clearable
@@ -219,9 +242,13 @@ defineExpose({ saveFields, resetSavePathEdited, isCategoryValid })
         <template #item="{ item, props: itemProps }">
           <v-list-item v-bind="itemProps">
             <template #prepend>
-              <ChipColorIcon kind="category" :name="item" />
+              <ChipColorIcon kind="category" :name="item.title" />
+            </template>
+            <template #append>
+              <PinButton :pinned="vueTorrentStore.isCategoryFavourite(item.title)" @toggle="vueTorrentStore.toggleCategoryFavourite(item.title)" />
             </template>
           </v-list-item>
+          <v-divider v-if="item.isLastPinned" thickness="3" />
         </template>
         <template #no-data>
           <v-list-item>

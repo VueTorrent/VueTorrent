@@ -3,6 +3,7 @@ import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { computed, shallowRef, triggerRef } from 'vue'
 import { useChipColorStore } from './chipColors'
 import { useTorrentStore } from './torrents'
+import { useVueTorrentStore } from './vuetorrent'
 import { comparators, reuseIfSameRecord } from '@/helpers'
 import qbit from '@/services/qbit'
 
@@ -76,11 +77,13 @@ export const useTagStore = defineStore('tags', () => {
     // Delete old tag
     await qbit.deleteTags([oldTag])
     chipColorStore.renameColor('tag', oldTag, newTag)
+    useVueTorrentStore().renameTagFavourite(oldTag, newTag)
   }
 
   async function deleteTags(tags: string[]) {
     await qbit.deleteTags(tags)
     chipColorStore.removeColors('tag', tags)
+    useVueTorrentStore().removeTagFavourites(tags)
   }
 
   async function deleteUnusedTags() {

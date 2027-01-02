@@ -19,6 +19,7 @@
     "noSuggestions": "No suggestions available",
     "ok": "OK",
     "pause": "Pause",
+    "pin": "Pin to top",
     "refresh": "Refresh",
     "resume": "Resume",
     "save": "Save",
@@ -26,6 +27,7 @@
     "selectAll": "Select All",
     "selectNone": "Select None",
     "submit": "Submit",
+    "unpin": "Unpin",
     "useGlobalSettings": "Use Global Settings",
     "yes": "Yes"
   },

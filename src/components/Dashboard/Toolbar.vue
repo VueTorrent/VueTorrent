@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, defineAsyncComponent, mergeProps, onMounted, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import QuickFilters from './QuickFilters.vue'
+import PinButton from '@/components/Core/PinButton.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { useI18nUtils } from '@/composables'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
@@ -172,14 +173,11 @@ function toggleSelectMode() {
         <template #item="{ item, props: itemProps }">
           <v-list-item v-bind="itemProps" :title="item.title">
             <template #append>
-              <v-btn
-                :icon="item.isPinned ? 'mdi-star' : 'mdi-star-outline'"
-                :aria-label="item.isPinned ? t('dashboard.unpinSortFavourite') : t('dashboard.pinSortFavourite')"
-                :aria-pressed="item.isPinned"
-                density="comfortable"
-                size="small"
-                variant="text"
-                @click.stop="vuetorrentStore.toggleTorrentSortFavourite(item.value)" />
+              <PinButton
+                :pinned="item.isPinned"
+                :pin-label="t('dashboard.pinSortFavourite')"
+                :unpin-label="t('dashboard.unpinSortFavourite')"
+                @toggle="vuetorrentStore.toggleTorrentSortFavourite(item.value)" />
             </template>
           </v-list-item>
         </template>

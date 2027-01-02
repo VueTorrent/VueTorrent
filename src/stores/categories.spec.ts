@@ -21,7 +21,7 @@ vi.mock('./navbar', async () => {
 vi.mock('./vuetorrent', async () => {
   const { defineStore } = await import('pinia')
   const { ref } = await import('vue')
-  return { useVueTorrentStore: defineStore('vuetorrent', () => ({ refreshInterval: ref(2000), redirectToLogin: vi.fn() })) }
+  return { useVueTorrentStore: defineStore('vuetorrent', () => ({ refreshInterval: ref(2000), redirectToLogin: vi.fn(), removeCategoryFavourites: vi.fn() })) }
 })
 
 beforeEach(() => {

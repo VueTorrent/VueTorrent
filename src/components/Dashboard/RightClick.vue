@@ -4,8 +4,8 @@ import { computed, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import RightClickMenu from '@/components/Core/RightClickMenu'
 import { useClipboard, useI18nUtils } from '@/composables'
-import { downloadBlobData } from '@/helpers'
-import { useAppStore, useCategoryStore, useDashboardStore, useDialogStore, useMaindataStore, usePreferenceStore, useTagStore, useTorrentStore } from '@/stores'
+import { downloadBlobData, sortPinnedFirst } from '@/helpers'
+import { useAppStore, useCategoryStore, useDashboardStore, useDialogStore, useMaindataStore, usePreferenceStore, useTagStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RightClickMenuEntryType, RightClickProperties, Torrent } from '@/types/vuetorrent'
 
 type SelectionState = 'all' | 'some' | 'none'
@@ -35,6 +35,7 @@ const maindataStore = useMaindataStore()
 const preferenceStore = usePreferenceStore()
 const tagStore = useTagStore()
 const torrentStore = useTorrentStore()
+const vueTorrentStore = useVueTorrentStore()
 
 const isAllTorrentsSelected = computed(() => torrentStore.torrents.length <= dashboardStore.selectedTorrents.length)
 const isMultiple = computed(() => dashboardStore.selectedTorrents.length > 1)
@@ -203,6 +204,26 @@ async function exportTorrents() {
   downloadBlobData('torrents.zip', await zipWriter.close())
 }
 
+function getTagEntry(tag: string): RightClickMenuEntryType {
+  return {
+    text: tag,
+    icon: checkboxIcons[tagState(tag)],
+    coloredItem: { kind: 'tag', name: tag },
+    pin: { pinned: vueTorrentStore.isTagFavourite(tag), toggle: () => vueTorrentStore.toggleTagFavourite(tag) },
+    action: () => void toggleTag(tag),
+  }
+}
+
+function getCategoryEntry(name: string): RightClickMenuEntryType {
+  return {
+    text: name,
+    icon: categoryIcons[selectionState(t => t.category === name)],
+    coloredItem: { kind: 'category', name },
+    pin: { pinned: vueTorrentStore.isCategoryFavourite(name), toggle: () => vueTorrentStore.toggleCategoryFavourite(name) },
+    action: () => void torrentStore.setTorrentCategory(hashes.value, name).then(maindataStore.syncMaindata),
+  }
+}
+
 const menuData = computed<RightClickMenuEntryType[]>(() => [
   {
     text: t('dashboard.right_click.advanced.title'),
@@ -294,12 +315,7 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabled: tagStore.tags.length === 0,
     disabledText: t('dashboard.right_click.tags.disabled_title'),
     disabledIcon: 'mdi-tag-off',
-    children: tagStore.tags.map(tag => ({
-      text: tag,
-      icon: checkboxIcons[tagState(tag)],
-      coloredItem: { kind: 'tag' as const, name: tag },
-      action: () => void toggleTag(tag),
-    })),
+    children: sortPinnedFirst(tagStore.tags, vueTorrentStore.isTagFavourite).map(getTagEntry),
     slots: {
       top: [
         {
@@ -322,12 +338,8 @@ const menuData = computed<RightClickMenuEntryType[]>(() => [
     disabled: categoryStore.categories.length === 0,
     disabledText: t('dashboard.right_click.category.disabled_title'),
     disabledIcon: 'mdi-label-off',
-    children: categoryStore.categoryNodes.map(category => ({
-      text: category.name,
-      icon: categoryIcons[selectionState(t => t.category === category.name)],
-      coloredItem: { kind: 'category' as const, name: category.name },
-      action: () => void torrentStore.setTorrentCategory(hashes.value, category.name).then(maindataStore.syncMaindata),
-    })),
+    pinnedChildren: categoryStore.categoryNodes.filter(category => vueTorrentStore.isCategoryFavourite(category.name)).map(category => getCategoryEntry(category.name)),
+    children: categoryStore.categoryNodes.map(category => getCategoryEntry(category.name)),
     slots: {
       top: [
         {
