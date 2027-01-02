@@ -45,7 +45,7 @@ const { height: toolbarHeight } = useElementSize(toolbarRef, { width: 0, height:
 const height = computed(() => {
   // the app bar (toolbar + safe area)
   // 8px for the top padding
-  // the dashboard toolbar (search field on xs/sm devices, controls, quick filters), including its margins
+  // the dashboard toolbar (search field on sm/md devices, controls, quick filters), including its margins
   // 48px for the multiple selection row
   // 8px for the pagination margin
   // 58px for the bottom pagination

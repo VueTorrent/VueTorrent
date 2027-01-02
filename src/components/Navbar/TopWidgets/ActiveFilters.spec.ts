@@ -1,6 +1,7 @@
 import { createTestingPinia } from '@pinia/testing'
 import { mount } from '@vue/test-utils'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
+import { mockViewportWidth, restoreViewportWidth } from '../../../../tests/viewport'
 import ActiveFilterGroup from './ActiveFilterGroup.vue'
 import ActiveFilters from './ActiveFilters.vue'
 import { TorrentState, TrackerSpecialFilter } from '@/constants/vuetorrent'
@@ -88,6 +89,29 @@ describe('ActiveFilters individual entries', () => {
     expect(store.categoryFilterInclude).toEqual(['Movies', 'TV'])
     await group.get('.v-chip__close').trigger('click')
     expect(store.categoryFilterInclude).toEqual([])
+    wrapper.unmount()
+  })
+})
+
+describe('ActiveFilters summary', () => {
+  afterEach(restoreViewportWidth)
+
+  test('only shows the number of active filters on phones', async () => {
+    mockViewportWidth(390)
+    const { wrapper, store } = setup()
+    store.textFilter = 'movie'
+    store.tagFilterInclude = ['important']
+    await wrapper.vm.$nextTick()
+
+    const summary = wrapper.get('.v-chip')
+    expect(summary.text()).toBe('2')
+    expect(summary.attributes('aria-label')).toBe('Active filters: 2')
+    expect(summary.find('.v-chip__close').exists()).toBe(false)
+
+    mockViewportWidth(1400)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.v-chip').text()).toBe('Active filters: 2')
+    expect(wrapper.get('.v-chip').find('.v-chip__close').exists()).toBe(true)
     wrapper.unmount()
   })
 })
