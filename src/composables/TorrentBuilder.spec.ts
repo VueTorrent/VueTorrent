@@ -80,6 +80,21 @@ describe('composables/TorrentBuilder/error', () => {
   })
 })
 
+describe('composables/TorrentBuilder/completed_on', () => {
+  const { buildFromQbit } = useTorrentBuilder()
+
+  it.each([
+    ['a completed torrent', 1700000000, 1700000000],
+    ['an incomplete torrent', -1, -1],
+    ['an incomplete torrent in UTC', 0, -1],
+    ['an incomplete torrent in UTC-8', 28800, -1],
+  ])('maps the date of %s', (_, raw, expected) => {
+    const torrent = buildFromQbit(makeQbitTorrent({ completion_on: raw }))
+
+    expect(torrent.completed_on).toBe(expected)
+  })
+})
+
 describe('composables/TorrentBuilder/share_limits_mode', () => {
   const { buildFromQbit } = useTorrentBuilder()
 

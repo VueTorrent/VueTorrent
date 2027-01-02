@@ -4,6 +4,8 @@ import { basename, getDomainBody } from '@/helpers'
 import { QbitTorrent } from '@/types/qbit/models'
 import { ShareLimitAction, ShareLimitActionString, ShareLimitsMode, ShareLimitsModeString, Torrent } from '@/types/vuetorrent'
 
+const DAY_SECONDS = 24 * 60 * 60
+
 export function useTorrentBuilder() {
   function mapShareLimitAction(action: ShareLimitAction | number | ShareLimitActionString | null | undefined): ShareLimitAction {
     if (typeof action === 'number') return action
@@ -59,7 +61,8 @@ export function useTorrentBuilder() {
       available_seeds: data.num_complete,
       category: data.category,
       comment: data.comment ?? '',
-      completed_on: data.completion_on,
+      // Some qBittorrent versions give an incomplete torrent the local midnight of 1970-01-01, hours after 0 west of UTC
+      completed_on: data.completion_on > DAY_SECONDS ? data.completion_on : -1,
       content_path: data.content_path,
       dl_limit: data.dl_limit,
       dlspeed: data.dlspeed,
