@@ -8,7 +8,7 @@ import { TorrentState } from '@/constants/qbit'
 import { DashboardDisplayMode } from '@/constants/vuetorrent'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useDashboardStore, useDialogStore, useTorrentStore } from '@/stores'
+import { useDashboardStore, useDialogStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { RawQbitTorrent } from '@/types/qbit/models'
 
 function mountApp() {
@@ -48,6 +48,40 @@ describe('Dashboard scroll position', () => {
 
     await app.setProps({ isDashboardOpen: true })
     expect(app.find(scrollContainer).element.scrollTop).toBe(120)
+  })
+})
+
+describe('Dashboard table pinning', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  test.each([
+    [800, 200, true],
+    [360, 200, false],
+    [800, 450, false],
+  ])('keeps the name visible only when opted in and it fits (%i px table, %i px name)', async (tableWidth, nameWidth, shouldPin) => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.resizableKey === 'name' ? nameWidth : tableWidth
+    })
+    const app = mountApp()
+    const dashboard = useDashboardStore()
+    const settings = useVueTorrentStore()
+    dashboard.displayMode = DashboardDisplayMode.TABLE
+    await syncTorrents('example')
+    const pinned = '.v-data-table-column--fixed'
+    expect(app.find(pinned).exists()).toBe(false)
+
+    settings.pinTorrentName = true
+    await nextTick()
+    for (const multiple of [false, true]) {
+      dashboard.isSelectionMultiple = multiple
+      await nextTick()
+      expect(app.findAll('thead th' + pinned).map(cell => cell.attributes('data-resizable-key'))).toEqual(shouldPin ? ['name'] : [])
+      expect(app.findAll('tbody td' + pinned).map(cell => cell.text())).toEqual(shouldPin ? ['example'] : [])
+    }
+
+    settings.$reset()
+    await nextTick()
+    expect(app.find(pinned).exists()).toBe(false)
   })
 })
 
