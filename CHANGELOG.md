@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.42.0](https://github.com/VueTorrent/VueTorrent/compare/v2.41.0...v2.42.0) (2027-01-02)
+
+
+### Features
+
+* **Content:** Sort files by size [feat] ([#3191](https://github.com/VueTorrent/VueTorrent/issues/3191)) ([579cfc4](https://github.com/VueTorrent/VueTorrent/commit/579cfc4d18621ff904a75d53f82c2b07a6e2976b))
+* custom colors for tags and categories ([#3155](https://github.com/VueTorrent/VueTorrent/issues/3155)) ([00a4c2b](https://github.com/VueTorrent/VueTorrent/commit/00a4c2bc76b19f18e8e1d2deaa4f56ec8a362e47))
+* pin tags and categories ([#3185](https://github.com/VueTorrent/VueTorrent/issues/3185)) ([0fdc058](https://github.com/VueTorrent/VueTorrent/commit/0fdc058238bb1df8bb1b8e2b08e7e2736947bc47))
+* show category default save path as placeholder ([#3162](https://github.com/VueTorrent/VueTorrent/issues/3162)) ([7182a8b](https://github.com/VueTorrent/VueTorrent/commit/7182a8b492df2d639179f82455e3635df35029b9))
+* show mixed values in right click menu with multiple torrent selected ([#3180](https://github.com/VueTorrent/VueTorrent/issues/3180)) ([0e0a4a0](https://github.com/VueTorrent/VueTorrent/commit/0e0a4a0b897304619dc47560acd45b8fa8c338ce))
+* smart filter in ServerPathField ([#3137](https://github.com/VueTorrent/VueTorrent/issues/3137)) ([5607c03](https://github.com/VueTorrent/VueTorrent/commit/5607c033dc610be08148046a01d3638d2c9e67da))
+* vuetorrent-backend status icon ([#3156](https://github.com/VueTorrent/VueTorrent/issues/3156)) ([5d7fb71](https://github.com/VueTorrent/VueTorrent/commit/5d7fb718b5a37c5031247051c2ec0f0f01141fa5))
+* warn user on duplicate category name ([#3163](https://github.com/VueTorrent/VueTorrent/issues/3163)) ([23126d0](https://github.com/VueTorrent/VueTorrent/commit/23126d0baf0ac252bb46d8bc2a6826d7a38ca5ea))
+
+
+### Bug Fixes
+
+* **BulkRename:** Rename the files matched with the sticky flag [fix] ([#3178](https://github.com/VueTorrent/VueTorrent/issues/3178)) ([f7b8bd8](https://github.com/VueTorrent/VueTorrent/commit/f7b8bd8a9b605d1325f6bd378eea567830fa0780))
+* **Content:** Show N/A for a file availability qBittorrent doesn't know [fix] ([#3183](https://github.com/VueTorrent/VueTorrent/issues/3183)) ([8f633eb](https://github.com/VueTorrent/VueTorrent/commit/8f633ebf8e47cff650cb15a4427c2722a1da4dc3))
+* **Cookies:** Keep = in header cookie values and skip empty entries [fix] ([#3164](https://github.com/VueTorrent/VueTorrent/issues/3164)) ([eb7229f](https://github.com/VueTorrent/VueTorrent/commit/eb7229fb3a0393bbd381106a70ded251e0ba202e))
+* **Cookies:** Keep the picked month when setting the expiration date [fix] ([#3150](https://github.com/VueTorrent/VueTorrent/issues/3150)) ([e2c68fc](https://github.com/VueTorrent/VueTorrent/commit/e2c68fcb03dabadf8fc82ff0d76d46c5dd1f2899))
+* **Dashboard:** Don't show 1970 as the completion date of incomplete torrents [fix] ([#3192](https://github.com/VueTorrent/VueTorrent/issues/3192)) ([5fe34d5](https://github.com/VueTorrent/VueTorrent/commit/5fe34d5201c0aef7283879726ce73d5b8151fdb5))
+* **Dashboard:** Show ∞ for torrents without a speed limit and sort them last [fix] ([#3173](https://github.com/VueTorrent/VueTorrent/issues/3173)) ([dbdca5d](https://github.com/VueTorrent/VueTorrent/commit/dbdca5d9801c309418570eaec7b6d25beac75f42))
+* **Dashboard:** Show the hours of a reannounce an hour or more away [fix] ([#3169](https://github.com/VueTorrent/VueTorrent/issues/3169)) ([7b9dede](https://github.com/VueTorrent/VueTorrent/commit/7b9dede7b14eb47daa9dbafc2e6182376fe4b6d8))
+* **filterPresets:** Compare the filter type whenever it combines two or more filters [fix] ([#3158](https://github.com/VueTorrent/VueTorrent/issues/3158)) ([48dda15](https://github.com/VueTorrent/VueTorrent/commit/48dda1523cee6638f7c7cc39c3ae1a57c9470012))
+* **helpers:** compare Map entries in isObjectEqual ([#3167](https://github.com/VueTorrent/VueTorrent/issues/3167)) ([d3a798a](https://github.com/VueTorrent/VueTorrent/commit/d3a798a1892f6e38f7ee69070e29685784f2618c))
+* **helpers:** Don't swallow closing brackets or quotes into comment links [fix] ([#3127](https://github.com/VueTorrent/VueTorrent/issues/3127)) ([bbb724b](https://github.com/VueTorrent/VueTorrent/commit/bbb724b674170adcb9c86bb72a7b0994118b096d))
+* **helpers:** Keep a query without a path in comment links [fix] ([#3153](https://github.com/VueTorrent/VueTorrent/issues/3153)) ([171e355](https://github.com/VueTorrent/VueTorrent/commit/171e355536f5b33822d341ec82800664af436717))
+* **helpers:** sort filenames with large numeric IDs accurately [fix] ([#3176](https://github.com/VueTorrent/VueTorrent/issues/3176)) ([0bd5f42](https://github.com/VueTorrent/VueTorrent/commit/0bd5f42c5244915c00e21e21a725fe48dc1ed946))
+* **helpers:** Treat two null values as equal in isObjectEqual [fix] ([#3166](https://github.com/VueTorrent/VueTorrent/issues/3166)) ([6a36377](https://github.com/VueTorrent/VueTorrent/commit/6a36377ea2210da78a028471bc7dd12b12bca458))
+* **Peers:** Sort the host column correctly with IPv6 and I2P peers [fix] ([#3170](https://github.com/VueTorrent/VueTorrent/issues/3170)) ([ab978d4](https://github.com/VueTorrent/VueTorrent/commit/ab978d46743b74d35d39153d4cad385e2bff8c79))
+* **ratio:** Treat an infinite share ratio (-1) as infinite [fix] ([#3157](https://github.com/VueTorrent/VueTorrent/issues/3157)) ([9d605ef](https://github.com/VueTorrent/VueTorrent/commit/9d605efdbeeec46ef0cfe808281f45f8d9a35a0b))
+* **RenameFile:** Select the name of a file without an extension [fix] ([#3182](https://github.com/VueTorrent/VueTorrent/issues/3182)) ([b04f294](https://github.com/VueTorrent/VueTorrent/commit/b04f2947becceab2138a1e76672393d13a4f3100))
+* **RSS:** Keep the article list's position when coming back [fix] ([#3175](https://github.com/VueTorrent/VueTorrent/issues/3175)) ([555e1d3](https://github.com/VueTorrent/VueTorrent/commit/555e1d3bf308dc362fa57d099574d20aad74c2a5))
+* **search:** Match a quoted dash literally [fix] ([#3152](https://github.com/VueTorrent/VueTorrent/issues/3152)) ([e4ba44d](https://github.com/VueTorrent/VueTorrent/commit/e4ba44d1332e06529015370826c28890f52e0b64))
+* **settings:** export and import all persisted VueTorrent settings stores [fix] ([#3174](https://github.com/VueTorrent/VueTorrent/issues/3174)) ([abea3f2](https://github.com/VueTorrent/VueTorrent/commit/abea3f2d4b2e6ba78f0f05734e5d5345d7fd6247))
+* **shortcuts:** Ignore shortcuts while typing in a sidebar filter [fix] ([#3177](https://github.com/VueTorrent/VueTorrent/issues/3177)) ([d79ea5f](https://github.com/VueTorrent/VueTorrent/commit/d79ea5febb65ae24b027a0318c7d0bf1a40ace6f))
+* **sort:** Sort unlimited limits after finite limits [fix] ([#3135](https://github.com/VueTorrent/VueTorrent/issues/3135)) ([5c3657e](https://github.com/VueTorrent/VueTorrent/commit/5c3657e4b8bee69c381bce0a30050e61f6f16972))
+* **TorrentCreator:** Accept a padded file size limit [fix] ([#3181](https://github.com/VueTorrent/VueTorrent/issues/3181)) ([496f823](https://github.com/VueTorrent/VueTorrent/commit/496f8237bb0f0d9e829dc68fd1471d9a70d70f6f))
+* **TorrentCreator:** Show the right task dates with qBittorrent 5.3 [fix] ([#3168](https://github.com/VueTorrent/VueTorrent/issues/3168)) ([311bd53](https://github.com/VueTorrent/VueTorrent/commit/311bd533a56296c75602509e628b7176df9c57f3))
+* **treeview:** resolve stale row on long press in virtual scroll [fix] ([#3161](https://github.com/VueTorrent/VueTorrent/issues/3161)) ([ca52675](https://github.com/VueTorrent/VueTorrent/commit/ca52675b4ab85faa173fd434b43fbcc6e87b51c2))
+
 ## [2.41.0](https://github.com/VueTorrent/VueTorrent/compare/v2.40.0...v2.41.0) (2026-12-26)
 
 
