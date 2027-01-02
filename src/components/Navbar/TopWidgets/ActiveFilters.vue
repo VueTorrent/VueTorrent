@@ -8,7 +8,7 @@ import { FilterState, TorrentState, TrackerSpecialFilter } from '@/constants/vue
 import { arrayRemove, getTorrentStateColor } from '@/helpers'
 import { useTorrentStore } from '@/stores'
 
-const { mobile } = useDisplay()
+const { mobile, xs: isPhone } = useDisplay()
 const { t, getTorrentStateString, getTrackerFilterLabel } = useI18nUtils()
 const {
   isTextFilterActive,
@@ -200,10 +200,11 @@ function removeTrackerFilter(value: string | TrackerSpecialFilter) {
         <v-chip
           v-if="filterPresentCount > 0"
           v-bind="props"
-          class="ml-6"
+          :class="isPhone ? 'flex-shrink-0 mx-1' : 'ml-6'"
           :color="globalFilterColor"
           variant="elevated"
-          closable
+          :closable="!isPhone"
+          :aria-label="t('navbar.top.active_filters.menu_label', filterActiveCount)"
           @click="mobile ? undefined : toggleAllFilters()"
           @click:close="resetAllFilters()">
           <template #prepend>
@@ -211,7 +212,7 @@ function removeTrackerFilter(value: string | TrackerSpecialFilter) {
               {{ globalFilterActive ? 'mdi-filter' : 'mdi-filter-off' }}
             </v-icon>
           </template>
-          {{ t('navbar.top.active_filters.menu_label', filterActiveCount) }}
+          {{ isPhone ? filterActiveCount : t('navbar.top.active_filters.menu_label', filterActiveCount) }}
         </v-chip>
       </v-slide-x-transition>
     </template>

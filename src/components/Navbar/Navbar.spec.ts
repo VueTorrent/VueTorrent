@@ -3,22 +3,27 @@ import { createPinia } from 'pinia'
 import { createPersistedState } from 'pinia-plugin-persistedstate'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { nextTick } from 'vue'
+import { mockViewportWidth, restoreViewportWidth } from '../../../tests/viewport'
 import Navbar from './Navbar.vue'
+import ActiveFilters from './TopWidgets/ActiveFilters.vue'
+import TopContainer from './TopWidgets/TopContainer.vue'
+import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { ThemeMode } from '@/constants/vuetorrent'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useVueTorrentStore } from '@/stores'
+import { useTorrentStore, useVueTorrentStore } from '@/stores'
 
-function mountNavbar() {
+function mountNavbar({ stubSearchbar = true } = {}) {
   const pinia = createPinia()
   pinia.use(createPersistedState({ key: key => `vuetorrent_${key}`, debug: true }))
   const wrapper = mount(Navbar, {
+    attachTo: document.body,
     global: {
       plugins: [pinia, i18n, vuetify],
       stubs: {
         ActiveFilters: true,
         TopContainer: true,
-        TorrentSearchbar: true,
+        TorrentSearchbar: stubSearchbar,
         VAppBar: { template: '<div><slot /></div>' },
         VAppBarNavIcon: true,
         VSpacer: true,
@@ -77,5 +82,82 @@ describe('Navbar branding', () => {
     expect(third.store.uiBrandPreColor).toBeNull()
     expect(third.store.uiBrandPostColor).toBeNull()
     third.wrapper.unmount()
+  })
+})
+
+describe('Navbar search field', () => {
+  afterEach(restoreViewportWidth)
+
+  test.each([
+    [390, true],
+    [700, false],
+    [1000, false],
+    [1400, true],
+  ])('at %ipx wide, is in the navbar: %s', (width, expected) => {
+    mockViewportWidth(width)
+    const { wrapper } = mountNavbar()
+
+    expect(wrapper.findComponent(TorrentSearchbar).exists()).toBe(expected)
+    wrapper.unmount()
+  })
+
+  test('takes the whole row on phones while it is focused', async () => {
+    mockViewportWidth(390)
+    const { wrapper } = mountNavbar()
+    const searchbar = wrapper.findComponent(TorrentSearchbar)
+
+    searchbar.vm.$emit('update:focused', true)
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(false)
+    expect(wrapper.findComponent(ActiveFilters).exists()).toBe(false)
+
+    searchbar.vm.$emit('update:focused', false)
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
+    expect(wrapper.findComponent(ActiveFilters).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('expands and clears the real search field on phones', async () => {
+    mockViewportWidth(390)
+    const { wrapper } = mountNavbar({ stubSearchbar: false })
+    const torrentStore = useTorrentStore()
+    torrentStore.textFilter = 'movie'
+    const input = wrapper.get<HTMLInputElement>('#searchInput')
+
+    input.element.focus()
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(false)
+
+    await wrapper.get('.v-field__clearable .v-icon').trigger('click')
+    expect(torrentStore.textFilter).toBe('')
+
+    input.element.blur()
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('keeps the actions on wide screens while it is focused', async () => {
+    mockViewportWidth(1400)
+    const { wrapper } = mountNavbar()
+
+    wrapper.findComponent(TorrentSearchbar).vm.$emit('update:focused', true)
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('brings the actions back after rotating a phone with the field focused', async () => {
+    mockViewportWidth(390)
+    const { wrapper } = mountNavbar()
+    wrapper.findComponent(TorrentSearchbar).vm.$emit('update:focused', true)
+
+    mockViewportWidth(844)
+    await nextTick()
+    mockViewportWidth(390)
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
+    wrapper.unmount()
   })
 })

@@ -129,7 +129,7 @@ function toggleSelectMode() {
 </script>
 
 <template>
-  <TorrentSearchbar v-if="$vuetify.display.mdAndDown" class="my-2" />
+  <TorrentSearchbar v-if="$vuetify.display.sm || $vuetify.display.md" class="my-2" />
   <div class="d-flex flex-wrap mb-2 align-center toolbar-row">
     <v-tooltip :text="t('dashboard.toggleSelectMode')" location="top">
       <template #activator="{ props }">
