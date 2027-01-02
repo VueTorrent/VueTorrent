@@ -49,7 +49,7 @@ function goHome() {
 
     <ActiveFilters v-if="!isPhone" />
 
-    <TorrentSearchbar v-if="$vuetify.display.lgAndUp || isPhone" v-model:focused="isSearchFocused" bg-color="background" :class="isPhone ? 'px-1' : 'px-6'" />
+    <TorrentSearchbar v-if="$vuetify.display.lgAndUp || isPhone" v-model:focused="isSearchFocused" bg-color="background" :flat="isPhone" :class="isPhone ? 'px-1' : 'px-6'" />
     <v-spacer v-else />
 
     <ActiveFilters v-if="isPhone && !isSearchExpanded" />

@@ -11,18 +11,19 @@ import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { ThemeMode } from '@/constants/vuetorrent'
 import i18n from '@/plugins/i18n'
 import vuetify from '@/plugins/vuetify'
-import { useVueTorrentStore } from '@/stores'
+import { useTorrentStore, useVueTorrentStore } from '@/stores'
 
-function mountNavbar() {
+function mountNavbar({ stubSearchbar = true } = {}) {
   const pinia = createPinia()
   pinia.use(createPersistedState({ key: key => `vuetorrent_${key}`, debug: true }))
   const wrapper = mount(Navbar, {
+    attachTo: document.body,
     global: {
       plugins: [pinia, i18n, vuetify],
       stubs: {
         ActiveFilters: true,
         TopContainer: true,
-        TorrentSearchbar: true,
+        TorrentSearchbar: stubSearchbar,
         VAppBar: { template: '<div><slot /></div>' },
         VAppBarNavIcon: true,
         VSpacer: true,
@@ -114,6 +115,26 @@ describe('Navbar search field', () => {
     await nextTick()
     expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
     expect(wrapper.findComponent(ActiveFilters).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('expands and clears the real search field on phones', async () => {
+    mockViewportWidth(390)
+    const { wrapper } = mountNavbar({ stubSearchbar: false })
+    const torrentStore = useTorrentStore()
+    torrentStore.textFilter = 'movie'
+    const input = wrapper.get<HTMLInputElement>('#searchInput')
+
+    input.element.focus()
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(false)
+
+    await wrapper.get('.v-field__clearable .v-icon').trigger('click')
+    expect(torrentStore.textFilter).toBe('')
+
+    input.element.blur()
+    await nextTick()
+    expect(wrapper.findComponent(TopContainer).exists()).toBe(true)
     wrapper.unmount()
   })
 
