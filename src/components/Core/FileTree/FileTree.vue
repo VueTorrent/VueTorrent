@@ -66,6 +66,7 @@ defineExpose({ root })
         <template #activator="{ props: tooltipProps }">
           <v-btn
             v-bind="tooltipProps"
+            :aria-label="$t(`torrentDetail.content.sort_by_${sortBySize ? 'name' : 'size'}`)"
             :icon="sortBySize ? 'mdi-sort-alphabetical-ascending' : 'mdi-sort-numeric-descending'"
             color="primary"
             data-testid="toggle-sort"
